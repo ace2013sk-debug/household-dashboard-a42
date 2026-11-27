@@ -16274,6 +16274,24 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       ask({ q: original, a: f.a, view: f.view, page: f.page });
     }
   }, true);
+  /* Enter 키로 전송 (Shift+Enter 는 줄바꿈, 한글 입력 조합 중에는 조합이 끝난 뒤 전송) */
+  (function () {
+    var ta = document.getElementById('chatbotInput');
+    if (!ta || !form) return;
+    function submitForm() {
+      if (typeof form.requestSubmit === 'function') form.requestSubmit();
+      else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    }
+    ta.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+      e.preventDefault();
+      if (e.isComposing || e.keyCode === 229) {
+        ta.addEventListener('compositionend', function () { setTimeout(submitForm, 0); }, { once: true });
+      } else {
+        submitForm();
+      }
+    });
+  })();
   /* 이동 */
   function clampPanel() {
     var r = panel.getBoundingClientRect();
