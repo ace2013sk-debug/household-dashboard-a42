@@ -15488,7 +15488,9 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
         pending.textContent = answer;
         chatHistory.push({ role: 'user', content: question }, { role: 'assistant', content: answer });
       } catch (error) {
-        pending.textContent = `연결된 LLM으로 답변을 받지 못했습니다.\n${error.message}`;
+        pending.textContent = String(error.message || '').indexOf('모두 입력') >= 0
+          ? '이 질문은 자주 하는 질문 10개에 없고, 챗봇에 LLM이 연결되어 있지 않아 답변할 수 없습니다.\n아래처럼 물어보시면 현재 RAW DATA로 바로 답합니다.\n· "7월 총 거래 건수는?" · "2026년 3월 지출은?" · "6월 수입은?" · "6월에 가장 많이 쓴 대분류는?"\n그 밖의 질문은 LLM 연결 화면에서 모델, URL, API_KEY를 저장하면 답변받을 수 있습니다.'
+          : `연결된 LLM으로 답변을 받지 못했습니다.\n${error.message}`;
       }
     }
 
@@ -16262,12 +16264,89 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   var closeBtn = head.querySelector('.chatbot-close');
   head.insertBefore(faqBtn, closeBtn);
   closeBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  /* 데이터 질문(예: "7월의 총 거래 건수는?")은 현재 불러온 RAW DATA로 직접 계산해 답변 */
+  function won(n) { return Number(Math.round(n)).toLocaleString('ko-KR') + '원'; }
+  function localDataAnswer(raw) {
+    var q = String(raw || '');
+    var recs;
+    try { recs = (typeof transactionRecordsForSelectedRawSources === 'function' ? transactionRecordsForSelectedRawSources(dashboardData) : (dashboardData.transactionRecords || [])); } catch (e) { recs = []; }
+    if (!recs || !recs.length) return null;
+    var mm = q.match(/(\d{1,2})\s*월/), yy = q.match(/(?:20)?(\d{2})\s*년/);
+    var month = mm ? Number(mm[1]) : 0, year = yy ? 2000 + Number(yy[1]) : 0;
+    if (mm && (month < 1 || month > 12)) return null;
+    var wantCount = /건수|몇\s*건|거래\s*(수|개수)|개수/.test(q);
+    var wantIncome = /수입|급여|월급|벌/.test(q), wantSpend = /지출|소비|썼|쓴|사용/.test(q), wantTransfer = /이체/.test(q);
+    var wantSave = /저축|흑자|적자|남은|순수입/.test(q);
+    var wantTop = /(가장|제일|많이).*(대분류|카테고리|분류|항목)|상위|top/i.test(q);
+    if (!(wantCount || wantIncome || wantSpend || wantTransfer || wantSave || wantTop)) return null;
+    function key(r) { return r.monthKey || ((r.year && r.month) ? r.year + '-' + String(r.month).padStart(2, '0') : ''); }
+    function pick(y) {
+      return recs.filter(function (r) {
+        var k = key(r); if (!k) return false;
+        var py = Number(k.slice(0, 4)), pm = Number(k.slice(5, 7));
+        if (month && pm !== month) return false;
+        if (y && py !== y) return false;
+        return true;
+      });
+    }
+    var years = Array.from(new Set(recs.map(function (r) { return Number(String(key(r)).slice(0, 4)); }).filter(Boolean))).sort();
+    var targets = year ? [year] : (month ? years.filter(function (y) { return pick(y).length; }) : [0]);
+    if (!targets.length) return (year ? year + '년 ' : '') + month + '월 거래 데이터가 없습니다. 현재 데이터 기간: ' + (dashboardData.summary && dashboardData.summary.period || '-') + '.';
+    var lines = [];
+    targets.forEach(function (y) {
+      var rows = pick(y);
+      var label = (y ? y + '년 ' : '전체 기간 ') + (month ? month + '월' : '').trim();
+      var byType = { '수입': [], '지출': [], '이체': [] };
+      rows.forEach(function (r) { var t = String(r.type || '').trim(); if (byType[t]) byType[t].push(r); });
+      function sum(a) { return a.reduce(function (s, r) { return s + (Number(String(r.amount != null ? r.amount : r.value || 0).replace(/,/g, '')) || 0); }, 0); }
+      var parts = [];
+      if (wantCount || (!wantIncome && !wantSpend && !wantTransfer && !wantSave && !wantTop)) {
+        parts.push('총 거래 ' + rows.length.toLocaleString('ko-KR') + '건 (수입 ' + byType['수입'].length.toLocaleString('ko-KR') + ' · 지출 ' + byType['지출'].length.toLocaleString('ko-KR') + ' · 이체 ' + byType['이체'].length.toLocaleString('ko-KR') + ')');
+      }
+      if (wantIncome) parts.push('수입 ' + won(sum(byType['수입'])) + ' (' + byType['수입'].length + '건)');
+      if (wantSpend) parts.push('지출 ' + won(Math.abs(sum(byType['지출']))) + ' (' + byType['지출'].length + '건)');
+      if (wantTransfer) parts.push('이체 ' + won(Math.abs(sum(byType['이체']))) + ' (' + byType['이체'].length + '건)');
+      if (wantSave) parts.push('수입-지출 ' + won(sum(byType['수입']) + sum(byType['지출'])));
+      if (wantTop) {
+        var acc = {};
+        byType['지출'].forEach(function (r) { var c = r.mainCat || '미분류'; acc[c] = (acc[c] || 0) + Math.abs(Number(String(r.amount != null ? r.amount : 0).replace(/,/g, '')) || 0); });
+        var top = Object.keys(acc).sort(function (a, b) { return acc[b] - acc[a]; }).slice(0, 3);
+        if (top.length) parts.push('지출 상위 대분류 ' + top.map(function (c, i) { return (i + 1) + '. ' + c + ' ' + won(acc[c]); }).join(' / '));
+      }
+      lines.push(label + ': ' + parts.join(', '));
+    });
+    return lines.join('\n') + '\n(현재 선택한 RAW DATA 기준 · 데이터 기간 ' + (dashboardData.summary && dashboardData.summary.period || '-') + ')';
+  }
+  form.addEventListener('submit', function (e) {
+    var input = document.getElementById('chatbotInput');
+    var text = (input.value || '').trim();
+    if (!text) return;
+    var ans = null;
+    try { ans = localDataAnswer(text); } catch (err) { ans = null; }
+    if (!ans) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    input.value = '';
+    addUser(text);
+    var m = document.createElement('div'); m.className = 'chat-message assistant';
+    m.style.whiteSpace = 'pre-line'; m.textContent = ans; box.appendChild(m); scrollEnd();
+  }, true);
   /* 직접 입력: 질문 10개와 겹치면 바로 답변 */
   form.addEventListener('submit', function (e) {
     var input = document.getElementById('chatbotInput');
     var text = (input.value || '').trim().toLowerCase();
     if (!text) return;
     var hit = FAQS.filter(function (f) { return f.kw.some(function (k) { return text.indexOf(k) >= 0; }); });
+    if (hit.length > 1) {
+      /* 키워드가 여러 질문과 겹치면 가장 많이 겹치는 질문 하나를 선택 (동점이면 짧은 입력일 때만 첫 번째) */
+      var sc = hit.map(function (f) {
+        var kwHits = f.kw.filter(function (k) { return text.indexOf(k) >= 0; }).length;
+        var toks = String(f.q).toLowerCase().split(/[^0-9a-z가-힣]+/).filter(function (t) { return t.length >= 2; });
+        var ov = toks.filter(function (t) { return text.indexOf(t) >= 0; }).length;
+        return kwHits + 0.5 * ov;
+      });
+      var mx = Math.max.apply(null, sc), top = hit.filter(function (f, i) { return sc[i] === mx; });
+      if (top.length === 1) hit = top;
+    }
     if (hit.length === 1 || (hit.length > 1 && text.length < 14)) {
       e.preventDefault(); e.stopImmediatePropagation();
       var f = hit[0]; var original = input.value.trim(); input.value = '';
