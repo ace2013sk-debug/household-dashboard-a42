@@ -13970,7 +13970,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       const metaNode = document.getElementById('rawDataPopupMeta');
       if (!popup || !body || !titleNode || !metaNode) return;
       const typeLabels = Array.isArray(type) ? type.map((value) => normalize(value)).filter(Boolean) : (type ? [normalize(type)] : []);
-      const rows = (dashboardData.transactionRecords || []).filter((row) => {
+      const rows = transactionRecordsForSelectedRawSources(dashboardData).filter((row) => {
         const rowMonthKey = row.monthKey || monthKeyFromParts(row.year, row.month);
         if (monthKey && rowMonthKey !== monthKey) return false;
         if (typeLabels.length && !typeLabels.includes(normalize(row.type))) return false;
