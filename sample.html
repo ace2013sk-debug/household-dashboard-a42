@@ -11757,15 +11757,12 @@ function selectedTransactionMonthKeys(data = dashboardData) {
     }
 
     function overviewExpenseBarSeriesByRawType(data = dashboardData, monthKeys = []) {
-      const rawRows = visibleRawSheetEntries(data.rawData || {}).flatMap(({ sheet }) => (sheet.rows || []));
-      if (!rawRows.length) return null;
-      return monthKeys.map((monthKey) => rawRows
-        .filter((row) => {
-          const parts = rawDateParts(row?.[0]);
-          return parts && `${parts.year}-${String(parts.month).padStart(2, '0')}` === monthKey;
-        })
-        .filter((row) => normalize(row?.[2]) === '지출')
-        .reduce((sum, row) => sum + (Number(String(row?.[6] ?? '').replace(/,/g, '')) || 0), 0)
+      // 선택한 엑셀(성현/지혜)의 거래만 사용: 카드·팝업과 같은 기준(transactionRecords)으로 월별 지출 합산
+      const records = transactionRecordsForSelectedRawSources(data).filter((row) => normalize(row.type) === '지출');
+      if (!records.length) return null;
+      return monthKeys.map((monthKey) => records
+        .filter((row) => (row.monthKey || monthKeyFromParts(row.year, row.month)) === monthKey)
+        .reduce((sum, row) => sum + (Number(String(row.amount ?? row.value ?? 0).replace(/,/g, '')) || 0), 0)
         * -1
       ).map((value) => expenseDisplayAmount(Math.max(0, value)));
     }
