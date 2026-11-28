@@ -16273,15 +16273,169 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     function strip(v) { return String(v == null ? '' : v).replace(PREFIX, ''); }
     function core(v) { return strip(v).replace(/\(주\)|㈜/g, '').replace(/[^가-힣A-Za-z0-9&]/g, ''); }
     function pctText(a, b) { return b ? (a / b * 100).toFixed(1) + '%' : '-'; }
+    function jo(w, a, b) { w = String(w); var c = w.charCodeAt(w.length - 1), t;
+      if (c >= 0xAC00 && c <= 0xD7A3) t = (c - 0xAC00) % 28 !== 0; else if (c >= 48 && c <= 57) t = '0136780'.indexOf(w.charAt(w.length - 1)) > -1 && w.charAt(w.length - 1) !== '3' ? true : w.charAt(w.length - 1) === '3'; else return w + a + '(' + b + ')';
+      if (c >= 48 && c <= 57) t = { '0': 1, '1': 1, '2': 0, '3': 1, '4': 0, '5': 0, '6': 1, '7': 1, '8': 1, '9': 0 }[w.charAt(w.length - 1)] === 1;
+      return w + (t ? a : b); }
     var DOW = ['일', '월', '화', '수', '목', '금', '토'];
     var HOWTO = /어디|어떻게|무슨\s*뜻|방법|바꾸|보나요|쓰나요|설명|뜻이|사용법|매뉴얼|옮기|크기|연동|갱신|동기화|오류|안\s*보|보려면|하려면|나눠|계산하|정해지|되나요|할\s*수\s*있|가능한가|시작하|올리|올려|확인하나요|뜻은|의미|기준은|무엇을\s*보/;
   var STRONG = /얼마|몇\s*(건|번|회|원|개|위)|건수|합계|총액|평균|top|상위|순위|랭킹|가장|제일|최대|최소|비교|대비|추이|월별|비중|비율|내역\s*(보여|알려)|증감/i;
-    var GENERIC = { '미분류': 1, '기타': 1, '미기재': 1, '미지정': 1, '체크': 1, '카드': 1, '전체': 1, '이체': 1, '수입': 1, '지출': 1, '저축': 1, '잔액': 1, '합계': 1 };
+  
+    /* ---- 답변 차트: 텍스트 답변에서 수치를 읽어 SVG 생성 ---- */
+    function pnum(x) { return Number(String(x).replace(/,/g, '').replace(/^\+/, '')); }
+    function short(v, unit) {
+      if (unit === '%') return (Math.round(v * 10) / 10) + '%';
+      var a = Math.abs(v), sg = v < 0 ? '-' : '';
+      if (a >= 1e8) return sg + (a / 1e8).toFixed(a >= 1e9 ? 1 : 2).replace(/\.?0+$/, '') + '억';
+      if (a >= 1e4) return sg + Math.round(a / 1e4).toLocaleString('ko-KR') + '만';
+      return sg + Math.round(a).toLocaleString('ko-KR');
+    }
+    function chartFromText(t) {
+      var L = String(t || '').split('\n'), i, m;
+      var title0 = (L[0] || '').replace(/\s*\(.*\)\s*$/, '');
+      // 1) 월별 추이 — 연속한 날짜 구간을 계열로 수집
+      var runs = [], cur = null;
+      for (i = 0; i < L.length; i++) {
+        m = /^(\d{4})-(\d{2})\s+(?:[^\s\d-][^\s]*\s+)?([+-]?[\d,]+)원\s*$/.exec(L[i]);
+        if (m) { if (!cur) { cur = { name: (L[i - 1] || '').replace(/\s*월별.*$/, '').replace(/\s*\(.*\)\s*$/, ''), pts: [] }; runs.push(cur); } cur.pts.push({ l: m[1] + '-' + m[2], v: pnum(m[3]) }); }
+        else cur = null;
+      }
+      if (runs.length && runs[0].pts.length >= 1) {
+        if (runs.length === 1) { var r0 = runs[0]; return { type: 'col', title: title0, labels: r0.pts.map(function (x) { return x.l; }), values: r0.pts.map(function (x) { return x.v; }), hi: r0.pts.length - 1, unit: '원' }; }
+        var lab = {}; runs.forEach(function (r) { r.pts.forEach(function (x) { lab[x.l] = 1; }); });
+        var labels = Object.keys(lab).sort();
+        return { type: 'line', title: '월별 추이', labels: labels, series: runs.map(function (r) { var mp = {}; r.pts.forEach(function (x) { mp[x.l] = x.v; }); return { name: r.name, values: labels.map(function (l) { return mp[l] == null ? null : mp[l]; }) }; }), unit: '원' };
+      }
+      // 2) 수입−지출 차액
+      for (i = 0; i < L.length; i++) {
+        m = /^(.+?):\s*수입(?:\([^)]*\))?\s+(-?[\d,]+)원\s*−\s*지출\s+(-?[\d,]+)원\s*=\s*(-?[\d,]+)원/.exec(L[i]);
+        if (m) return { type: 'bar', title: m[1] + ' 수입·지출·차액', labels: ['수입', '지출', '수입−지출'], values: [pnum(m[2]), pnum(m[3]), pnum(m[4])], unit: '원' };
+      }
+      // 3) 순위·목록 (1. 이름 값)
+      var rk = [], useP = /수익률/.test(L[0] || '');
+      for (i = 0; i < L.length; i++) {
+        m = /^(\d+)\.\s+(.+?)\s+([+-]?[\d,]+(?:\.\d+)?)(원|%)(?=\s|$|\()/.exec(L[i]);
+        if (m) {
+          var pm = useP && /\((-?[\d.]+)%\)\s*$/.exec(L[i]);
+          rk.push({ l: m[2].replace(/\s*\[.*$/, '').replace(/\s+(평가|잔액|평가금액)$/, ''), v: pm ? Number(pm[1]) : pnum(m[3]), u: pm ? '%' : m[4] });
+        } else if (rk.length) break;
+      }
+      if (rk.length >= 1) return { type: 'bar', title: title0, labels: rk.map(function (x) { return x.l; }), values: rk.map(function (x) { return x.v; }), unit: rk[0].u };
+      // 4) 두 기간 비교 (A 값 → B 값) — 여러 줄이면 묶음 막대
+      var cm = [];
+      for (i = 0; i < L.length; i++) {
+        m = /^(.+?)\s*(?:비교|)\s*:?\s*([^:→\s][^:→]*?)\s(-?[\d,]+)원\s*→\s*(.+?)\s(-?[\d,]+)원/.exec(L[i]);
+        var mm = /([^:→\s][^:→]*?)\s(-?[\d,]+)원\s*→\s*(.+?)\s(-?[\d,]+)원/.exec(L[i]);
+        if (mm) cm.push({ name: L[i].split(/\s*비교:|:/)[0].trim(), a: mm[1].trim(), av: pnum(mm[2]), b: mm[3].trim(), bv: pnum(mm[4]) });
+      }
+      if (cm.length === 1) return { type: 'bar', title: cm[0].name, labels: [cm[0].a, cm[0].b], values: [cm[0].av, cm[0].bv], unit: '원', hi: 1 };
+      if (cm.length > 1) return { type: 'gcol', title: '기간 비교', labels: cm.map(function (x) { return x.name.replace(/\s*순자산$/, ''); }), series: [{ name: cm[0].a, values: cm.map(function (x) { return x.av; }) }, { name: cm[0].b, values: cm.map(function (x) { return x.bv; }) }], unit: '원' };
+      // 5) 가장 큰/작은 달
+      var mx = [];
+      for (i = 0; i < L.length; i++) { m = /^(.+?)\s.*달:\s*(\d{4}-\d{2})\s+(-?[\d,]+)원/.exec(L[i]); if (m) mx.push({ l: m[1] + ' (' + m[2] + ')', v: pnum(m[3]) }); }
+      if (mx.length >= 2) return { type: 'bar', title: title0, labels: mx.map(function (x) { return x.l; }), values: mx.map(function (x) { return x.v; }), unit: '원' };
+      // 6) 소유자별 스냅샷 (2026-10 성현 부채 N원)
+      var sn = [];
+      for (i = 0; i < L.length; i++) { m = /^(\d{4}-\d{2})\s+(\S+)\s+(\S+)\s+(-?[\d,]+)원/.exec(L[i]); if (m) sn.push({ l: m[2], v: pnum(m[4]), k: m[3], d: m[1] }); }
+      if (sn.length >= 2) return { type: 'bar', title: sn[0].d + ' ' + sn[0].k, labels: sn.map(function (x) { return x.l; }), values: sn.map(function (x) { return x.v; }), unit: '원' };
+      // 7) 여러 기간 합계
+      var pr = [];
+      for (i = 0; i < L.length; i++) {
+        m = /^(\d{4})년\s*(\d{1,2})월:\s*\S+\s+(-?[\d,]+)원/.exec(L[i]);
+        if (m) pr.push({ l: m[1] + '-' + String(m[2]).padStart(2, '0'), v: pnum(m[3]) }); else if (pr.length) break;
+      }
+      if (pr.length >= 2) return { type: 'col', title: '기간별 비교', labels: pr.map(function (x) { return x.l; }), values: pr.map(function (x) { return x.v; }), hi: pr.length - 1, unit: '원' };
+      // 8) 요일별
+      var dw = [];
+      for (i = 0; i < L.length; i++) {
+        m = /^([일월화수목금토])요일\s+(?:.*?)(-?[\d,]+)원/.exec(L[i]);
+        if (m) dw.push({ l: m[1], v: pnum(m[2]) }); else if (dw.length) break;
+      }
+      if (dw.length >= 1) return { type: 'col', title: title0, labels: dw.map(function (x) { return x.l; }), values: dw.map(function (x) { return x.v; }), unit: '원' };
+      return null;
+    }
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+    function chartSVG(c) {
+      if (!c || !((c.values && c.values.length) || (c.series && c.series.length))) return '';
+      var n = c.values ? c.values.length : 0, V = c.values || [], unit = c.unit || '원', W = 320, svg = '', i;
+      var BAR = '#6b8afd', HI = '#f0657d', NEG = '#e5736f', TXT = 'currentColor';
+      var title = c.title ? '<text x="4" y="12" font-size="11" font-weight="700" fill="' + TXT + '">' + esc(clip(c.title, 34)) + '</text>' : '';
+      if (c.type === 'col') {
+        var H = 150, top = 28, bot = 22, pl = 6, pr = 6, ph = H - top - bot, pw = W - pl - pr;
+        var mx = Math.max.apply(null, V.concat([0])), mn = Math.min.apply(null, V.concat([0])), rg = (mx - mn) || 1;
+        var zy = top + ph * (mx / rg), bw = pw / n;
+        svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" style="display:block;max-width:360px;margin-top:8px">' + title;
+        svg += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + zy.toFixed(1) + '" y2="' + zy.toFixed(1) + '" stroke="' + TXT + '" stroke-opacity=".25"/>';
+        var maxI = V.indexOf(Math.max.apply(null, V)), minI = V.indexOf(Math.min.apply(null, V));
+        for (i = 0; i < n; i++) {
+          var h = Math.abs(V[i]) / rg * ph, x = pl + i * bw + bw * .15, y = V[i] >= 0 ? zy - h : zy, w = bw * .7;
+          var col = i === c.hi ? HI : (V[i] < 0 ? NEG : BAR);
+          svg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(h, 1).toFixed(1) + '" rx="2" fill="' + col + '"><title>' + esc(c.labels[i]) + ' ' + short(V[i], unit) + '</title></rect>';
+          if (i === c.hi || i === maxI || i === minI || n <= 4) {
+            var ty = V[i] >= 0 ? y - 3 : y + h + 9;
+            svg += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + ty.toFixed(1) + '" font-size="9" text-anchor="middle" fill="' + TXT + '">' + short(V[i], unit) + '</text>';
+          }
+          var lb = String(c.labels[i]); lb = /^\d{4}-\d{2}$/.test(lb) ? (n > 8 ? String(+lb.slice(5)) : (+lb.slice(5)) + '월') : clip(lb, 5);
+          if (n <= 14 || i % 2 === 0) svg += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - 8) + '" font-size="9" text-anchor="middle" fill="' + TXT + '" fill-opacity=".7">' + esc(lb) + '</text>';
+        }
+        return svg + '</svg>';
+      }
+      var PAL = ['#6b8afd', '#f0657d', '#34b27b', '#e6a23c'];
+      function legend(names, y) { var x = 6, o = ''; names.forEach(function (nm, k) { o += '<rect x="' + x + '" y="' + (y - 7) + '" width="8" height="8" rx="2" fill="' + PAL[k % 4] + '"/><text x="' + (x + 11) + '" y="' + y + '" font-size="9" fill="currentColor">' + esc(clip(nm, 12)) + '</text>'; x += 22 + Math.min(String(nm).length, 12) * 8; }); return o; }
+      if (c.type === 'line' || c.type === 'gcol') {
+        var S = c.series, H3 = 170, t3 = 40, b3 = 22, pl3 = 8, pr3 = 8, ph3 = H3 - t3 - b3, pw3 = W - pl3 - pr3, all = [];
+        S.forEach(function (se) { se.values.forEach(function (v) { if (v != null) all.push(v); }); });
+        var mx3 = Math.max.apply(null, all.concat([0])), mn3 = Math.min.apply(null, all.concat(c.type === 'gcol' ? [0] : [])), rg3 = (mx3 - mn3) || 1, nl = c.labels.length;
+        function Y3(v) { return t3 + ph3 * (mx3 - v) / rg3; }
+        svg = '<svg viewBox="0 0 ' + W + ' ' + H3 + '" width="100%" role="img" style="display:block;max-width:360px;margin-top:8px">' + title + legend(S.map(function (x) { return x.name; }), 28);
+        svg += '<text x="' + (W - pr3) + '" y="' + (t3 - 4) + '" font-size="9" text-anchor="end" fill="currentColor" fill-opacity=".7">' + short(mx3, unit) + '</text><text x="' + (W - pr3) + '" y="' + (t3 + ph3 + 10) + '" font-size="9" text-anchor="end" fill="currentColor" fill-opacity=".7">' + short(mn3, unit) + '</text>';
+        if (c.type === 'line') {
+          S.forEach(function (se, k) {
+            var d = '', pen = false;
+            se.values.forEach(function (v, j) { if (v == null) { pen = false; return; } var x = pl3 + (nl > 1 ? j * pw3 / (nl - 1) : pw3 / 2); d += (pen ? 'L' : 'M') + x.toFixed(1) + ' ' + Y3(v).toFixed(1) + ' '; pen = true; });
+            svg += '<path d="' + d + '" fill="none" stroke="' + PAL[k % 4] + '" stroke-width="2" stroke-linejoin="round"/>';
+            for (var j = se.values.length - 1; j >= 0; j--) { if (se.values[j] != null) { svg += '<circle cx="' + (pl3 + (nl > 1 ? j * pw3 / (nl - 1) : pw3 / 2)).toFixed(1) + '" cy="' + Y3(se.values[j]).toFixed(1) + '" r="3" fill="' + PAL[k % 4] + '"/>'; break; } }
+          });
+          [0, Math.floor((nl - 1) / 2), nl - 1].forEach(function (j) { var lb = String(c.labels[j]); svg += '<text x="' + (pl3 + (nl > 1 ? j * pw3 / (nl - 1) : pw3 / 2)).toFixed(1) + '" y="' + (H3 - 8) + '" font-size="9" text-anchor="' + (j === 0 ? 'start' : (j === nl - 1 ? 'end' : 'middle')) + '" fill="currentColor" fill-opacity=".7">' + esc(lb) + '</text>'; });
+        } else {
+          var gw = pw3 / nl, ns = S.length, z = Y3(0);
+          svg += '<line x1="' + pl3 + '" x2="' + (W - pr3) + '" y1="' + z.toFixed(1) + '" y2="' + z.toFixed(1) + '" stroke="currentColor" stroke-opacity=".25"/>';
+          c.labels.forEach(function (lb, j) {
+            S.forEach(function (se, k) { var v = se.values[j] || 0, bw3 = gw * .8 / ns, x = pl3 + j * gw + gw * .1 + k * bw3, y0 = Y3(Math.max(v, 0)), h = Math.max(Math.abs(Y3(v) - z), 1); svg += '<rect x="' + x.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + (bw3 - 1).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + PAL[k % 4] + '"><title>' + esc(lb) + ' ' + esc(se.name) + ' ' + short(v, unit) + '</title></rect>'; });
+            svg += '<text x="' + (pl3 + j * gw + gw / 2).toFixed(1) + '" y="' + (H3 - 8) + '" font-size="9" text-anchor="middle" fill="currentColor" fill-opacity=".7">' + esc(clip(lb, 6)) + '</text>';
+          });
+        }
+        return svg + '</svg>';
+      }
+      // 가로 막대
+      var rh = 22, H2 = n * rh + 24, lw = 104, vw = 52, aw = W - lw - vw - 8;
+      var mx2 = Math.max.apply(null, V.map(Math.abs)) || 1;
+      svg = '<svg viewBox="0 0 ' + W + ' ' + H2 + '" width="100%" role="img" style="display:block;max-width:360px;margin-top:8px">' + title;
+      for (i = 0; i < n; i++) {
+        var yy = 22 + i * rh, bwid = Math.max(Math.abs(V[i]) / mx2 * aw, 1.5);
+        svg += '<text x="4" y="' + (yy + 12) + '" font-size="10" fill="' + TXT + '">' + esc(clip(c.labels[i], 10)) + '</text>';
+        svg += '<rect x="' + lw + '" y="' + (yy + 2) + '" width="' + bwid.toFixed(1) + '" height="14" rx="3" fill="' + (i === c.hi ? HI : (V[i] < 0 ? NEG : BAR)) + '"><title>' + esc(c.labels[i]) + ' ' + short(V[i], unit) + '</title></rect>';
+        svg += '<text x="' + (lw + bwid + 4).toFixed(1) + '" y="' + (yy + 13) + '" font-size="10" fill="' + TXT + '">' + short(V[i], unit) + '</text>';
+      }
+      return svg + '</svg>';
+    }
+    function attach(el, c) {
+      if (!el || !c) return; var h = chartSVG(c); if (!h) return;
+      var d = document.createElement('div'); d.className = 'qa-chart'; d.style.cssText = 'white-space:normal;margin-top:4px'; d.innerHTML = h; el.appendChild(d);
+    }
+    function monthSeries(rowsFn, endY, endM, count) {
+      var labels = [], keys = [], y = endY, m = endM, i;
+      for (i = 0; i < count; i++) { labels.unshift(y + '-' + String(m).padStart(2, '0')); keys.unshift(y * 100 + m); if (--m < 1) { m = 12; y--; } }
+      return { labels: labels, keys: keys };
+    }
+  
+    var GENERIC = { '매수': 1, '매도': 1, '매매': 1, '미분류': 1, '기타': 1, '미기재': 1, '미지정': 1, '체크': 1, '카드': 1, '전체': 1, '이체': 1, '수입': 1, '지출': 1, '저축': 1, '잔액': 1, '합계': 1 };
   
     /* ---- 공통 파서 ---- */
-    var STOPRE = /^(?:썼|쓴|쓸|총|몇|월|년|일|큰|줘|위|개|곳|건|원|돈|뭐|좀)$|얼마|지출|수입|소비|사용|결제|비용|합계|건수|거래|개수|횟수|가장|제일|많이|적게|높은|낮은|작은|알려|보여|주세요|대비|비교|증감|차이|평균|추이|월별|연도|분류|카테고리|항목|결제수단|카드|계좌|가맹점|사용처|구성원|이번|지난|저번|최근|올해|작년|전월|당월|전체|전부|모두|비중|비율|퍼센트|순위|상위|내역|목록|리스트|저축|흑자|적자|잔액|예산|무지출|하루|매달|평균|어디|어느|어떤|무엇|입니까|인가요|인지|이야|이에요|해줘|해주|혹시|그럼|그리고|또는|에서|까지|부터|동안|정도|대한|관련|기준|현재|데이터|RAW|raw/;
+    var STOPRE = /^(?:썼|쓴|쓸|총|몇|월|년|일|큰|줘|위|개|곳|건|원|돈|뭐|좀)$|얼마|요일별|요일|많은|지출|수입|소비|사용|결제|비용|합계|건수|거래|개수|횟수|가장|제일|많이|많은|적게|높은|낮은|작은|알려|보여|주세요|대비|비교|증감|차이|평균|추이|월별|연도|분류|카테고리|항목|결제수단|카드|계좌|증권사|종목별|금액|매수|매도|매매|가맹점|사용처|구성원|이번|지난|저번|최근|올해|작년|전월|당월|전체|전부|모두|비중|비율|퍼센트|순위|상위|내역|목록|리스트|저축|흑자|적자|잔액|예산|무지출|하루|매달|평균|어디|어느|어떤|무엇|입니까|인가요|인지|이야|이에요|해줘|해주|혹시|그럼|그리고|또는|에서|까지|부터|동안|정도|대한|관련|기준|현재|데이터|RAW|raw/;
     function tokensOf(q) {
-      var t = q.replace(/(?:20)?\d{2}\s*년|\d{1,2}\s*(월|일|개월|위|개|곳|건)|top\s*\d+/gi, ' ').split(/[^가-힣A-Za-z0-9&]+/).filter(Boolean), out = [];
+      var t = q.replace(/(?:20)?\d{2}\s*년|(?<![가-힣A-Za-z_])\d{1,2}\s*(월(?!세|별|급|말|초)|일|개월|위|개|곳|건)|top\s*\d+/gi, ' ').split(/[^가-힣A-Za-z0-9&]+/).filter(Boolean), out = [];
       t.forEach(function (w) {
         if (/^\d+$/.test(w)) return;
         var base = w.replace(/(으로|에서|에게|까지|부터|처럼|보다|이랑|랑|은|는|이|가|을|를|의|에|도|로|와|과|만)$/, '');
@@ -16299,14 +16453,14 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       if (/작년|지난해|전년/.test(q) && !/전년\s*(동월|대비)/.test(q) && p.years.indexOf(ix.maxY - 1) < 0) p.years.push(ix.maxY - 1);
       var qm = q.replace(/(?:20)?\d{2}\s*년/g, ' ');
       p.months = [];
-      var rg = /(\d{1,2})\s*월\s*(?:부터|에서|~|-|—)\s*(\d{1,2})\s*월/.exec(qm);
+      var rg = /(?<![가-힣A-Za-z_])(\d{1,2})\s*월\s*(?:부터|에서|~|-|—)\s*(\d{1,2})\s*월(?!세|별|급|말|초)/.exec(qm);
       if (rg) { for (var a = Number(rg[1]); a <= Number(rg[2]) && a <= 12; a++) if (a >= 1) p.months.push(a); p.range = true; }
-      else { var mre = /(\d{1,2})\s*월/g, mm; while ((mm = mre.exec(qm))) { var v = Number(mm[1]); if (v >= 1 && v <= 12 && p.months.indexOf(v) < 0) p.months.push(v); } }
+      else { var mre = /(?<![가-힣A-Za-z_])(\d{1,2})\s*월(?!세|별|급|말|초)/g, mm; while ((mm = mre.exec(qm))) { var v = Number(mm[1]); if (v >= 1 && v <= 12 && p.months.indexOf(v) < 0) p.months.push(v); } }
       var rel = null;
       if (/지난\s*달|전월|저번\s*달/.test(q)) rel = -1; else if (/이번\s*달|이달|최근\s*달|당월|이번달/.test(q)) rel = 0;
       p.rel = rel;
       var rc = /최근\s*(\d{1,2})\s*개월/.exec(q); p.recent = rc ? Number(rc[1]) : 0;
-      var dm = /(\d{1,2})\s*일(?!평균)/.exec(qm.replace(/(\d{1,2})\s*월/g, ' ')); p.day = dm ? Number(dm[1]) : 0;
+      var dm = /(\d{1,2})\s*일(?!평균)/.exec(qm.replace(/(?<![가-힣A-Za-z_])(\d{1,2})\s*월(?!세|별|급|말|초)/g, ' ')); p.day = dm ? Number(dm[1]) : 0;
       if (p.day > 31) p.day = 0;
       return p;
     }
@@ -16326,7 +16480,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         out.push({ label: ty + '년 ' + tm + '월', y: ty, m: tm, test: function (r) { return r.y === ty && r.m === tm; } });
         return out;
       }
-      if (cmpHint && p.months.length === 2 && !p.years.length) { var yy2 = ix.years.slice().reverse().filter(function (yy) { return p.months.every(function (mo) { return ix.ym[yy * 100 + mo]; }); })[0]; if (yy2) return p.months.map(function (mo) { return { label: yy2 + '년 ' + mo + '월', y: yy2, m: mo, test: function (r) { return r.y === yy2 && r.m === mo; } }; }); }
+      if (cmpHint && p.months.length === 2 && p.years.length <= 1) { var yy2 = p.years.length ? p.years[0] : ix.years.slice().reverse().filter(function (yy) { return p.months.every(function (mo) { return ix.ym[yy * 100 + mo]; }); })[0]; if (yy2) return p.months.map(function (mo) { return { label: yy2 + '년 ' + mo + '월', y: yy2, m: mo, test: function (r) { return r.y === yy2 && r.m === mo; } }; }); }
       var years = p.years.length ? p.years : (p.months.length ? ix.years.filter(function (yy) { return p.months.some(function (mo) { return ix.ym[yy * 100 + mo]; }); }) : [0]);
       years.forEach(function (yy) {
         var ms = p.months.slice();
@@ -16362,8 +16516,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         idxKey = R; return idx;
       }
       function entities(q, ix) {
-        var qq = q.replace(/[^가-힣A-Za-z0-9&]/g, ''), found = [];
-        ix.list.forEach(function (e) { if (qq.indexOf(e.key) > -1) found.push(e); });
+        var qq = q.replace(/(?:20)?\d{2}\s*년|(?<![가-힣A-Za-z_])\d{1,2}\s*(월(?!세|별|급|말|초)|일|개월|위|개|곳|건)|top\s*\d+/gi, ' ').replace(/[^가-힣A-Za-z0-9&]/g, ''), found = [];
+        ix.list.forEach(function (e) { if (!/^\d+$/.test(e.key) && qq.indexOf(e.key) > -1) found.push(e); });
         found.sort(function (x, y) { return y.key.length - x.key.length; });
         var taken = [], keep = [];
         found.forEach(function (e) {
@@ -16397,6 +16551,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       }
   
       function kindOf(q) {
+        if (cfg.kindOf) return cfg.kindOf(q);
         var k = null;
         if (/수입|급여|월급|벌었|번\s*돈|들어온/.test(q)) k = 'inc';
         if (/지출|소비|썼|쓴|쓸|사용|결제|비용|얼마\s*나\s*나갔|나간/.test(q)) k = (k === 'inc' ? 'both' : 'exp');
@@ -16405,8 +16560,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       }
       function dimOf(q) {
         if (/소분류|세부\s*(항목|분류)/.test(q)) return 'c2';
-        if (/가맹점|사용처|상호|어디서|어느\s*(곳|가게)|가게|내용별|상세\s*내역|곳/.test(q)) return 'party';
-        if (/카드|결제\s*수단|계좌|결제수단/.test(q)) return 'pay';
+        if (/가맹점|사용처|상호|어디서|어느\s*(곳|가게)|가게|내용별|상세\s*내역|곳|종목별|종목/.test(q)) return 'party';
+        if (/카드|결제\s*수단|계좌|결제수단|증권사/.test(q)) return 'pay';
         if (/구성원|누가|누구|소유자|사람|멤버/.test(q)) return 'owner';
         if (/요일/.test(q)) return 'dow';
         if (/연도|해별|연별/.test(q)) return 'year';
@@ -16430,7 +16585,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         return arr.slice(0, n).map(function (g, i) { return (i + 1) + '. ' + g.k + ' ' + won(g.v) + ' (' + g.n + '건' + (total ? ', ' + pctText(g.v, total) : '') + ')'; }).join('\n');
       }
   
-      function answer(raw) {
+      var ctx = null;
+      function answerCore(raw) {
         var q = String(raw || '').trim();
         if (!q) return null;
         var R = getRows();
@@ -16476,6 +16632,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         var entLabel = ents.length ? ents.map(function (e) { return e.label; }).filter(function (l, i, a) { return a.indexOf(l) === i; }).join(' · ') + ' ' : '';
         var missNote = ents.miss && ents.miss.length ? '\n※ ' + ents.miss.map(function (t) { return "'" + t + "'"; }).join(', ') + '은(는) 데이터에서 찾지 못해 조건에서 제외했습니다.' : '';
         var ftr = missNote + '\n' + footer(R, ix);
+        ctx = { scope: scope, k: effK || defKind, per: periods, ent: entLabel, net: wantNet };
         var lines = [];
   
         // 전월 대비 / 두 기간 비교
@@ -16628,11 +16785,56 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         return lines.join('\n') + ftr;
       }
   
+      function autoExamples() {
+        var R = getRows(); if (!R.length) return null;
+        var ix = buildIndex(R), Y = ix.maxY, M = ix.maxM, pm = prevMonth(Y, M), K = defKind, kname = kn[K] || '지출', out = [];
+        function tops(dim) {
+          var s = {}; R.forEach(function (r) { if (r.kind !== K || r.y !== Y) return; var v = r[dim]; if (!v) return; s[v] = (s[v] || 0) + Math.abs(r.amt); });
+          return Object.keys(s).filter(function (v) { var c = core(v); return c.length >= 2 && !GENERIC[c] && !/^\d+$/.test(c); }).sort(function (a, b) { return s[b] - s[a]; });
+        }
+        var c1 = tops('c1'), pt = tops('party'), pay = tops('pay'), ow = tops('owner');
+        var ymA = pm[0] !== Y ? pm[0] + '년 ' + pm[1] + '월' : Y + '년 ' + pm[1] + '월';
+        out.push(Y + '년 ' + M + '월 ' + kname + '은 얼마인가요?');
+        out.push(ymA + ' 대비 ' + M + '월 ' + kname + ' 증감은?');
+        out.push(Y + '년 월별 ' + kname + ' 추이');
+        out.push(Y + '년 ' + kname + ' 많은 ' + dn.c1 + ' TOP 5');
+        if (c1[0]) out.push(Y + '년 ' + M + '월 ' + strip(c1[0]) + ' ' + kname + '은?');
+        if (c1[1]) out.push(strip(c1[1]) + ' ' + Y + '년 월별 추이');
+        if (pt[0]) out.push(strip(pt[0]) + ' ' + Y + '년 ' + kname + ' 내역 보여줘');
+        if (pay[0]) out.push(Y + '년 ' + (/카드/.test(dn.pay) ? '카드' : (/결제수단/.test(dn.pay) ? '결제수단' : (/증권사/.test(dn.pay) ? '증권사' : dn.pay))) + '별 ' + kname + ' 비중');
+        if (ow.length > 1) out.push(Y + '년 ' + strip(ow[0]) + ' ' + kname + ' 합계는?');
+        out.push(Y + '년 ' + M + '월 가장 큰 거래는?');
+        out.push(Y + '년 ' + M + '월 일평균 ' + kname + '은?');
+        if (cfg.hasIncome !== false) out.push(Y + '년 ' + M + '월 저축은 얼마인가요?');
+        if (ix.years.indexOf(Y - 1) > -1) out.push((Y - 1) + '년과 ' + Y + '년 ' + kname + ' 비교');
+        out.push(Y + '년 요일별 ' + kname);
+        return out;
+      }
       function helpText() {
-        var ex = cfg.examples || [];
+        var ex = autoExamples() || cfg.examples || [];
         return '현재 불러온 데이터로 직접 계산해 답변합니다. 이렇게 물어보세요.\n' + ex.map(function (e) { return '· ' + e; }).join('\n');
       }
-      return { answer: answer, helpText: helpText };
+      function buildChart(t, R) {
+        var c = chartFromText(t); if (c) return c;
+        if (!ctx || /^(?:\s*)$/.test(t) || ctx.net) return null;
+        if (!/원 \(\d+건\)|일평균|월평균|건당|건 \(합계/.test(t.split('\n')[0])) return null;
+        var ix = buildIndex(R), per = ctx.per && ctx.per[0] || {}, endY = ix.maxY, endM = ix.maxM, cnt = 12, hi = -1;
+        if (per.y && per.m) { endY = per.y; endM = per.m; }
+        else if (per.y && !per.m) { endY = per.y; endM = per.y === ix.maxY ? ix.maxM : 12; cnt = endM; }
+        var ms = monthSeries(null, endY, endM, cnt), vals = ms.keys.map(function () { return 0; }), pos = {};
+        ms.keys.forEach(function (k, i) { pos[k] = i; });
+        ctx.scope.forEach(function (r) { if (r.kind !== ctx.k) return; var k = r.y * 100 + r.m; if (pos[k] != null) vals[pos[k]] += (ctx.k === 'exp' ? -r.amt : r.amt); });
+        if (per.y && per.m) hi = vals.length - 1;
+        return { type: 'col', title: (ctx.ent || '') + (kn[ctx.k] || '') + ' 월별 (' + ms.labels[0] + '~' + ms.labels[ms.labels.length - 1] + ')', labels: ms.labels, values: vals, hi: hi, unit: '원' };
+      }
+      function answer(raw) {
+        ctx = null; self.lastChart = null;
+        var t = answerCore(raw);
+        if (t) { try { self.lastChart = buildChart(t, getRows()); } catch (e) { self.lastChart = null; } }
+        return t;
+      }
+      var self = { answer: answer, helpText: helpText, examples: function () { return autoExamples() || cfg.examples || []; }, lastChart: null };
+      return self;
     }
   
     /* ===== 항목×월 시트(재무 리뷰) 계산 엔진 ===== */
@@ -16650,7 +16852,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       function monthIdx(d, per) { var out = []; for (var i = 0; i <= d.last; i++) { var mo = d.months[i]; if (per.test({ y: mo.y, m: mo.m, d: 0 })) out.push(i); } return out; }
       function sumIdx(it, idx) { var t = 0; idx.forEach(function (i) { t += Number(it.vals[i]) || 0; }); return t; }
       function ym2(d, i) { var mo = d.months[i]; return mo.y + '-' + String(mo.m).padStart(2, '0'); }
-      function answer(raw) {
+      var rctx = null;
+      function answerCore(raw) {
         var q = String(raw || '').trim(); if (!q) return null;
         var d = load(); if (!d.items.length) return null;
         var ix = d.ix, qq = q.replace(/[^가-힣A-Za-z0-9&]/g, '');
@@ -16676,12 +16879,15 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
           });
         }
         var seenId = {}; items = items.filter(function (it) { if (seenId[it.id]) return false; seenId[it.id] = 1; return true; });
+        if (!items.length && !wantRank && cfg.defaultIds && (wantCompare || hasPeriod) && !HOWTO.test(q)) items = d.items.filter(function (it) { return cfg.defaultIds.indexOf(it.id) > -1; }).slice(0, 1);
         var signal = items.length || wantRank || (hasPeriod && /얼마|합계|총|알려|보여|어때|어땠/.test(q));
         if (!signal) return null;
         if (HOWTO.test(q) && !hasPeriod && !STRONG.test(q)) return null;
         if (!items.length && !wantRank) return null;
         var per = periodsOf(p, ix, wantCompare);
-        if (!hasPeriod && !wantTrend && !wantMaxMonth && !wantRank && !wantCompare) per = [{ label: ix.maxY + '년 ' + ix.maxM + '월(최근 월)', y: ix.maxY, m: ix.maxM, test: function (r) { return r.y === ix.maxY && r.m === ix.maxM; } }].concat(wantCum || wantAvg ? [] : []);
+        if (p.months.length && !p.years.length && per.length > 4) per = per.slice(-4);
+        if (wantAvg && !hasPeriod) per = [{ label: ix.maxY + '년(1월~' + ix.maxM + '월)', y: ix.maxY, m: 0, test: function (r) { return r.y === ix.maxY; } }];
+        else if (!hasPeriod && !wantTrend && !wantMaxMonth && !wantRank && !wantCompare) per = [{ label: ix.maxY + '년 ' + ix.maxM + '월(최근 월)', y: ix.maxY, m: ix.maxM, test: function (r) { return r.y === ix.maxY && r.m === ix.maxM; } }].concat(wantCum || wantAvg ? [] : []);
         if (wantCum && !hasPeriod) per = [{ label: '전체 기간', y: 0, m: 0, test: function () { return true; } }];
         var ftr = '\n(' + (cfg.basis || '현재 데이터') + ' 기준 · ' + ym2(d, 0) + ' ~ ' + ym2(d, d.last) + ' · +수입/−지출)';
         var lines = [];
@@ -16700,6 +16906,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
           return lines.join('\n') + ftr;
         }
         var show = items.slice(0, 4);
+        rctx = { items: show, per: per };
         var more = items.length > 4 ? '\n※ 일치 항목이 ' + items.length + '개여서 4개만 표시했습니다. 항목명을 더 구체적으로 입력해 주십시오.' : '';
         // 비교
         if (wantCompare) {
@@ -16745,10 +16952,46 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         });
         return lines.join('\n') + more + ftr;
       }
-      function helpText() { return '현재 불러온 시트 데이터로 직접 계산해 답변합니다. 이렇게 물어보세요.\n' + (cfg.examples || []).map(function (e) { return '· ' + e; }).join('\n'); }
-      return { answer: answer, helpText: helpText };
+      function helpText() { var ex = autoExamplesR() || cfg.examples || []; return '현재 불러온 시트 데이터로 직접 계산해 답변합니다. 이렇게 물어보세요.\n' + ex.map(function (e) { return '· ' + e; }).join('\n'); }
+      function autoExamplesR() {
+        var d; try { d = load(); } catch (e) { return null; } if (!d.items.length) return null;
+        var Y = d.ix.maxY, M = d.ix.maxM, pm = prevMonth(Y, M), last = d.last, out = [];
+        if (cfg.examplesFn) return cfg.examplesFn({ Y: Y, M: M, pm: pm, d: d });
+        var leafs = d.items.filter(function (x) { return x.leaf && x.keys.length; });
+        function tot(x, n) { var t = 0; for (var i = Math.max(0, last - n + 1); i <= last; i++) t += Math.abs(x.vals[i] || 0); return t; }
+        function sum12(x) { var t = 0; for (var i = Math.max(0, last - 11); i <= last; i++) t += (x.vals[i] || 0); return t; }
+        var big = leafs.slice().sort(function (a, b) { return tot(b, 12) - tot(a, 12); });
+        var inc = big.filter(function (x) { return sum12(x) > 0; });
+        var spend = big.filter(function (x) { return sum12(x) < 0; });
+        var def = (cfg.defaultIds && d.items.filter(function (x) { return cfg.defaultIds.indexOf(x.id) > -1; })[0]);
+        function N(x) { return strip(x.name); }
+        if (def) out.push(Y + '년 ' + M + '월 ' + jo(N(def), '은', '는') + '?');
+        if (spend[0]) out.push(Y + '년 ' + M + '월 ' + N(spend[0]) + ' 지출은?');
+        if (spend[0]) out.push(Y + '년 ' + N(spend[0]) + ' 월별 추이');
+        if (spend[1]) out.push(Y + '년 ' + pm[1] + '월 대비 ' + M + '월 ' + N(spend[1]) + ' 증감은?');
+        if (inc[0]) out.push(Y + '년 ' + N(inc[0]) + ' 합계는?');
+        if (spend[2]) out.push(Y + '년 ' + N(spend[2]) + ' 월평균은?');
+        if (spend[0]) out.push(N(spend[0]) + ' 지출이 가장 컸던 달은?');
+        out.push(Y + '년 지출이 큰 항목 TOP 5');
+        return out;
+      }
+      var rself = { answer: null, helpText: helpText, lastChart: null };
+      function buildChartR(t) {
+        var c = chartFromText(t); if (c) return c;
+        if (!rctx || !rctx.items || !rctx.items.length) return null;
+        var d = load(), it = rctx.items[0], from = Math.max(0, d.last - 11), labels = [], vals = [], i;
+        for (i = from; i <= d.last; i++) { labels.push(ym2(d, i)); vals.push(it.vals[i] || 0); }
+        return { type: 'col', title: it.name + ' 월별 (' + labels[0] + '~' + labels[labels.length - 1] + ')', labels: labels, values: vals, hi: vals.length - 1, unit: '원' };
+      }
+      rself.answer = function (raw) {
+        rctx = null; rself.lastChart = null;
+        var t = answerCore(raw);
+        if (t) { try { rself.lastChart = buildChartR(t); } catch (e) { rself.lastChart = null; } }
+        return t;
+      };
+      return rself;
     }
-    return { create: create, createReview: createReview, won: won };
+    return { create: create, createReview: createReview, won: won, chartFromText: chartFromText, chartSVG: chartSVG, attach: attach, short: short, util: { parse: parse, periodsOf: periodsOf, prevMonth: prevMonth, tokensOf: tokensOf, core: core, strip: strip, HOWTO: HOWTO, STRONG: STRONG } };
   })();
   
   var __qaMemo = { key: null, rows: [] };
@@ -16771,6 +17014,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     dimNames: { c1: '대분류', c2: '소분류', party: '내용', pay: '결제수단', owner: '구성원' },
     examples: ['2026년 7월 지출은 얼마인가요?','7월 총 거래 건수는?','지난달 대비 지출 증감은?','월별 지출 추이 보여줘','가장 많이 쓴 대분류 TOP 5','결제수단별 지출 비중','가장 큰 거래는?','식비 지출 월별 추이','GS 지출 내역 보여줘','6월 일평균 지출은?','무지출 일수는?','2025년과 2026년 지출 비교','요일별 지출','2026년 3월 수입−지출은?']
   });
+  function __ph(){try{var i=document.getElementById('chatbotInput');if(i)i.placeholder='예: '+__qaBot.examples()[0]}catch(_){}}__ph();try{document.getElementById('chatbotInput').addEventListener('focus',__ph)}catch(_){}
   function localDataAnswer(raw) { return __qaBot.answer(raw); }
   form.addEventListener('submit', function (e) {
     var input = document.getElementById('chatbotInput');
@@ -16783,7 +17027,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     input.value = '';
     addUser(text);
     var m = document.createElement('div'); m.className = 'chat-message assistant';
-    m.style.whiteSpace = 'pre-line'; m.textContent = ans; box.appendChild(m); scrollEnd();
+    m.style.whiteSpace = 'pre-line'; m.textContent = ans; try { LedgerQA.attach(m, __qaBot.lastChart); } catch (_) {} box.appendChild(m); scrollEnd();
   }, true);
   /* 직접 입력: 질문 10개와 겹치면 바로 답변 */
   form.addEventListener('submit', function (e) {
