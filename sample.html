@@ -3945,6 +3945,32 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     }
 
 
+    /* BANKDATA_V1: 뱅셀 Data 페이지. 패널·표·색·글꼴은 분류 기준표(classification-guide-*) 디자인 시스템을 그대로 쓴다. */
+    .bankdata-view.active { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+    .bankdata-view .classification-guide-panel { height: 100%; min-height: 0; }
+    .bankdata-legend { display: flex; align-items: center; gap: 8px; margin-left: auto; color: #64748b; font-size: 11px; font-weight: 800; }
+    .bankdata-legend i { width: 120px; height: 12px; border: 1px solid #cfd9e8; border-radius: 999px; }
+    .bankdata-table thead tr:nth-child(2) th { top: 34px; font-size: 11px; }
+    .bankdata-table td.bankdata-item { font-weight: 800; text-align: left; }
+    .bankdata-table td.bankdata-count { color: #64748b; font-size: 11px; }
+    .bankdata-table td.bankdata-heat.negative { color: #991b1b; }
+    .bankdata-table .bankdata-item,
+    .bankdata-table .bankdata-total,
+    .bankdata-table .bankdata-avg { position: sticky; }
+    .bankdata-table td.bankdata-item,
+    .bankdata-table td.bankdata-total,
+    .bankdata-table td.bankdata-avg { z-index: 4; }
+    .bankdata-table thead th.bankdata-item,
+    .bankdata-table thead th.bankdata-total,
+    .bankdata-table thead th.bankdata-avg { z-index: 10; }
+    .bankdata-table .bankdata-item { left: 0; }
+    .bankdata-table .bankdata-total { left: 118px; }
+    .bankdata-table .bankdata-total.bankdata-count { left: 226px; }
+    .bankdata-table .bankdata-avg { left: 278px; }
+    .bankdata-table .bankdata-avg.bankdata-count { left: 386px; }
+    .bankdata-table .bankdata-avg.bankdata-count,
+    .bankdata-table th.bankdata-group.bankdata-avg { border-right: 2px solid #64748b; }
+
     /* HTML_CHART_TEXT_LAYER_V1 */
     .canvas-html-text-host {
       position: relative !important;
@@ -4036,6 +4062,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
         <div class="menu-group">
           <div class="menu-label">시작</div>
           <button class="nav-item active" type="button" data-view="personal"><i data-lucide="user-cog" data-symbol="👤"></i><span class="nav-label">정보 입력</span></button>
+          <button class="nav-item" type="button" data-view="bankdata"><i data-lucide="sheet" data-symbol="🧮"></i><span class="nav-label">뱅셀 Data</span></button>
         </div>
         <div class="menu-group">
           <div class="menu-label">월별 가계부</div>
@@ -4171,6 +4198,19 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
           </article>
           </div>
         </div>
+      </section>
+
+      <section class="view classification-guide-view bankdata-view" id="view-bankdata">
+        <article class="panel classification-guide-panel">
+          <div class="classification-guide-toolbar">
+            <h2>현금흐름현황 · 항목별 금액과 거래 건수</h2>
+            <div class="bankdata-legend" id="bankdataLegend" aria-label="색조 범례"></div>
+          </div>
+          <div class="classification-guide-note" id="bankdataNote"></div>
+          <div class="classification-guide-table-wrap">
+            <table class="classification-guide-table bankdata-table" id="bankdataTable"></table>
+          </div>
+        </article>
       </section>
 
       <section class="view overview-view" id="view-overview">
@@ -4867,6 +4907,7 @@ window.__TWO_RAW_DEFAULT_DATA = null;
     };
     const viewCopy = {
         personal: ['정보 입력', '고객 정보, 사진, RAW DATA 업로드와 대시보드 안내를 관리합니다.'],
+      bankdata: ['뱅셀 Data', '뱅셀현황 2.현금흐름현황을 가계부 내역 원장으로 계산해 금액과 거래 건수를 보여 줍니다.'],
       overview: ['핵심 요약', '최근 1년 수입, 소비, 저축 상태를 한 화면에 요약합니다.'],
       cashflow: ['현금 흐름', '뱅셀현황 2.현금흐름현황의 월수입, 월지출, 순수입을 차트로 봅니다.'],
       'income-detail': ['수입 상세', '수입 RAW DATA를 대분류, 소분류, 내용 순서로 드릴다운합니다.'],
@@ -9636,7 +9677,7 @@ function makeChart(id, config) {
 
     function applyPageDefaultMonthSelection(view, data = dashboardData) {
       const isTransactionPage = view === 'transaction';
-      const isClassificationPage = view === 'classification-guide';
+      const isClassificationPage = view === 'classification-guide' || view === 'bankdata';
       const availableKeys = availableTransactionMonthKeys(data);
       const latest = latestTransactionPeriod(data);
       monthSelectionMode = isTransactionPage || isClassificationPage ? 'multiple' : 'single';
@@ -9858,6 +9899,118 @@ function selectedTransactionMonthKeys(data = dashboardData) {
     function classificationGuideHeader(label, level, model) {
       const symbol = classificationGuideLevelSymbol(model, level);
       return `<span class="classification-header-label"><span>${label}</span><button class="classification-level-btn" type="button" data-classification-level-toggle="${level}" aria-label="${label} 단계 일괄 숨기기 또는 복원">${symbol}</button></span>`;
+    }
+
+    /* BANKDATA_V1 ─ 뱅셀 Data: 뱅셀현황 「2.현금흐름현황」 */
+    const BANKDATA_WIDTH = { item: 118, amount: 108, count: 52 };
+    const BANKDATA_HEAT_GOOD = [34, 197, 94];
+    const BANKDATA_HEAT_BAD = [239, 68, 68];
+    const BANKDATA_HEAT_MAX = 0.55;
+
+    // 뱅크샐러드 표와 같은 규칙: 파일(소유자)·항목·월별로 합산한 값의 크기를 구한 뒤 파일끼리 더한다.
+    function bankDataModel(records, monthKeys) {
+      const months = new Set(monthKeys);
+      const items = new Map();
+      records.forEach((row) => {
+        const type = normalize(row?.type || '');
+        const month = row.monthKey || monthKeyFromParts(row.year, row.month);
+        if ((type !== '수입' && type !== '지출') || !months.has(month)) return;
+        const kind = type === '수입' ? 'income' : 'expense';
+        const name = normalize(row.mainCat || row.group || '미분류') || '미분류';
+        const key = `${kind}|${name}`;
+        if (!items.has(key)) items.set(key, { kind, name, sums: new Map(), counts: new Map() });
+        const item = items.get(key);
+        const cell = `${month}|${normalize(row.sourceName || row.member || '')}`;
+        item.sums.set(cell, (item.sums.get(cell) || 0) + signedLedgerAmount(row));
+        item.counts.set(month, (item.counts.get(month) || 0) + 1);
+      });
+      const finish = (kind, name, amounts, counts) => {
+        const total = monthKeys.reduce((sum, m) => sum + amounts[m], 0);
+        const totalCount = monthKeys.reduce((sum, m) => sum + counts[m], 0);
+        const size = Math.max(monthKeys.length, 1);
+        return { kind, name, amounts, counts, total, totalCount, average: total / size, averageCount: totalCount / size };
+      };
+      const categories = Array.from(items.values()).map((item) => {
+        const amounts = {};
+        const counts = {};
+        monthKeys.forEach((m) => { amounts[m] = 0; counts[m] = item.counts.get(m) || 0; });
+        item.sums.forEach((value, cell) => { amounts[cell.split('|')[0]] += Math.abs(value); });
+        monthKeys.forEach((m) => { amounts[m] = Math.round(amounts[m]); });
+        return finish(item.kind, item.name, amounts, counts);
+      });
+      // 총계가 큰 항목부터
+      const byTotal = (a, b) => (b.total - a.total) || a.name.localeCompare(b.name, 'ko');
+      const income = categories.filter((row) => row.kind === 'income').sort(byTotal);
+      const expense = categories.filter((row) => row.kind === 'expense').sort(byTotal);
+      const sumRows = (kind, name, rows) => {
+        const amounts = {};
+        const counts = {};
+        monthKeys.forEach((m) => {
+          amounts[m] = rows.reduce((sum, row) => sum + row.amounts[m], 0);
+          counts[m] = rows.reduce((sum, row) => sum + row.counts[m], 0);
+        });
+        return finish(kind, name, amounts, counts);
+      };
+      const incomeTotal = sumRows('incomeTotal', '월수입 총계', income);
+      const expenseTotal = sumRows('expenseTotal', '월지출 총계', expense);
+      const netAmounts = {};
+      const netCounts = {};
+      monthKeys.forEach((m) => {
+        netAmounts[m] = incomeTotal.amounts[m] - expenseTotal.amounts[m];
+        netCounts[m] = incomeTotal.counts[m] + expenseTotal.counts[m];
+      });
+      return [...income, incomeTotal, ...expense, expenseTotal, finish('netTotal', '순수입 총계', netAmounts, netCounts)];
+    }
+
+    // 엑셀 「색조(3색 그라데이션)」와 같은 방식: 중간값 = 항목의 월평균(흰색), 양 끝 = 가장 작은 달·가장 큰 달.
+    // 수입·순수입은 평균보다 많으면 초록, 지출은 평균보다 적으면 초록. 반대는 빨강.
+    function bankDataHeatColor(row, value, monthKeys) {
+      const values = monthKeys.map((m) => row.amounts[m]);
+      const gap = value - row.average;
+      const span = gap > 0 ? Math.max(...values) - row.average : row.average - Math.min(...values);
+      const ratio = span > 0 ? Math.min(1, Math.abs(gap) / span) : 0;
+      const good = row.kind.startsWith('expense') ? gap < 0 : gap > 0;
+      const target = good ? BANKDATA_HEAT_GOOD : BANKDATA_HEAT_BAD;
+      const mix = target.map((channel) => Math.round(255 - (255 - channel) * ratio * BANKDATA_HEAT_MAX));
+      return `rgb(${mix.join(', ')})`;
+    }
+
+    function renderBankData() {
+      const table = document.getElementById('bankdataTable');
+      if (!table) return;
+      const selected = selectedTransactionMonthKeys(dashboardData);
+      // 최근 월부터
+      const monthKeys = availableTransactionMonthKeys(dashboardData).filter((m) => selected.has(m)).sort().reverse();
+      const rows = bankDataModel(transactionRecordsForSelectedRawSources(dashboardData), monthKeys);
+      const periods = ['total', 'avg', ...monthKeys];
+      const label = (p) => (p === 'total' ? '총계' : p === 'avg' ? '월평균' : `${parseMonthKey(p).year}년 ${parseMonthKey(p).month}월`);
+      const amountCell = (row, p) => {
+        const value = Math.round(p === 'total' ? row.total : p === 'avg' ? row.average : row.amounts[p]);
+        const shown = row.kind.startsWith('expense') && expenseSignMode === 'raw' ? -value : value;
+        const isMonth = p !== 'total' && p !== 'avg';
+        const heat = isMonth ? ` style="background:${bankDataHeatColor(row, row.amounts[p], monthKeys)}"` : '';
+        return classificationGuideAmount(shown, '', `bankdata-amount bankdata-${p}${isMonth ? ' bankdata-heat' : ''}`).replace('<td', `<td data-period="${p}" data-metric="amount"${heat}`);
+      };
+      const countCell = (row, p) => {
+        // 소수 건수(예: 35.9)는 숫자 가림 규칙이 날짜로 보고 건너뛰므로 직접 가림 표시를 붙인다.
+        const text = p === 'avg' ? `<span class="privacy-number">${row.averageCount.toFixed(1)}</span>` : krw.format(p === 'total' ? row.totalCount : row.counts[p]);
+        return `<td data-period="${p}" data-metric="count" class="classification-amount bankdata-count bankdata-${p}">${text}</td>`;
+      };
+      const widths = [BANKDATA_WIDTH.item, ...periods.flatMap(() => [BANKDATA_WIDTH.amount, BANKDATA_WIDTH.count])];
+      const columns = `<colgroup>${widths.map((w) => `<col style="width:${w}px">`).join('')}</colgroup>`;
+      const rowClass = { incomeTotal: 'classification-major-row', expenseTotal: 'classification-major-row', netTotal: 'classification-grand-total' };
+      const head = `<thead>
+        <tr><th class="bankdata-item" rowspan="2">항목</th>${periods.map((p) => `<th class="bankdata-group bankdata-${p}" data-period="${p}" colspan="2">${label(p)}</th>`).join('')}</tr>
+        <tr>${periods.map((p) => `<th class="bankdata-amount bankdata-${p}">금액</th><th class="bankdata-count bankdata-${p}">건수</th>`).join('')}</tr></thead>`;
+      const body = rows.map((row) => `<tr class="${rowClass[row.kind] || 'classification-sub-row'}" data-kind="${row.kind}"><td class="bankdata-item">${escapeHtml(row.name)}</td>${periods.map((p) => amountCell(row, p) + countCell(row, p)).join('')}</tr>`).join('');
+      table.style.width = `${widths.reduce((sum, w) => sum + w, 0)}px`;
+      table.innerHTML = `${columns}${head}<tbody>${body}</tbody>`;
+      const swatch = (rgb) => `rgb(${rgb.map((c) => Math.round(255 - (255 - c) * BANKDATA_HEAT_MAX)).join(', ')})`;
+      const legend = document.getElementById('bankdataLegend');
+      if (legend) legend.innerHTML = `<span>평균보다 불리</span><i style="background:linear-gradient(90deg, ${swatch(BANKDATA_HEAT_BAD)}, #fff, ${swatch(BANKDATA_HEAT_GOOD)})"></i><span>평균보다 유리</span>`;
+      const note = document.getElementById('bankdataNote');
+      const count = rows.filter((row) => row.kind === 'income' || row.kind === 'expense').reduce((sum, row) => sum + row.totalCount, 0);
+      if (note) note.textContent = `선택 기간 ${monthKeys.length}개월 · 수입·지출 ${krw.format(count)}건(이체 제외) · 월별 금액 색은 항목별 월평균 기준이며, 수입·순수입은 많을수록, 지출은 적을수록 초록입니다.`;
     }
 
     function classificationGuideAmount(value, id = '', extraClass = '') {
@@ -13815,6 +13968,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       if (activeView === 'expense-detail') renderTypeDetailCharts('expense', data);
       if (activeView === 'transfer-detail') renderTypeDetailCharts('transfer', data);
       if (activeView === 'classification-guide') renderClassificationGuide();
+      if (activeView === 'bankdata') renderBankData();
       if (activeView === 'transaction') renderTransactionCharts(data);
       if (activeView === 'assets') {
         renderAssetCharts(data);
@@ -17189,7 +17343,7 @@ html body .sidebar .nav-item i[data-lucide]::before{font-family:"Segoe UI Emoji"
 </style>
 <script id="sidebar-icon-unify-js">
 (()=>{
-const MAP=[[/정보 입력/,'👤'],[/기획/,'💡'],[/순자산|자산 현황/,'🏦'],[/자산_뱅셀/,'💼'],[/항목별 추세/,'📈'],[/재무 리뷰/,'📒'],[/요약 보기/,'📋'],[/핵심 요약|투자 핵심/,'📊'],[/월별 차트/,'📅'],[/선택 항목 차트/,'🎯'],[/근로소득/,'💰'],[/사업소득/,'🏪'],[/투자소득_주식|주식 및 대출/,'💹'],[/투자소득_부동산/,'🏠'],[/수입 상세/,'💵'],[/지출 상세/,'🧾'],[/이체 상세/,'🔁'],[/지출 금액/,'💸'],[/RAW DATA|RAW 처리/,'🗂️'],[/분류 기준표/,'🏷️'],[/투자 계산기/,'🧮'],[/대출 계산기/,'🪙'],[/LLM/,'🤖'],[/영상 기준/,'🎬'],[/점수 기준/,'🏅'],[/매뉴얼/,'📖'],[/핵심 산출/,'⚙️'],[/미실현손익/,'🌱'],[/실현손익/,'✅'],[/관심 종목/,'⭐'],[/원금|장부원가/,'📚'],[/매도손익/,'🛒'],[/월별 손익/,'🗓️'],[/매매 타이밍/,'⏱️'],[/매매흐름/,'🌊'],[/포트폴리오/,'🥧'],[/배분 산출/,'⚖️'],[/위험 및 효율/,'🛡️'],[/위험지표/,'🚨'],[/벤치마크/,'🏆'],[/시장비교/,'🌐'],[/거래 원장/,'📜']];
+const MAP=[[/뱅셀 Data/,'🧮'],[/정보 입력/,'👤'],[/기획/,'💡'],[/순자산|자산 현황/,'🏦'],[/자산_뱅셀/,'💼'],[/항목별 추세/,'📈'],[/재무 리뷰/,'📒'],[/요약 보기/,'📋'],[/핵심 요약|투자 핵심/,'📊'],[/월별 차트/,'📅'],[/선택 항목 차트/,'🎯'],[/근로소득/,'💰'],[/사업소득/,'🏪'],[/투자소득_주식|주식 및 대출/,'💹'],[/투자소득_부동산/,'🏠'],[/수입 상세/,'💵'],[/지출 상세/,'🧾'],[/이체 상세/,'🔁'],[/지출 금액/,'💸'],[/RAW DATA|RAW 처리/,'🗂️'],[/분류 기준표/,'🏷️'],[/투자 계산기/,'🧮'],[/대출 계산기/,'🪙'],[/LLM/,'🤖'],[/영상 기준/,'🎬'],[/점수 기준/,'🏅'],[/매뉴얼/,'📖'],[/핵심 산출/,'⚙️'],[/미실현손익/,'🌱'],[/실현손익/,'✅'],[/관심 종목/,'⭐'],[/원금|장부원가/,'📚'],[/매도손익/,'🛒'],[/월별 손익/,'🗓️'],[/매매 타이밍/,'⏱️'],[/매매흐름/,'🌊'],[/포트폴리오/,'🥧'],[/배분 산출/,'⚖️'],[/위험 및 효율/,'🛡️'],[/위험지표/,'🚨'],[/벤치마크/,'🏆'],[/시장비교/,'🌐'],[/거래 원장/,'📜']];
 const pick=t=>{for(const [r,e] of MAP)if(r.test(t))return e;return '🔹'};
 function apply(){
  const items=document.querySelectorAll('.sidebar .nav-item');
