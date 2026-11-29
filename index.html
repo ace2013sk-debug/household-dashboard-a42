@@ -3961,6 +3961,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     .bankdata-table thead tr:nth-child(2) th { top: var(--bd-h, 34px); font-size: var(--bd-fs2, 11px); }
     .bankdata-table td.bankdata-item { font-weight: 800; text-align: left; }
     .bankdata-table td.bankdata-count { color: #64748b; font-size: var(--bd-fs2, 11px); }
+    .bankdata-table td.bankdata-click { cursor: pointer; }
+    .bankdata-table td.bankdata-click:hover { outline: 2px solid #405de6; outline-offset: -2px; }
     .bankdata-table td.bankdata-ratio { color: #334155; font-size: var(--bd-fs2, 11px); font-weight: 800; }
     .bankdata-table .bankdata-item,
     .bankdata-table .bankdata-total,
@@ -10009,7 +10011,28 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       apply();
       for (let i = 0; i < 30 && table.offsetHeight > avail && h > 14; i += 1) { h -= 1; apply(); }
     }
+    // 표의 숫자(금액·비율·건수)를 클릭하면 그 숫자를 이루는 거래의 RAW DATA 팝업을 연다. 총계·월평균은 선택한 전체 기간이 대상이다.
+    function openRawDataForBankData(kind, name, period) {
+      const type = kind === 'netTotal' ? ['수입', '지출'] : (kind === 'income' || kind === 'incomeTotal') ? '수입' : '지출';
+      const major = kind === 'income' || kind === 'expense' ? name : '';
+      const monthly = period && period !== 'total' && period !== 'avg';
+      const scope = monthly ? monthLabelFromKey(period) : '전체 기간';
+      openRawDataPopup({
+        monthKey: monthly ? period : '',
+        monthKeys: monthly ? [] : bankDataMonthKeys,
+        type, major,
+        title: `RAW DATA · ${name} · ${scope}`,
+      });
+    }
+    document.addEventListener('click', (event) => {
+      const td = event.target.closest?.('#bankdataTable td.bankdata-click');
+      if (!td) return;
+      const tr = td.parentElement;
+      openRawDataForBankData(tr.dataset.kind, tr.dataset.name || '', td.dataset.period);
+    });
     window.addEventListener('resize', () => { if (document.getElementById('view-bankdata')?.classList.contains('active')) fitBankDataTable(); });
+
+    let bankDataMonthKeys = [];
 
     function renderBankData() {
       const table = document.getElementById('bankdataTable');
@@ -10048,6 +10071,17 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const body = rows.map((row) => `<tr class="${rowClass[row.kind] || 'classification-sub-row'}" data-kind="${row.kind}"><td class="bankdata-item">${escapeHtml(row.name)}</td>${periods.map((p) => amountCell(row, p) + (isMonthPeriod(p) ? ratioCell(row, p) : '') + countCell(row, p)).join('')}</tr>`).join('');
       table.style.width = `${widths.reduce((sum, w) => sum + w, 0)}px`;
       table.innerHTML = `${columns}${head}<tbody>${body}</tbody>`;
+      bankDataMonthKeys = monthKeys;
+      // 거래가 1건 이상인 셀만 클릭하면 해당 숫자의 RAW DATA 팝업이 열린다.
+      [...table.tBodies[0].rows].forEach((tr, index) => {
+        const row = rows[index];
+        tr.dataset.name = row.name;
+        tr.querySelectorAll('td[data-period]').forEach((td) => {
+          const p = td.dataset.period;
+          const n = isMonthPeriod(p) ? row.counts[p] : row.totalCount;
+          if (n > 0) td.classList.add('bankdata-click');
+        });
+      });
       const gradient = [0, 0.25, 0.5, 0.75, 1].map((t) => bankDataScaleColor(t)).join(', ');
       const legend = document.getElementById('bankdataLegend');
       if (legend) legend.innerHTML = `<span>평균보다 불리</span><i style="background:linear-gradient(90deg, ${gradient})"></i><span>평균보다 유리</span>`;
@@ -14162,7 +14196,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       next.disabled = rawPopupState.page >= totalPages;
     }
 
-    function openRawDataPopup({ monthKey = '', type = '', major = '', sub = '', title = 'RAW DATA' } = {}) {
+    function openRawDataPopup({ monthKey = '', monthKeys = [], type = '', major = '', sub = '', title = 'RAW DATA' } = {}) {
       const popup = document.getElementById('rawDataPopup');
       const body = document.getElementById('rawDataPopupBody');
       const titleNode = document.getElementById('rawDataPopupTitle');
@@ -14172,6 +14206,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       const rows = transactionRecordsForSelectedRawSources(dashboardData).filter((row) => {
         const rowMonthKey = row.monthKey || monthKeyFromParts(row.year, row.month);
         if (monthKey && rowMonthKey !== monthKey) return false;
+        if (monthKeys.length && !monthKeys.includes(rowMonthKey)) return false;
         if (typeLabels.length && !typeLabels.includes(normalize(row.type))) return false;
         if (major && normalize(row.mainCat) !== normalize(major)) return false;
         if (sub && normalize(row.subCat) !== normalize(sub)) return false;
@@ -14199,7 +14234,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       // RAW_POPUP_HIDE_TITLE_ROW_V1: keep the summary row only; the redundant first title row is intentionally blank.
       titleNode.textContent = '';
       const summaryParts = [
-        monthKey ? monthLabelFromKey(monthKey) : '',
+        monthKey ? monthLabelFromKey(monthKey) : (monthKeys.length ? `${monthKeys.length}개월 전체` : ''),
         typeLabels.length ? typeLabels.join(', ') : '',
         major || sub || '전체',
         `${krw.format(rows.length)}건`,
