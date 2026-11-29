@@ -13448,7 +13448,8 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
 
     function formatRawCell(value) {
       if (value instanceof Date && !Number.isNaN(value.getTime())) {
-        return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+        // RAW_DATE_ROUND_V1: 환경에 따라 날짜 칸이 전날 23:59:08로 읽혀, 거래 계산(parseDate)과 같은 날짜를 쓴다. 시각 전용 칸(1899년)은 그대로 둔다.
+        return dayKey(value.getFullYear() < 1900 ? value : parseDate(value));
       }
       if (value === null || value === undefined) return '';
       return value;
