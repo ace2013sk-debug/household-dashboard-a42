@@ -3951,17 +3951,17 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 
     /* BANKDATA_V1: 뱅셀 Data 페이지. 패널·표·색·글꼴은 분류 기준표(classification-guide-*) 디자인 시스템을 그대로 쓴다. */
-    /* BANKDATA_V2: 표 영역의 세로 스크롤바 제거 — 표는 전체 높이로 펼치고, 행이 많으면 화면(뷰) 스크롤로 이동한다(스크롤바 비표시). */
-    .bankdata-view.active { grid-template-rows: auto; grid-template-columns: minmax(0, 1fr); align-content: start; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
-    .bankdata-view.active::-webkit-scrollbar { display: none; }
-    .bankdata-view .classification-guide-panel { height: auto !important; min-height: 0; max-height: none !important; overflow: clip; align-self: start; }
-    .bankdata-view .classification-guide-table-wrap { flex: none; overflow-x: auto; overflow-y: hidden; }
+    /* BANKDATA_V3: 스크롤 없이 모든 행을 한 화면에 표시 — 행 높이·글자 크기는 renderBankData의 fitBankDataTable()이 화면 높이에 맞춰 계산한다. */
+    .bankdata-view.active { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+    .bankdata-view .classification-guide-panel { height: 100%; min-height: 0; }
+    .bankdata-view .classification-guide-table-wrap { flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; }
+    .bankdata-table th, .bankdata-table td { height: var(--bd-h, 34px); padding: 0 var(--bd-px, 9px); font-size: var(--bd-fs, 12px); line-height: 1.1; box-sizing: border-box; }
     .bankdata-legend { display: flex; align-items: center; gap: 8px; margin-left: auto; color: #64748b; font-size: 11px; font-weight: 800; }
     .bankdata-legend i { width: 120px; height: 12px; border: 1px solid #cfd9e8; border-radius: 999px; }
-    .bankdata-table thead tr:nth-child(2) th { top: 34px; font-size: 11px; }
+    .bankdata-table thead tr:nth-child(2) th { top: var(--bd-h, 34px); font-size: var(--bd-fs2, 11px); }
     .bankdata-table td.bankdata-item { font-weight: 800; text-align: left; }
-    .bankdata-table td.bankdata-count { color: #64748b; font-size: 11px; }
-    .bankdata-table td.bankdata-ratio { color: #334155; font-size: 11px; font-weight: 800; }
+    .bankdata-table td.bankdata-count { color: #64748b; font-size: var(--bd-fs2, 11px); }
+    .bankdata-table td.bankdata-ratio { color: #334155; font-size: var(--bd-fs2, 11px); font-weight: 800; }
     .bankdata-table .bankdata-item,
     .bankdata-table .bankdata-total,
     .bankdata-table .bankdata-avg { position: sticky; }
@@ -9984,6 +9984,27 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       return `rgb(${mix.join(', ')})`;
     }
 
+    // 모든 행이 스크롤 없이 한 화면에 보이도록 행 높이와 글자 크기를 표 영역 높이에 맞춘다(너무 작아지지 않게 최소 크기 제한).
+    function fitBankDataTable() {
+      const table = document.getElementById('bankdataTable');
+      const wrap = table?.closest('.classification-guide-table-wrap');
+      if (!table || !wrap || !table.tBodies[0]) return;
+      const avail = wrap.clientHeight;
+      if (avail < 100) return;
+      const lines = table.tBodies[0].rows.length + 2;
+      let h = Math.min(34, Math.floor(avail / lines));
+      const apply = () => {
+        const fs = Math.max(8, Math.min(12, Math.round(h * 0.46 * 10) / 10));
+        table.style.setProperty('--bd-h', `${h}px`);
+        table.style.setProperty('--bd-fs', `${fs}px`);
+        table.style.setProperty('--bd-fs2', `${Math.max(8, Math.round(fs * 0.92 * 10) / 10)}px`);
+        table.style.setProperty('--bd-px', `${h < 26 ? 6 : 9}px`);
+      };
+      apply();
+      for (let i = 0; i < 30 && table.offsetHeight > avail && h > 14; i += 1) { h -= 1; apply(); }
+    }
+    window.addEventListener('resize', () => { if (document.getElementById('view-bankdata')?.classList.contains('active')) fitBankDataTable(); });
+
     function renderBankData() {
       const table = document.getElementById('bankdataTable');
       if (!table) return;
@@ -10024,6 +10045,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const swatch = (rgb) => `rgb(${rgb.map((c) => Math.round(255 - (255 - c) * BANKDATA_HEAT_MAX)).join(', ')})`;
       const legend = document.getElementById('bankdataLegend');
       if (legend) legend.innerHTML = `<span>평균보다 불리</span><i style="background:linear-gradient(90deg, ${swatch(BANKDATA_HEAT_BAD)}, #fff, ${swatch(BANKDATA_HEAT_GOOD)})"></i><span>평균보다 유리</span>`;
+      requestAnimationFrame(fitBankDataTable);
       const note = document.getElementById('bankdataNote');
       const count = rows.filter((row) => row.kind === 'income' || row.kind === 'expense').reduce((sum, row) => sum + row.totalCount, 0);
       if (note) note.textContent = `선택 기간 ${monthKeys.length}개월 · 수입·지출 ${krw.format(count)}건(이체 제외) · 월별 비율(월평균 대비 증감 %)의 색은 항목별 월평균 기준이며, 수입·순수입은 많을수록, 지출은 적을수록 초록입니다.`;
