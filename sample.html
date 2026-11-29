@@ -9906,9 +9906,16 @@ function selectedTransactionMonthKeys(data = dashboardData) {
 
     /* BANKDATA_V1 ─ 뱅셀 Data: 뱅셀현황 「2.현금흐름현황」 */
     const BANKDATA_WIDTH = { item: 118, amount: 108, ratio: 62, count: 52 };
-    const BANKDATA_HEAT_GOOD = [34, 197, 94];
-    const BANKDATA_HEAT_BAD = [239, 68, 68];
-    const BANKDATA_HEAT_MAX = 0.55;
+    // 색조 5단계: 빨강(최악) - 주황 - 노랑(평균) - 연두 - 녹색(최상). 흰색과 섞어 부드럽게 쓴다.
+    const BANKDATA_HEAT_STOPS = [[239, 68, 68], [249, 115, 22], [250, 204, 21], [163, 230, 53], [34, 197, 94]];
+    const BANKDATA_HEAT_MAX = 0.6;
+    function bankDataScaleColor(t) {
+      const x = Math.min(Math.max(t, 0), 1) * (BANKDATA_HEAT_STOPS.length - 1);
+      const i = Math.min(Math.floor(x), BANKDATA_HEAT_STOPS.length - 2);
+      const f = x - i;
+      const mix = BANKDATA_HEAT_STOPS[i].map((c, k) => Math.round(255 - (255 - (c + (BANKDATA_HEAT_STOPS[i + 1][k] - c) * f)) * BANKDATA_HEAT_MAX));
+      return `rgb(${mix.join(', ')})`;
+    }
 
     // 뱅크샐러드 표와 같은 규칙: 파일(소유자)·항목·월별로 합산한 값의 크기를 구한 뒤 파일끼리 더한다.
     function bankDataModel(records, monthKeys) {
@@ -9966,7 +9973,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       return [finish('netTotal', '순수입 총계', netAmounts, netCounts), incomeTotal, ...income, expenseTotal, ...expense];
     }
 
-    // 엑셀 「색조(3색 그라데이션)」와 같은 방식: 중간값 = 항목의 월평균(흰색), 양 끝 = 가장 작은 달·가장 큰 달.
+    // 색조(5색 그라데이션): 중간값 = 항목의 월평균(노랑), 양 끝 = 가장 불리한 달(빨강)·가장 유리한 달(녹색).
     // 수입·순수입은 평균보다 많으면 초록, 지출은 평균보다 적으면 초록. 반대는 빨강.
     function bankDataHeatColor(row, value, monthKeys) {
       const values = monthKeys.map((m) => row.amounts[m]);
@@ -9974,9 +9981,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const span = gap > 0 ? Math.max(...values) - row.average : row.average - Math.min(...values);
       const ratio = span > 0 ? Math.min(1, Math.abs(gap) / span) : 0;
       const good = row.kind.startsWith('expense') ? gap < 0 : gap > 0;
-      const target = good ? BANKDATA_HEAT_GOOD : BANKDATA_HEAT_BAD;
-      const mix = target.map((channel) => Math.round(255 - (255 - channel) * ratio * BANKDATA_HEAT_MAX));
-      return `rgb(${mix.join(', ')})`;
+      // 월평균 = 노랑(0.5), 가장 불리한 달 = 빨강(0), 가장 유리한 달 = 녹색(1)
+      return bankDataScaleColor(0.5 + (good ? 0.5 : -0.5) * ratio);
     }
 
     // 모든 행이 스크롤 없이 한 화면에 보이도록 행 높이와 글자 크기를 표 영역 높이에 맞춘다(너무 작아지지 않게 최소 크기 제한).
@@ -10037,9 +10043,9 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const body = rows.map((row) => `<tr class="${rowClass[row.kind] || 'classification-sub-row'}" data-kind="${row.kind}"><td class="bankdata-item">${escapeHtml(row.name)}</td>${periods.map((p) => amountCell(row, p) + (isMonthPeriod(p) ? ratioCell(row, p) : '') + countCell(row, p)).join('')}</tr>`).join('');
       table.style.width = `${widths.reduce((sum, w) => sum + w, 0)}px`;
       table.innerHTML = `${columns}${head}<tbody>${body}</tbody>`;
-      const swatch = (rgb) => `rgb(${rgb.map((c) => Math.round(255 - (255 - c) * BANKDATA_HEAT_MAX)).join(', ')})`;
+      const gradient = [0, 0.25, 0.5, 0.75, 1].map((t) => bankDataScaleColor(t)).join(', ');
       const legend = document.getElementById('bankdataLegend');
-      if (legend) legend.innerHTML = `<span>평균보다 불리</span><i style="background:linear-gradient(90deg, ${swatch(BANKDATA_HEAT_BAD)}, #fff, ${swatch(BANKDATA_HEAT_GOOD)})"></i><span>평균보다 유리</span>`;
+      if (legend) legend.innerHTML = `<span>평균보다 불리</span><i style="background:linear-gradient(90deg, ${gradient})"></i><span>평균보다 유리</span>`;
       requestAnimationFrame(fitBankDataTable);
       const note = document.getElementById('bankdataNote');
       const count = rows.filter((row) => row.kind === 'income' || row.kind === 'expense').reduce((sum, row) => sum + row.totalCount, 0);
