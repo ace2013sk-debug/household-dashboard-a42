@@ -13446,10 +13446,18 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       return name;
     }
 
+    // RAW_TIME_KEEP_V1: 엑셀의 시각 전용 칸(1899-12-30 기준)을 HH:MM:SS 글자로 바꾼다. 기준일과의 차이로 계산해 시간대·브라우저와 무관하다.
+    function timeTextFromCell(value) {
+      const base = new Date(1899, 11, 30);
+      const ms = value.getTime() - base.getTime() - (value.getTimezoneOffset() - base.getTimezoneOffset()) * 60000;
+      const seconds = ((Math.round(ms / 1000) % 86400) + 86400) % 86400;
+      return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
+    }
+
     function formatRawCell(value) {
       if (value instanceof Date && !Number.isNaN(value.getTime())) {
-        // RAW_DATE_ROUND_V1: 환경에 따라 날짜 칸이 전날 23:59:08로 읽혀, 거래 계산(parseDate)과 같은 날짜를 쓴다. 시각 전용 칸(1899년)은 그대로 둔다.
-        return dayKey(value.getFullYear() < 1900 ? value : parseDate(value));
+        // RAW_DATE_ROUND_V1: 환경에 따라 날짜 칸이 전날 23:59:08로 읽혀, 거래 계산(parseDate)과 같은 날짜를 쓴다. 시각 전용 칸(1899년)은 시각으로 바꾼다.
+        return value.getFullYear() < 1900 ? timeTextFromCell(value) : dayKey(parseDate(value));
       }
       if (value === null || value === undefined) return '';
       return value;
@@ -14632,12 +14640,13 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
         dataRows.forEach((row) => {
           const date = parseDate(cell(row, cols.date));
           const amount = parseAmount(cell(row, cols.amount));
+          const timeValue = cell(row, cols.time);
           if (!date || !Number.isFinite(amount)) return;
           const tx = {
             date,
             day: dayKey(date),
             month: monthKey(date),
-            time: normalize(cell(row, cols.time)),
+            time: normalize(timeValue instanceof Date && timeValue.getFullYear() < 1900 ? timeTextFromCell(timeValue) : timeValue),
             type: normalize(cell(row, cols.type)),
             main_cat: normalize(cell(row, cols.main)),
             sub_cat: normalize(cell(row, cols.sub)),
