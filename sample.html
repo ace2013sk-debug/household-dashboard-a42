@@ -3946,14 +3946,17 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
 
     /* BANKDATA_V1: 뱅셀 Data 페이지. 패널·표·색·글꼴은 분류 기준표(classification-guide-*) 디자인 시스템을 그대로 쓴다. */
-    .bankdata-view.active { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
-    .bankdata-view .classification-guide-panel { height: 100%; min-height: 0; }
+    /* BANKDATA_V2: 표 영역의 세로 스크롤바 제거 — 표는 전체 높이로 펼치고, 행이 많으면 화면(뷰) 스크롤로 이동한다(스크롤바 비표시). */
+    .bankdata-view.active { grid-template-rows: auto; grid-template-columns: minmax(0, 1fr); align-content: start; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+    .bankdata-view.active::-webkit-scrollbar { display: none; }
+    .bankdata-view .classification-guide-panel { height: auto !important; min-height: 0; max-height: none !important; overflow: clip; align-self: start; }
+    .bankdata-view .classification-guide-table-wrap { flex: none; overflow-x: auto; overflow-y: hidden; }
     .bankdata-legend { display: flex; align-items: center; gap: 8px; margin-left: auto; color: #64748b; font-size: 11px; font-weight: 800; }
     .bankdata-legend i { width: 120px; height: 12px; border: 1px solid #cfd9e8; border-radius: 999px; }
     .bankdata-table thead tr:nth-child(2) th { top: 34px; font-size: 11px; }
     .bankdata-table td.bankdata-item { font-weight: 800; text-align: left; }
     .bankdata-table td.bankdata-count { color: #64748b; font-size: 11px; }
-    .bankdata-table td.bankdata-heat.negative { color: #991b1b; }
+    .bankdata-table td.bankdata-ratio { color: #334155; font-size: 11px; font-weight: 800; }
     .bankdata-table .bankdata-item,
     .bankdata-table .bankdata-total,
     .bankdata-table .bankdata-avg { position: sticky; }
@@ -9902,7 +9905,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
     }
 
     /* BANKDATA_V1 ─ 뱅셀 Data: 뱅셀현황 「2.현금흐름현황」 */
-    const BANKDATA_WIDTH = { item: 118, amount: 108, count: 52 };
+    const BANKDATA_WIDTH = { item: 118, amount: 108, ratio: 62, count: 52 };
     const BANKDATA_HEAT_GOOD = [34, 197, 94];
     const BANKDATA_HEAT_BAD = [239, 68, 68];
     const BANKDATA_HEAT_MAX = 0.55;
@@ -9959,7 +9962,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         netAmounts[m] = incomeTotal.amounts[m] - expenseTotal.amounts[m];
         netCounts[m] = incomeTotal.counts[m] + expenseTotal.counts[m];
       });
-      return [...income, incomeTotal, ...expense, expenseTotal, finish('netTotal', '순수입 총계', netAmounts, netCounts)];
+      // 표시 순서: 순수입 총계 → 월수입 총계 → 수입 상세 → 월지출 총계 → 지출 상세
+      return [finish('netTotal', '순수입 총계', netAmounts, netCounts), incomeTotal, ...income, expenseTotal, ...expense];
     }
 
     // 엑셀 「색조(3색 그라데이션)」와 같은 방식: 중간값 = 항목의 월평균(흰색), 양 끝 = 가장 작은 달·가장 큰 달.
@@ -9987,22 +9991,29 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const amountCell = (row, p) => {
         const value = Math.round(p === 'total' ? row.total : p === 'avg' ? row.average : row.amounts[p]);
         const shown = row.kind.startsWith('expense') && expenseSignMode === 'raw' ? -value : value;
-        const isMonth = p !== 'total' && p !== 'avg';
-        const heat = isMonth ? ` style="background:${bankDataHeatColor(row, row.amounts[p], monthKeys)}"` : '';
-        return classificationGuideAmount(shown, '', `bankdata-amount bankdata-${p}${isMonth ? ' bankdata-heat' : ''}`).replace('<td', `<td data-period="${p}" data-metric="amount"${heat}`);
+        return classificationGuideAmount(shown, '', `bankdata-amount bankdata-${p}`).replace('<td', `<td data-period="${p}" data-metric="amount"`);
       };
+      // 비율 열(월별만): (해당 월 금액 − 월평균) ÷ |월평균| × 100, 소수점 반올림 정수 %. 조건부 서식(색조)은 이 열에 적용한다.
+      const ratioCell = (row, p) => {
+        const avg = row.average;
+        if (!avg) return `<td data-period="${p}" data-metric="ratio" class="classification-amount bankdata-ratio bankdata-${p}">-</td>`;
+        const value = Math.round((row.amounts[p] - avg) / Math.abs(avg) * 100);
+        const text = value > 0 ? `+${value}%` : `${value}%`;
+        return `<td data-period="${p}" data-metric="ratio" class="classification-amount bankdata-ratio bankdata-heat bankdata-${p}" style="background:${bankDataHeatColor(row, row.amounts[p], monthKeys)}">${text}</td>`;
+      };
+      const isMonthPeriod = (p) => p !== 'total' && p !== 'avg';
       const countCell = (row, p) => {
         // 소수 건수(예: 35.9)는 숫자 가림 규칙이 날짜로 보고 건너뛰므로 직접 가림 표시를 붙인다.
         const text = p === 'avg' ? `<span class="privacy-number">${row.averageCount.toFixed(1)}</span>` : krw.format(p === 'total' ? row.totalCount : row.counts[p]);
         return `<td data-period="${p}" data-metric="count" class="classification-amount bankdata-count bankdata-${p}">${text}</td>`;
       };
-      const widths = [BANKDATA_WIDTH.item, ...periods.flatMap(() => [BANKDATA_WIDTH.amount, BANKDATA_WIDTH.count])];
+      const widths = [BANKDATA_WIDTH.item, ...periods.flatMap((p) => (isMonthPeriod(p) ? [BANKDATA_WIDTH.amount, BANKDATA_WIDTH.ratio, BANKDATA_WIDTH.count] : [BANKDATA_WIDTH.amount, BANKDATA_WIDTH.count]))];
       const columns = `<colgroup>${widths.map((w) => `<col style="width:${w}px">`).join('')}</colgroup>`;
       const rowClass = { incomeTotal: 'classification-major-row', expenseTotal: 'classification-major-row', netTotal: 'classification-grand-total' };
       const head = `<thead>
-        <tr><th class="bankdata-item" rowspan="2">항목</th>${periods.map((p) => `<th class="bankdata-group bankdata-${p}" data-period="${p}" colspan="2">${label(p)}</th>`).join('')}</tr>
-        <tr>${periods.map((p) => `<th class="bankdata-amount bankdata-${p}">금액</th><th class="bankdata-count bankdata-${p}">건수</th>`).join('')}</tr></thead>`;
-      const body = rows.map((row) => `<tr class="${rowClass[row.kind] || 'classification-sub-row'}" data-kind="${row.kind}"><td class="bankdata-item">${escapeHtml(row.name)}</td>${periods.map((p) => amountCell(row, p) + countCell(row, p)).join('')}</tr>`).join('');
+        <tr><th class="bankdata-item" rowspan="2">항목</th>${periods.map((p) => `<th class="bankdata-group bankdata-${p}" data-period="${p}" colspan="${isMonthPeriod(p) ? 3 : 2}">${label(p)}</th>`).join('')}</tr>
+        <tr>${periods.map((p) => `<th class="bankdata-amount bankdata-${p}">금액</th>${isMonthPeriod(p) ? `<th class="bankdata-ratio bankdata-${p}">비율</th>` : ''}<th class="bankdata-count bankdata-${p}">건수</th>`).join('')}</tr></thead>`;
+      const body = rows.map((row) => `<tr class="${rowClass[row.kind] || 'classification-sub-row'}" data-kind="${row.kind}"><td class="bankdata-item">${escapeHtml(row.name)}</td>${periods.map((p) => amountCell(row, p) + (isMonthPeriod(p) ? ratioCell(row, p) : '') + countCell(row, p)).join('')}</tr>`).join('');
       table.style.width = `${widths.reduce((sum, w) => sum + w, 0)}px`;
       table.innerHTML = `${columns}${head}<tbody>${body}</tbody>`;
       const swatch = (rgb) => `rgb(${rgb.map((c) => Math.round(255 - (255 - c) * BANKDATA_HEAT_MAX)).join(', ')})`;
@@ -10010,7 +10021,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       if (legend) legend.innerHTML = `<span>평균보다 불리</span><i style="background:linear-gradient(90deg, ${swatch(BANKDATA_HEAT_BAD)}, #fff, ${swatch(BANKDATA_HEAT_GOOD)})"></i><span>평균보다 유리</span>`;
       const note = document.getElementById('bankdataNote');
       const count = rows.filter((row) => row.kind === 'income' || row.kind === 'expense').reduce((sum, row) => sum + row.totalCount, 0);
-      if (note) note.textContent = `선택 기간 ${monthKeys.length}개월 · 수입·지출 ${krw.format(count)}건(이체 제외) · 월별 금액 색은 항목별 월평균 기준이며, 수입·순수입은 많을수록, 지출은 적을수록 초록입니다.`;
+      if (note) note.textContent = `선택 기간 ${monthKeys.length}개월 · 수입·지출 ${krw.format(count)}건(이체 제외) · 월별 비율(월평균 대비 증감 %)의 색은 항목별 월평균 기준이며, 수입·순수입은 많을수록, 지출은 적을수록 초록입니다.`;
     }
 
     function classificationGuideAmount(value, id = '', extraClass = '') {
