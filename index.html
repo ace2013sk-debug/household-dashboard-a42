@@ -3962,8 +3962,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     .bankdata-table td.bankdata-item { font-weight: 800; text-align: left; }
     .bankdata-table td.bankdata-count { color: #64748b; font-size: 11px; }
     /* 월수입 총계·월지출 총계 행: 순수입 총계(노랑 #fff7a8, HSL 54°/100%/83%)와 명도·채도가 같은 파랑(HSL 220°/100%/83%). 비율 열은 인라인 5색 조건부 서식 유지 */
-    .bankdata-table tr[data-kind="incomeTotal"] td, .bankdata-table tr[data-kind="expenseTotal"] td, .bankdata-table tr[data-kind="transferTotal"] td { background: #a8c5ff; font-weight: 900; }
+    .bankdata-table tr[data-kind="incomeTotal"] td, .bankdata-table tr[data-kind="expenseTotal"] td { background: #a8c5ff; font-weight: 900; }
+    .bankdata-table tr[data-kind="transferTotal"] td { background: #fff7a8; font-weight: 900; }
     .bankdata-table td.bankdata-click { cursor: pointer; }
+    .bankdata-table td.bankdata-item .classification-label-cell { gap: 6px; }
     .bankdata-table td.bankdata-click:hover { outline: 2px solid #405de6; outline-offset: -2px; }
     .bankdata-table td.bankdata-ratio { color: #334155; font-size: 11px; font-weight: 800; }
     .bankdata-table .bankdata-item,
@@ -10010,6 +10012,13 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       });
     }
     document.addEventListener('click', (event) => {
+      const toggleBtn = event.target.closest?.('#bankdataTable [data-bankdata-toggle]');
+      if (toggleBtn) {
+        const group = toggleBtn.dataset.bankdataToggle;
+        if (bankDataCollapsed.has(group)) bankDataCollapsed.delete(group); else bankDataCollapsed.add(group);
+        renderBankData();
+        return;
+      }
       const td = event.target.closest?.('#bankdataTable td.bankdata-click');
       if (!td) return;
       const tr = td.parentElement;
@@ -10017,6 +10026,9 @@ function selectedTransactionMonthKeys(data = dashboardData) {
     });
 
     let bankDataMonthKeys = [];
+    // 월수입·월지출·월이체 총계 행의 숨기기/펼치기 상태(접힌 하위 행 종류). 다시 그려도 유지한다.
+    const bankDataCollapsed = new Set();
+    const BANKDATA_GROUP_OF_TOTAL = { incomeTotal: 'income', expenseTotal: 'expense', transferTotal: 'transfer' };
 
     function renderBankData() {
       const table = document.getElementById('bankdataTable');
@@ -10052,13 +10064,20 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const head = `<thead>
         <tr><th class="bankdata-item" rowspan="2">항목</th>${periods.map((p) => `<th class="bankdata-group bankdata-${p}" data-period="${p}" colspan="${isMonthPeriod(p) ? 3 : 2}">${label(p)}</th>`).join('')}</tr>
         <tr>${periods.map((p) => `<th class="bankdata-amount bankdata-${p}">금액</th>${isMonthPeriod(p) ? `<th class="bankdata-ratio bankdata-${p}">비율</th>` : ''}<th class="bankdata-count bankdata-${p}">건수</th>`).join('')}</tr></thead>`;
-      const body = rows.map((row) => `<tr class="${rowClass[row.kind] || 'classification-sub-row'}" data-kind="${row.kind}"><td class="bankdata-item">${escapeHtml(row.name)}</td>${periods.map((p) => amountCell(row, p) + (isMonthPeriod(p) ? ratioCell(row, p) : '') + countCell(row, p)).join('')}</tr>`).join('');
+      const visibleRows = rows.filter((row) => !bankDataCollapsed.has(row.kind));
+      const itemCell = (row) => {
+        const group = BANKDATA_GROUP_OF_TOTAL[row.kind];
+        if (!group) return `<td class="bankdata-item">${escapeHtml(row.name)}</td>`;
+        const collapsed = bankDataCollapsed.has(group);
+        return `<td class="bankdata-item"><div class="classification-label-cell"><button class="classification-row-btn" type="button" data-bankdata-toggle="${group}" aria-expanded="${collapsed ? 'false' : 'true'}" aria-label="${escapeHtml(row.name)} 하위 행 숨기기 또는 펼치기">${collapsed ? '＋' : '−'}</button><span>${escapeHtml(row.name)}</span></div></td>`;
+      };
+      const body = visibleRows.map((row) => `<tr class="${rowClass[row.kind] || 'classification-sub-row'}" data-kind="${row.kind}">${itemCell(row)}${periods.map((p) => amountCell(row, p) + (isMonthPeriod(p) ? ratioCell(row, p) : '') + countCell(row, p)).join('')}</tr>`).join('');
       table.style.width = `${widths.reduce((sum, w) => sum + w, 0)}px`;
       table.innerHTML = `${columns}${head}<tbody>${body}</tbody>`;
       bankDataMonthKeys = monthKeys;
       // 거래가 1건 이상인 셀만 클릭하면 해당 숫자의 RAW DATA 팝업이 열린다.
       [...table.tBodies[0].rows].forEach((tr, index) => {
-        const row = rows[index];
+        const row = visibleRows[index];
         tr.dataset.name = row.name;
         tr.querySelectorAll('td[data-period]').forEach((td) => {
           const p = td.dataset.period;
