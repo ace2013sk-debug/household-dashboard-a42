@@ -3961,8 +3961,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     .bankdata-table thead tr:nth-child(2) th { top: var(--bd-h, 34px); font-size: var(--bd-fs2, 11px); }
     .bankdata-table td.bankdata-item { font-weight: 800; text-align: left; }
     .bankdata-table td.bankdata-count { color: #64748b; font-size: var(--bd-fs2, 11px); }
-    /* 월수입 총계·월지출 총계 행은 순수입 총계 행과 같은 노란 음영(비율 열은 인라인 5색 조건부 서식 유지) */
-    .bankdata-table tr[data-kind="incomeTotal"] td, .bankdata-table tr[data-kind="expenseTotal"] td { background: #fff7a8; font-weight: 900; }
+    /* 월수입 총계·월지출 총계 행: 순수입 총계(노랑 #fff7a8, HSL 54°/100%/83%)와 명도·채도가 같은 파랑(HSL 220°/100%/83%). 비율 열은 인라인 5색 조건부 서식 유지 */
+    .bankdata-table tr[data-kind="incomeTotal"] td, .bankdata-table tr[data-kind="expenseTotal"] td { background: #a8c5ff; font-weight: 900; }
     .bankdata-table td.bankdata-click { cursor: pointer; }
     .bankdata-table td.bankdata-click:hover { outline: 2px solid #405de6; outline-offset: -2px; }
     .bankdata-table td.bankdata-ratio { color: #334155; font-size: var(--bd-fs2, 11px); font-weight: 800; }
