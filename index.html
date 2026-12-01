@@ -4067,8 +4067,8 @@ body .sidebar #chatbotToggle:hover{filter:brightness(1.06)}
 body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 </style>
 <style>
-:is(#view-value-report,#vrPrintHost) .vr-panel{background:transparent;box-shadow:none;border:0;padding:0}
-:is(#view-value-report,#vrPrintHost) .vr-page{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#2b2b2b;background:#fbf8f1;border-radius:18px;padding:18px}
+#view-value-report .vr-panel{background:transparent;box-shadow:none;border:0;padding:0;height:100%;min-height:0;overflow:auto}
+:is(#view-value-report,#vrPrintHost) .vr-page{margin-bottom:24px;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#2b2b2b;background:#fbf8f1;border-radius:18px;padding:18px}
 :is(#view-value-report,#vrPrintHost) .vr-top-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 :is(#view-value-report,#vrPrintHost) h2{font-size:21px;margin:0;font-weight:800}
 :is(#view-value-report,#vrPrintHost) .vr-month{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e4dfd3;border-radius:12px;padding:6px 12px}
@@ -17156,10 +17156,12 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     function vrIsLife(r) { return r.group === '생활소비' || r.group === '생활소비 환급'; }
     function vrNet(r) { return (Number(r.outflow) || 0) - (Number(r.inflow) || 0); }
     function vrSelKeys() { try { const k = selectedTransactionMonthKeys(dashboardData); return k && k.size ? [...k].sort() : []; } catch (e) { return []; } }
-    function vrRecords(keys) {
+    // 고정 바의 월·파일(성현·지혜) 선택에 맞춘 거래만 돌려준다.
+    function vrFiltered(keys) {
       const sel = bsfSelectedSources(); const ks = new Set(keys);
-      return (dashboardData.transactionRecords || []).filter((r) => vrIsLife(r) && (!ks.size || ks.has(r.monthKey)) && (!sel || sel.has(normalize(r.sourceName))));
+      return (dashboardData.transactionRecords || []).filter((r) => (!ks.size || ks.has(r.monthKey)) && (!sel || sel.has(normalize(r.sourceName))));
     }
+    function vrRecords(keys) { return vrFiltered(keys).filter(vrIsLife); }
     function vrAggregate(rows) {
       const tot = { '효율': 0, '성장': 0, '책임': 0, '그 외': 0 }; const items = { '효율': {}, '성장': {}, '책임': {}, '그 외': {} }; const singles = []; const cats = {};
       rows.forEach((r) => {
@@ -17206,10 +17208,11 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     }
     function vrCtx() {
       const d = dashboardData; const keys = vrSelKeys(); const rows = vrRecords(keys); const agg = vrAggregate(rows);
-      const idx = keys.length ? keys.map((k) => (d.months || []).indexOf(k)).filter((i) => i >= 0) : (d.months || []).map((_, i) => i);
-      const sum = (arr) => idx.reduce((a, i) => a + (Number((arr || [])[i]) || 0), 0);
-      const income = sum(d.income), spend = sum(d.spend), saving = sum(d.saving);
-      const valueTotal = VR_NAMES.reduce((a, n) => a + agg.tot[n], 0);
+      // 수입·저축·지출도 거래 원장에서 선택한 파일·월 기준으로 직접 계산한다(전체 선택 시 월별 배열 값과 일치).
+      const all = vrFiltered(keys);
+      const income = all.reduce((a, r) => a + (r.group === '근로/주수입' ? Number(r.inflow) || 0 : 0), 0);
+      const saving = all.reduce((a, r) => a + (r.group === '저축/투자' ? Number(r.outflow) || 0 : 0), 0);
+      const valueTotal = VR_NAMES.reduce((a, n) => a + agg.tot[n], 0); const spend = valueTotal;
       const flat = []; ['효율', '성장', '책임'].forEach((v) => Object.values(agg.items[v]).forEach((it) => { if (it.amt > 0) flat.push({ ...it, v }); }));
       flat.sort((a, b) => b.amt - a.amt);
       return { keys, rows, agg, income, spend, saving, balance: income - spend - saving, valueTotal, top3: flat.slice(0, 3), targets: vrTargets(keys, agg), pk: vrPeriodKey(keys) };
