@@ -4132,8 +4132,6 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 :is(#view-value-report,#vrPrintHost) .vr-map h4{margin:0 0 8px;font-size:13px}
 :is(#view-value-report,#vrPrintHost) .vr-map table{border-collapse:collapse;width:100%;font-size:13px}
 :is(#view-value-report,#vrPrintHost) .vr-map td,:is(#view-value-report,#vrPrintHost) .vr-map th{border-bottom:1px solid #eee;padding:5px 8px;text-align:left}
-@media (max-width:1100px){#view-value-report .vr-grid1,#view-value-report .vr-grid2,#view-value-report .vr-grid3{grid-template-columns:1fr}}
-@media (max-width:640px){#view-value-report .vr-cards{grid-template-columns:1fr}}
 #vrPrintHost{display:none}
 @media print{
   body.vr-print>*:not(#vrPrintHost){display:none!important}
@@ -17324,7 +17322,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       for (let i = 0; i < 5; i += 1) {
         const avail = panel.clientHeight; const h = panel.scrollHeight; const cur = Number(pg.style.zoom) || 1;
         if (h <= avail) break;
-        pg.style.zoom = String(Math.max(0.5, cur * (avail / h) - 0.01));
+        pg.style.zoom = String(Math.max(0.4, cur * (avail / h) - 0.01));
       }
     }
     // 인쇄(PDF 저장)용: 현재 보고서를 복제해 단독 영역으로 만들고, 인쇄가 끝나면 지운다.
