@@ -4061,6 +4061,91 @@ body .sidebar #chatbotToggle{position:static!important;display:flex!important;wi
 body .sidebar #chatbotToggle:hover{filter:brightness(1.06)}
 body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 </style>
+<style>
+:is(#view-value-report,#vrPrintHost) .vr-panel{background:transparent;box-shadow:none;border:0;padding:0}
+:is(#view-value-report,#vrPrintHost) .vr-page{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#2b2b2b;background:#fbf8f1;border-radius:18px;padding:18px}
+:is(#view-value-report,#vrPrintHost) .vr-top-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+:is(#view-value-report,#vrPrintHost) h2{font-size:21px;margin:0;font-weight:800}
+:is(#view-value-report,#vrPrintHost) .vr-month{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e4dfd3;border-radius:12px;padding:6px 12px}
+:is(#view-value-report,#vrPrintHost) .vr-month b{font-size:16px;min-width:120px;text-align:center}
+:is(#view-value-report,#vrPrintHost) .vr-month button{border:0;background:transparent;font-size:20px;cursor:pointer;padding:0 6px}
+:is(#view-value-report,#vrPrintHost) .vr-print-month{display:none;font-weight:700;margin-bottom:8px}
+:is(#view-value-report,#vrPrintHost) .vr-box{background:#fffefb;border:1px solid #ece6d8;border-radius:14px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+:is(#view-value-report,#vrPrintHost) .vr-box h3,:is(#view-value-report,#vrPrintHost) .vr-h3{font-size:16px;margin:0 0 10px;font-weight:800}
+:is(#view-value-report,#vrPrintHost) .vr-h3{margin:18px 0 8px}
+:is(#view-value-report,#vrPrintHost) .vr-grid1{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:12px}
+:is(#view-value-report,#vrPrintHost) .vr-flow>div{display:flex;justify-content:space-between;gap:8px;padding:7px 2px;border-bottom:1px solid #f0ebde;font-size:14px}
+:is(#view-value-report,#vrPrintHost) .vr-flow>div:last-child{border:0}
+:is(#view-value-report,#vrPrintHost) .vr-flow .vr-bal{background:#fdf1d6;border-radius:8px;padding:9px 10px;font-weight:700;margin-top:4px}
+:is(#view-value-report,#vrPrintHost) .vr-dn{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+:is(#view-value-report,#vrPrintHost) .vr-donut{width:170px;height:170px;flex:0 0 auto;transform:rotate(0)}
+:is(#view-value-report,#vrPrintHost) .vr-legs{flex:1;min-width:210px}
+:is(#view-value-report,#vrPrintHost) .vr-leg{display:grid;grid-template-columns:12px auto 1fr auto auto;gap:6px;align-items:center;padding:5px 0;font-size:13px}
+:is(#view-value-report,#vrPrintHost) .vr-leg i{width:12px;height:12px;border-radius:50%}
+:is(#view-value-report,#vrPrintHost) .vr-leg small{color:#777}
+:is(#view-value-report,#vrPrintHost) .vr-leg em{font-style:normal;min-width:92px;text-align:right}
+:is(#view-value-report,#vrPrintHost) .vr-bar{margin-bottom:10px}
+:is(#view-value-report,#vrPrintHost) .vr-bar-h{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+:is(#view-value-report,#vrPrintHost) .vr-track{height:12px;background:#ece8dc;border-radius:99px;overflow:hidden}
+:is(#view-value-report,#vrPrintHost) .vr-track>div{height:100%;border-radius:99px}
+:is(#view-value-report,#vrPrintHost) .vr-tgt{display:block;font-size:12px;color:#777;margin-top:3px}
+:is(#view-value-report,#vrPrintHost) .vr-tgt input{width:110px;border:1px solid #ddd;border-radius:6px;padding:2px 6px;font-size:12px}
+:is(#view-value-report,#vrPrintHost) .vr-foot,:is(#view-value-report,#vrPrintHost) .vr-note-s{font-size:12px;color:#7a7a7a;margin-top:6px}
+:is(#view-value-report,#vrPrintHost) .vr-warn{background:#fff3e0;border:1px solid #f1d4a6;color:#8a5a00;border-radius:10px;padding:8px 12px;margin-top:10px;font-size:13px}
+:is(#view-value-report,#vrPrintHost) .vr-grid2{display:grid;grid-template-columns:3fr 1fr;gap:12px;align-items:start}
+:is(#view-value-report,#vrPrintHost) .vr-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+:is(#view-value-report,#vrPrintHost) .vr-vcard{background:var(--vs);border-radius:14px;overflow:hidden;border:1px solid #ece6d8}
+:is(#view-value-report,#vrPrintHost) .vr-vhead{padding:10px 12px;font-size:15px}
+:is(#view-value-report,#vrPrintHost) .vr-vhead span{font-size:13px;color:#555}
+:is(#view-value-report,#vrPrintHost) .vr-vsum{font-size:13px;margin-top:2px;color:#444}
+:is(#view-value-report,#vrPrintHost) .vr-photo{margin:0 12px;border-radius:12px;overflow:hidden;height:150px;cursor:pointer;background:#fff}
+:is(#view-value-report,#vrPrintHost) .vr-photo img{width:100%;height:100%;object-fit:cover;display:block}
+:is(#view-value-report,#vrPrintHost) .vr-ph-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#777}
+:is(#view-value-report,#vrPrintHost) .vr-ph-empty span{font-size:40px}
+:is(#view-value-report,#vrPrintHost) .vr-ph-empty small{font-size:12px}
+:is(#view-value-report,#vrPrintHost) .vr-vbody{padding:10px 12px 12px;background:#fffefb;margin-top:12px}
+:is(#view-value-report,#vrPrintHost) .vr-vtop{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
+:is(#view-value-report,#vrPrintHost) .vr-note{width:100%;box-sizing:border-box;border:1px dashed #d9d2c1;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;line-height:1.5;background:#fffefb;resize:vertical;color:#333}
+:is(#view-value-report,#vrPrintHost) .vr-side{display:grid;gap:12px}
+:is(#view-value-report,#vrPrintHost) .vr-top{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:6px 0;font-size:13px}
+:is(#view-value-report,#vrPrintHost) .vr-top small{display:block;color:#777;font-size:11px}
+:is(#view-value-report,#vrPrintHost) .vr-top em{font-style:normal}
+:is(#view-value-report,#vrPrintHost) .vr-regret{grid-template-columns:1fr auto}
+:is(#view-value-report,#vrPrintHost) .vr-medal{width:26px;height:26px;border-radius:50%;background:#fde7a8;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
+:is(#view-value-report,#vrPrintHost) .vr-sel,:is(#view-value-report,#vrPrintHost) .vr-map select{width:100%;font-size:12px;padding:4px;margin:4px 0;border:1px solid #ddd;border-radius:6px}
+:is(#view-value-report,#vrPrintHost) .vr-empty{font-size:13px;color:#888;padding:8px 0}
+:is(#view-value-report,#vrPrintHost) .vr-grid3{display:grid;grid-template-columns:1.45fr 1fr;gap:12px;margin-top:12px}
+:is(#view-value-report,#vrPrintHost) .vr-retro{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:start}
+:is(#view-value-report,#vrPrintHost) .vr-retro .vr-photo{margin:0;height:130px}
+:is(#view-value-report,#vrPrintHost) .vr-plan{display:flex;gap:8px;align-items:center;padding:6px 0}
+:is(#view-value-report,#vrPrintHost) .vr-plan-t{flex:1;border:0;border-bottom:1px dashed #d9d2c1;background:transparent;font:inherit;font-size:13px;padding:4px}
+:is(#view-value-report,#vrPrintHost) .vr-actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+:is(#view-value-report,#vrPrintHost) .vr-actions button,:is(#view-value-report,#vrPrintHost) .vr-mini{border:1px solid #cfc7b2;background:#fff;border-radius:8px;padding:7px 14px;cursor:pointer;font-size:13px}
+:is(#view-value-report,#vrPrintHost) .vr-mini{padding:3px 10px;font-size:12px;margin:6px 12px 0}
+:is(#view-value-report,#vrPrintHost) .vr-msg{color:#b00;font-size:12px}
+:is(#view-value-report,#vrPrintHost) .vr-map{margin-top:12px;background:#fff;border:1px solid #ece6d8;border-radius:12px;padding:12px}
+:is(#view-value-report,#vrPrintHost) .vr-map h4{margin:0 0 8px;font-size:13px}
+:is(#view-value-report,#vrPrintHost) .vr-map table{border-collapse:collapse;width:100%;font-size:13px}
+:is(#view-value-report,#vrPrintHost) .vr-map td,:is(#view-value-report,#vrPrintHost) .vr-map th{border-bottom:1px solid #eee;padding:5px 8px;text-align:left}
+@media (max-width:1100px){#view-value-report .vr-grid1,#view-value-report .vr-grid2,#view-value-report .vr-grid3,#view-value-report .vr-cards{grid-template-columns:1fr}}
+#vrPrintHost{display:none}
+@media print{
+  body.vr-print>*:not(#vrPrintHost){display:none!important}
+  body.vr-print #vrPrintHost{display:block!important;position:static;width:100%;zoom:.62;background:#fff}
+  #vrPrintHost .vr-page{padding:4px;border-radius:0;background:#fff}
+  #vrPrintHost .vr-grid1{grid-template-columns:1fr 1.5fr 1fr!important}
+  #vrPrintHost .vr-grid2{grid-template-columns:3fr 1fr!important}
+  #vrPrintHost .vr-cards{grid-template-columns:repeat(3,1fr)!important}
+  #vrPrintHost .vr-grid3{grid-template-columns:1.45fr 1fr!important}
+  #vrPrintHost .vr-print-month{display:block}
+  #vrPrintHost .vr-month{display:none}
+  #vrPrintHost .vr-note,#vrPrintHost .vr-plan-t{border:0!important;resize:none;overflow:hidden}
+  #vrPrintHost .vr-photo{height:120px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @page{size:A4 landscape;margin:8mm}
+}
+
+</style>
 </head>
 <body>
   <div class="dashboard-viewport" id="dashboardViewport">
@@ -4073,6 +4158,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
           <button class="nav-item active" type="button" data-view="personal"><i data-lucide="user-cog" data-symbol="👤"></i><span class="nav-label">정보 입력</span></button>
           <button class="nav-item" type="button" data-view="bankdata"><i data-lucide="sheet" data-symbol="🧮"></i><span class="nav-label">뱅셀 Data</span></button>
           <button class="nav-item" type="button" data-view="bangsel-fix"><i data-lucide="wrench" data-symbol="🛠️"></i><span class="nav-label">뱅셀 수정</span></button>
+          <button class="nav-item" type="button" data-view="value-report"><i data-lucide="heart" data-symbol="💛"></i><span class="nav-label">가치 가계부</span></button>
         </div>
         <div class="menu-group">
           <div class="menu-label">월별 가계부</div>
@@ -4221,6 +4307,10 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
             <table class="classification-guide-table bankdata-table" id="bankdataTable"></table>
           </div>
         </article>
+      </section>
+
+      <section class="view classification-guide-view vr-view" id="view-value-report">
+        <article class="panel vr-panel"><div id="vrRoot"></div></article>
       </section>
 
       <section class="view classification-guide-view bsf-view" id="view-bangsel-fix">
@@ -4922,6 +5012,7 @@ window.__TWO_RAW_DEFAULT_DATA = null;
     const viewCopy = {
         personal: ['정보 입력', '고객 정보, 사진, RAW DATA 업로드와 대시보드 안내를 관리합니다.'],
       bankdata: ['뱅셀 Data', '뱅셀현황 2.현금흐름현황을 가계부 내역 원장으로 계산해 금액과 거래 건수를 보여 줍니다.'],
+      'value-report': ['가치 가계부', '선택한 월의 지출을 효율·성장·책임 가치로 묶어 1page 보고서로 보여 줍니다. 소감·사진·계획은 직접 입력할 수 있습니다.'],
       'bangsel-fix': ['뱅셀 수정', '작업서 기준의 분류 수정 내용을 확인하고, 승인하면 모든 페이지가 수정 후 DATA로 바뀝니다. 원복도 가능합니다.'],
       overview: ['핵심 요약', '최근 1년 수입, 소비, 저축 상태를 한 화면에 요약합니다.'],
       cashflow: ['현금 흐름', '뱅셀현황 2.현금흐름현황의 월수입, 월지출, 순수입을 차트로 봅니다.'],
@@ -14061,6 +14152,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       if (activeView === 'classification-guide') renderClassificationGuide();
       if (activeView === 'bankdata') renderBankData();
       if (activeView === 'bangsel-fix') renderBsf();
+      if (activeView === 'value-report') renderVr();
       if (activeView === 'transaction') renderTransactionCharts(data);
       if (activeView === 'assets') {
         renderAssetCharts(data);
@@ -17024,6 +17116,207 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       if (one) { const id = one.dataset.bsfSelect; if (one.checked) bsfState.selected.add(id); else bsfState.selected.delete(id); const stat = document.getElementById('bsfStat'); if (stat) renderBsf(); return; }
       const grp = t.closest('input[data-bsf-group]');
       if (grp) { bsfView().items.filter((it) => it.group === grp.dataset.bsfGroup).forEach((it) => (grp.checked ? bsfState.selected.add(it.id) : bsfState.selected.delete(it.id))); renderBsf(); }
+    });
+
+    /* ===== 가치 가계부(value-report): 거래 원장을 효율·성장·책임·그 외 가치로 묶어 1page 보고서로 보여 준다 ===== */
+    const VR_KEY = 'vr.v1:' + location.pathname;
+    const VR_VALUES = [
+      { id: 'eff', name: '효율', desc: '시간·에너지 활용', icon: '🌿', color: '#7fb26d', soft: '#e8f3df', sub: '더 나은 시간 사용' },
+      { id: 'gro', name: '성장', desc: '배움·경험·확장', icon: '📈', color: '#f0a48d', soft: '#fde7df', sub: '나의 가능성 확장' },
+      { id: 'res', name: '책임', desc: '안정·가족·미래', icon: '🛡️', color: '#8fb2dd', soft: '#e1ecf9', sub: '지금과 미래 지키기' },
+      { id: 'etc', name: '그 외', desc: '일상·기타', icon: '•', color: '#bdbdbd', soft: '#efefef', sub: '' },
+    ];
+    const VR_NAMES = VR_VALUES.map((v) => v.name);
+    const VR_DEFAULT_MAP = {
+      '교통': '효율', '자동차': '효율', '구독/통신': '효율', '쇼핑/생활용품': '효율',
+      '문화/여가': '성장',
+      '의료/건강': '책임', '육아/가족': '책임', '주거/공과금': '책임', '보험/금융': '책임', '경조사/가족': '책임',
+      '식비': '그 외', '미분류소비': '그 외', '부부/기타': '그 외',
+    };
+    const VR_SUB_RULES = [[/시터|돌봄|가사/, '효율'], [/교육|도서|강의|학원|독서|수강/, '성장']];
+    let vrS = (() => { try { const v = JSON.parse(localStorage.getItem(VR_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })();
+    vrS.map = vrS.map || {}; vrS.target = vrS.target || {}; vrS.p = vrS.p || {};
+    let vrMsgText = ''; let vrEditMap = false; let vrRendering = false;
+    function vrSave() { try { localStorage.setItem(VR_KEY, JSON.stringify(vrS)); return true; } catch (e) { vrMsgText = '저장 공간이 부족해 일부 입력이 저장되지 않았습니다. 사진 크기를 줄여 주세요.'; return false; } }
+    const vrEsc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const vrWon = (n) => Math.round(n).toLocaleString('ko-KR') + '원';
+    function vrCleanSub(s) { return String(s || '').replace(/^\s*[\d.]+\s*\.?\s*/, '').trim(); }
+    function vrValueOf(r) {
+      const cat = r.category || '';
+      if (vrS.map[cat]) return vrS.map[cat];
+      for (const [re, v] of VR_SUB_RULES) { if (re.test(String(r.subCat || ''))) return v; }
+      return VR_DEFAULT_MAP[cat] || '그 외';
+    }
+    function vrIsLife(r) { return r.group === '생활소비' || r.group === '생활소비 환급'; }
+    function vrNet(r) { return (Number(r.outflow) || 0) - (Number(r.inflow) || 0); }
+    function vrSelKeys() { try { const k = selectedTransactionMonthKeys(dashboardData); return k && k.size ? [...k].sort() : []; } catch (e) { return []; } }
+    function vrRecords(keys) {
+      const sel = bsfSelectedSources(); const ks = new Set(keys);
+      return (dashboardData.transactionRecords || []).filter((r) => vrIsLife(r) && (!ks.size || ks.has(r.monthKey)) && (!sel || sel.has(normalize(r.sourceName))));
+    }
+    function vrAggregate(rows) {
+      const tot = { '효율': 0, '성장': 0, '책임': 0, '그 외': 0 }; const items = { '효율': {}, '성장': {}, '책임': {}, '그 외': {} }; const singles = []; const cats = {};
+      rows.forEach((r) => {
+        const v = vrValueOf(r); const a = vrNet(r); tot[v] += a;
+        const sub = vrCleanSub(r.subCat); const label = !sub || sub === '미분류' ? (r.category || '미분류') : sub;
+        const it = items[v][label] || (items[v][label] = { label, cat: r.category || '', amt: 0, n: 0 }); it.amt += a; it.n += 1;
+        cats[r.category || '미분류'] = (cats[r.category || '미분류'] || 0) + a;
+        if (a > 0) singles.push({ id: [r.date, r.desc, a].join('|'), date: r.dateLabel || r.date, desc: r.desc || label, amt: a, v, label });
+      });
+      return { tot, items, singles, cats };
+    }
+    function vrPeriodKey(keys) { return keys.length ? keys.join(',') : 'all'; }
+    function vrPeriodLabel(keys) {
+      const f = (k) => k.slice(0, 4) + '년 ' + Number(k.slice(5, 7)) + '월';
+      if (!keys.length) return '전체 기간';
+      return keys.length === 1 ? f(keys[0]) : f(keys[0]) + ' ~ ' + f(keys[keys.length - 1]) + ' (' + keys.length + '개월)';
+    }
+    function vrTargets(keys, agg) {
+      const d = dashboardData; const all = (d.months || []).slice().sort(); const first = keys[0] || all[0];
+      const prior = all.filter((m) => m < first).slice(-3);
+      const out = {}; const n = keys.length || all.length || 1;
+      ['효율', '성장', '책임'].forEach((v) => {
+        if (vrS.target[v] > 0) { out[v] = { t: vrS.target[v] * n, user: true }; return; }
+        if (!prior.length) { out[v] = null; return; }
+        const sums = prior.map((m) => vrRecords([m]).reduce((a, r) => a + (vrValueOf(r) === v ? vrNet(r) : 0), 0));
+        const avg = sums.reduce((a, b) => a + b, 0) / prior.length;
+        out[v] = avg > 0 ? { t: avg * n, user: false, base: prior.length } : null;
+      });
+      return out;
+    }
+    function vrAuto(c) {
+      const three = VR_VALUES.slice(0, 3).map((v) => ({ v, a: c.agg.tot[v.name] })).sort((a, b) => b.a - a.a);
+      const top = c.top3;
+      const s1 = c.valueTotal > 0 ? '이 기간 내 돈은 ‘' + three[0].v.name + '’·‘' + three[1].v.name + '’ 가치에 가장 많이 쓰였어요.' : '이 기간에는 가치 분류 대상 지출이 없어요.';
+      const s2 = top.length ? '가장 비중이 컸던 지출은 ' + top.slice(0, 2).map((t) => t.label + ' ' + vrWon(t.amt)).join(', ') + '이에요.' : '가치별 대표 지출이 아직 없어요.';
+      const s3 = c.income > 0 ? '저축·투자로 ' + vrWon(c.saving) + '을 확보했고, 수입 대비 ' + Math.round(c.saving / c.income * 100) + '%예요.' : '이 기간 지출 합계는 ' + vrWon(c.spend) + '이에요.';
+      const etcP = c.valueTotal > 0 ? Math.round(c.agg.tot['그 외'] / c.valueTotal * 100) : 0;
+      const s4 = etcP >= 30 ? '‘그 외’ 지출이 ' + etcP + '%로 높아요. 분류를 정리하면 가치 반영 정도를 더 정확히 볼 수 있어요.' : '전체 지출의 ' + (100 - etcP) + '%가 가치 분류에 반영된 기간이었어요.';
+      const low = three.slice().sort((a, b) => a.a - b.a)[0].v.name;
+      const p1 = '‘' + low + '’ 영역을 위한 지출을 한 가지 더 계획해 보기';
+      const p2 = etcP >= 30 ? '‘그 외’ 지출 중 반복되는 항목 점검하기' : '반복되는 지출 중 ‘효율’을 높일 수 있는 항목 찾아보기';
+      const p3 = '저축·투자와 장기 목표 계획 10분 정리하기';
+      return { retro: [s1, s2, s3, s4].join('\n'), plan: [p1, p2, p3] };
+    }
+    function vrCtx() {
+      const d = dashboardData; const keys = vrSelKeys(); const rows = vrRecords(keys); const agg = vrAggregate(rows);
+      const idx = keys.length ? keys.map((k) => (d.months || []).indexOf(k)).filter((i) => i >= 0) : (d.months || []).map((_, i) => i);
+      const sum = (arr) => idx.reduce((a, i) => a + (Number((arr || [])[i]) || 0), 0);
+      const income = sum(d.income), spend = sum(d.spend), saving = sum(d.saving);
+      const valueTotal = VR_NAMES.reduce((a, n) => a + agg.tot[n], 0);
+      const flat = []; ['효율', '성장', '책임'].forEach((v) => Object.values(agg.items[v]).forEach((it) => { if (it.amt > 0) flat.push({ ...it, v }); }));
+      flat.sort((a, b) => b.amt - a.amt);
+      return { keys, rows, agg, income, spend, saving, balance: income - spend - saving, valueTotal, top3: flat.slice(0, 3), targets: vrTargets(keys, agg), pk: vrPeriodKey(keys) };
+    }
+    function vrPStore(pk) { return vrS.p[pk] || (vrS.p[pk] = { card: {}, ph: {}, regret: {}, retro: null, plan: [] }); }
+    function vrDonut(c) {
+      const tot = c.valueTotal; let acc = 0; let segs = '';
+      if (tot > 0) VR_VALUES.forEach((v) => { const a = c.agg.tot[v.name]; if (a <= 0) return; const p = a / tot * 100; segs += '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="' + v.color + '" stroke-width="7" stroke-dasharray="' + p.toFixed(3) + ' ' + (100 - p).toFixed(3) + '" stroke-dashoffset="' + (25 - acc).toFixed(3) + '"></circle>'; acc += p; });
+      else segs = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="#e6e6e6" stroke-width="7"></circle>';
+      return '<svg viewBox="0 0 42 42" class="vr-donut" role="img" aria-label="핵심가치별 지출 비율">' + segs + '<text x="21" y="19.5" text-anchor="middle" font-size="3.2" fill="#666">총지출</text><text x="21" y="24.5" text-anchor="middle" font-size="3.6" font-weight="700" fill="#222">' + Math.round(tot).toLocaleString('ko-KR') + '원</text></svg>';
+    }
+    function vrPhoto(slot, st, ph) {
+      const img = st.ph[slot];
+      const body = img ? '<img src="' + img + '" alt="">' : '<div class="vr-ph-empty" style="background:' + ph.bg + '"><span>' + ph.icon + '</span><small>사진 추가</small></div>';
+      return '<div class="vr-photo" data-vr-photo="' + slot + '" title="클릭해서 사진 등록">' + body + '</div>' + (img ? '<button type="button" class="vr-mini vr-noprint" data-vr-photo-del="' + slot + '">사진 삭제</button>' : '');
+    }
+    function renderVr() {
+      const root = document.getElementById('vrRoot'); if (!root || vrRendering) return;
+      const c = vrCtx(); const st = vrPStore(c.pk); const auto = vrAuto(c);
+      const pct = (a) => (c.valueTotal > 0 ? Math.round(a / c.valueTotal * 100) : 0);
+      const cards = VR_VALUES.slice(0, 3).map((v) => {
+        const arr = Object.values(c.agg.items[v.name]).filter((x) => x.amt > 0).sort((a, b) => b.amt - a.amt); const top = arr[0];
+        return '<div class="vr-vcard" style="--vc:' + v.color + ';--vs:' + v.soft + '"><div class="vr-vhead"><b>' + v.icon + ' ' + v.name + '</b><span> | ' + v.sub + '</span><div class="vr-vsum">총 ' + vrWon(c.agg.tot[v.name]) + ' (' + pct(c.agg.tot[v.name]) + '%)</div></div>' +
+          vrPhoto(v.id, st, { icon: v.icon, bg: v.soft }) +
+          '<div class="vr-vbody"><div class="vr-vtop"><b>' + (top ? vrEsc(top.label) : '내역 없음') + '</b><span>' + (top ? vrWon(top.amt) : '') + '</span></div>' +
+          '<textarea class="vr-note" rows="3" data-vr-card="' + v.id + '" placeholder="이 가치로 쓴 돈의 한 줄 소감을 적어 보세요.">' + vrEsc(st.card[v.id] || '') + '</textarea></div></div>';
+      }).join('');
+      const legend = VR_VALUES.map((v) => '<div class="vr-leg"><i style="background:' + v.color + '"></i><b>' + v.name + '</b><small>(' + v.desc + ')</small><span>' + pct(c.agg.tot[v.name]) + '%</span><em>' + vrWon(c.agg.tot[v.name]) + '</em></div>').join('');
+      const bars = VR_VALUES.slice(0, 3).map((v) => {
+        const t = c.targets[v.name]; const a = c.agg.tot[v.name]; const r = t && t.t > 0 ? Math.round(a / t.t * 100) : null;
+        return '<div class="vr-bar"><div class="vr-bar-h"><b>' + v.icon + ' ' + v.name + '</b><span>' + (r == null ? '목표 입력' : r + '%') + '</span></div><div class="vr-track"><div style="width:' + Math.min(100, r || 0) + '%;background:' + v.color + '"></div></div>' +
+          '<label class="vr-tgt vr-noprint">월 목표 <input type="text" inputmode="numeric" data-vr-target="' + v.name + '" value="' + (vrS.target[v.name] > 0 ? vrS.target[v.name].toLocaleString('ko-KR') : (t && !t.user ? Math.round(t.t / (c.keys.length || 1)).toLocaleString('ko-KR') : '')) + '" placeholder="원"></label></div>';
+      }).join('');
+      const medals = c.top3.map((t, i) => '<div class="vr-top"><span class="vr-medal">' + (i + 1) + '</span><div><b>' + vrEsc(t.label) + '</b><small>(' + t.v + ')</small></div><em>' + vrWon(t.amt) + '</em></div>').join('') || '<div class="vr-empty">표시할 지출이 없습니다.</div>';
+      const pool = c.agg.singles.filter((x) => x.v === '그 외').sort((a, b) => b.amt - a.amt).slice(0, 8); const pool2 = pool.length ? pool : c.agg.singles.sort((a, b) => b.amt - a.amt).slice(0, 8);
+      const rg = st.regret || {}; const cur = pool2.find((x) => x.id === rg.id) || pool2[0];
+      const regretSel = pool2.length ? '<select class="vr-sel vr-noprint" data-vr-regret>' + pool2.map((x) => '<option value="' + vrEsc(x.id) + '"' + (cur && x.id === cur.id ? ' selected' : '') + '>' + vrEsc(x.date + ' ' + x.desc + ' ' + vrWon(x.amt)) + '</option>').join('') + '</select>' : '';
+      const regret = cur ? '<div class="vr-top vr-regret"><div><b>' + vrEsc(cur.desc) + '</b><small>(' + cur.v + ' · ' + vrEsc(cur.date) + ')</small></div><em>' + vrWon(cur.amt) + '</em></div>' + regretSel + '<textarea class="vr-note" rows="3" data-vr-regretc placeholder="아쉬웠던 이유와 다음에 해 볼 점을 적어 보세요.">' + vrEsc(rg.c || '') + '</textarea>' : '<div class="vr-empty">표시할 지출이 없습니다.</div>';
+      const retro = st.retro != null ? st.retro : auto.retro;
+      const plan = [0, 1, 2].map((i) => { const p = st.plan[i] || {}; return '<label class="vr-plan"><input type="checkbox" data-vr-plan-c="' + i + '"' + (p.c ? ' checked' : '') + '><input type="text" class="vr-plan-t" data-vr-plan-t="' + i + '" value="' + vrEsc(p.t != null ? p.t : auto.plan[i]) + '"></label>'; }).join('');
+      const etcP = pct(c.agg.tot['그 외']); const miscAmt = c.agg.cats['미분류소비'] || 0;
+      const warn = etcP >= 30 ? '<div class="vr-warn vr-noprint">‘그 외’ 비중이 ' + etcP + '%입니다.' + (miscAmt > 0 ? ' 이 중 미분류소비가 ' + vrWon(miscAmt) + '이라, ' : ' ') + '메뉴 「뱅셀 수정」으로 분류를 정리하면 가치 반영이 더 정확해집니다.</div>' : '';
+      const cats = Object.entries(c.agg.cats).sort((a, b) => b[1] - a[1]);
+      const mapPanel = vrEditMap ? '<div class="vr-map vr-noprint"><h4>가치 분류 기준 (소분류에 ‘시터·돌봄’은 효율, ‘교육·강의·도서’는 성장으로 먼저 분류됩니다)</h4><table><tr><th>지출 분류</th><th>금액</th><th>가치</th></tr>' +
+        cats.map(([k, a]) => { const cur2 = vrS.map[k] || VR_DEFAULT_MAP[k] || '그 외'; return '<tr><td>' + vrEsc(k) + '</td><td>' + vrWon(a) + '</td><td><select data-vr-map="' + vrEsc(k) + '">' + VR_NAMES.map((n) => '<option' + (n === cur2 ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></td></tr>'; }).join('') +
+        '</table><button type="button" class="vr-mini" data-vr-map-reset>기본 기준으로 되돌리기</button></div>' : '';
+      const sel = bsfSelectedSources(); const srcNote = sel ? '<div class="vr-note-s vr-noprint">선택한 파일 기준으로 가치 지출을 계산합니다. 수입·지출·저축은 두 파일 합산 값입니다.</div>' : '';
+      vrRendering = true;
+      try { if (root.contains(document.activeElement) && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* 무시 */ }
+      root.innerHTML = '<div class="vr-page">' +
+        '<div class="vr-top-row"><h2>☀️ 이번 달, 나의 돈은 어떤 가치를 실천하고 어떤 삶을 만들었을까?</h2><div class="vr-month vr-noprint"><button type="button" data-vr-nav="-1">‹</button><b>' + vrPeriodLabel(c.keys) + '</b><button type="button" data-vr-nav="1">›</button></div></div>' +
+        '<div class="vr-print-month">' + vrPeriodLabel(c.keys) + '</div>' +
+        '<div class="vr-grid1"><section class="vr-box"><h3>📊 돈의 흐름</h3><div class="vr-flow"><div><span>총수입</span><b>' + vrWon(c.income) + '</b></div><div><span>총지출</span><b>' + vrWon(c.spend) + '</b></div><div><span>저축·투자</span><b>' + vrWon(c.saving) + '</b></div><div class="vr-bal"><span>잔액 (수입−지출−저축·투자)</span><b>' + vrWon(c.balance) + '</b></div></div></section>' +
+        '<section class="vr-box"><h3>♻️ 핵심가치별 지출</h3><div class="vr-dn">' + vrDonut(c) + '<div class="vr-legs">' + legend + '</div></div></section>' +
+        '<section class="vr-box"><h3>📶 한눈에 보는 가치 실천도</h3>' + bars + '<div class="vr-foot">실천도 = 가치별 지출 ÷ 월 목표 (기본 목표: 직전 3개월 평균, 직접 수정 가능)</div></section></div>' +
+        warn + srcNote +
+        '<h3 class="vr-h3">💛 돈으로 실현한 나의 가치와 삶</h3><div class="vr-grid2"><div class="vr-cards">' + cards + '</div><div class="vr-side"><section class="vr-box"><h3>🏆 잘 쓴 돈 TOP 3</h3>' + medals + '</section><section class="vr-box"><h3>🙁 조금 아쉬웠던 지출</h3>' + regret + '</section></div></div>' +
+        '<div class="vr-grid3"><section class="vr-box"><h3>📝 이 달의 회고</h3><div class="vr-retro"><div class="vr-retro-ph">' + vrPhoto('retro', st, { icon: '🌅', bg: '#fbeedc' }) + '</div><div><textarea class="vr-note vr-retro-t" rows="6" data-vr-retro>' + vrEsc(retro) + '</textarea><button type="button" class="vr-mini vr-noprint" data-vr-retro-reset>자동 문구로 되돌리기</button></div></div></section>' +
+        '<section class="vr-box"><h3>🎯 다음 달 실천 계획</h3>' + plan + '</section></div>' +
+        '<div class="vr-actions vr-noprint"><button type="button" data-vr-edit-map>' + (vrEditMap ? '가치 분류 기준 닫기' : '가치 분류 기준 편집') + '</button><button type="button" data-vr-print>PDF로 저장(인쇄)</button><span class="vr-msg">' + vrEsc(vrMsgText) + '</span></div>' + mapPanel +
+        '<input type="file" accept="image/*" id="vrFile" hidden></div>';
+      vrRendering = false; vrMsgText = '';
+    }
+    // 인쇄(PDF 저장)용: 현재 보고서를 복제해 단독 영역으로 만들고, 인쇄가 끝나면 지운다.
+    function vrBuildPrintHost() {
+      try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* 무시 */ }
+      renderVr();
+      const old = document.getElementById('vrPrintHost'); if (old) old.remove();
+      const host = document.createElement('div'); host.id = 'vrPrintHost'; host.innerHTML = document.getElementById('vrRoot').innerHTML;
+      host.querySelectorAll('.vr-noprint,#vrFile').forEach((n) => n.remove());
+      host.querySelectorAll('.vr-vbody textarea,.vr-note').forEach((n) => { if (!n.value.trim() && !n.textContent.trim()) n.style.display = 'none'; });
+      document.body.appendChild(host); document.body.classList.add('vr-print');
+      const done = () => { document.body.classList.remove('vr-print'); host.remove(); window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done); return host;
+    }
+    function vrOnPhoto(slot, file) {
+      if (!file) return; const fr = new FileReader();
+      fr.onload = () => { const im = new Image(); im.onload = () => {
+        const w = Math.min(560, im.width); const h = Math.round(im.height * w / im.width); const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(im, 0, 0, w, h); const st = vrPStore(vrCtx().pk); st.ph[slot] = cv.toDataURL('image/jpeg', 0.72); if (!vrSave()) delete st.ph[slot]; renderVr();
+      }; im.src = fr.result; }; fr.readAsDataURL(file);
+    }
+    document.addEventListener('click', (event) => {
+      const t = event.target; if (!t.closest || !t.closest('#view-value-report')) return;
+      const ph = t.closest('[data-vr-photo]'); if (ph) { const f = document.getElementById('vrFile'); f.dataset.slot = ph.dataset.vrPhoto; f.value = ''; f.click(); return; }
+      const del = t.closest('[data-vr-photo-del]'); if (del) { const st = vrPStore(vrCtx().pk); delete st.ph[del.dataset.vrPhotoDel]; vrSave(); renderVr(); return; }
+      const nav = t.closest('[data-vr-nav]');
+      if (nav) {
+        const btns = [...document.querySelectorAll('#globalMonthSlicer button[data-month-key]')]; const keys = vrSelKeys();
+        if (keys.length === 1) { const i = btns.findIndex((b) => b.dataset.monthKey === keys[0]); const n = btns[i + Number(nav.dataset.vrNav)]; if (n) n.click(); }
+        return;
+      }
+      if (t.closest('[data-vr-edit-map]')) { vrEditMap = !vrEditMap; renderVr(); return; }
+      if (t.closest('[data-vr-map-reset]')) { vrS.map = {}; vrSave(); renderVr(); return; }
+      if (t.closest('[data-vr-retro-reset]')) { vrPStore(vrCtx().pk).retro = null; vrSave(); renderVr(); return; }
+      if (t.closest('[data-vr-print]')) { vrBuildPrintHost(); window.print(); }
+    });
+    document.addEventListener('change', (event) => {
+      const t = event.target; if (!t.closest || !t.closest('#view-value-report') || vrRendering) return;
+      if (t.id === 'vrFile') { vrOnPhoto(t.dataset.slot, t.files && t.files[0]); return; }
+      const pk = vrCtx().pk; const st = vrPStore(pk);
+      if (t.dataset.vrCard) { st.card[t.dataset.vrCard] = t.value; vrSave(); return; }
+      if (t.dataset.vrRegretc != null && t.hasAttribute('data-vr-regretc')) { st.regret = st.regret || {}; st.regret.c = t.value; vrSave(); return; }
+      if (t.hasAttribute('data-vr-regret')) { st.regret = { id: t.value, c: (st.regret || {}).c || '' }; vrSave(); renderVr(); return; }
+      if (t.hasAttribute('data-vr-retro')) { st.retro = t.value; vrSave(); return; }
+      if (t.dataset.vrPlanC != null && t.hasAttribute('data-vr-plan-c')) { const i = Number(t.dataset.vrPlanC); st.plan[i] = Object.assign(st.plan[i] || {}, { c: t.checked }); vrSave(); return; }
+      if (t.hasAttribute('data-vr-plan-t')) { const i = Number(t.dataset.vrPlanT); st.plan[i] = Object.assign(st.plan[i] || {}, { t: t.value }); vrSave(); return; }
+      if (t.dataset.vrTarget) { const n = Number(String(t.value).replace(/[^\d]/g, '')); if (n > 0) vrS.target[t.dataset.vrTarget] = n; else delete vrS.target[t.dataset.vrTarget]; vrSave(); renderVr(); return; }
+      if (t.dataset.vrMap) { vrS.map[t.dataset.vrMap] = t.value; vrSave(); renderVr(); }
+    });
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('[data-raw-source-index],[data-transaction-source-index],[data-bank-asset-source-index],[data-global-raw-source-index],#globalMonthSlicer button,#globalSlicerLatest,#globalSlicerReset,#monthSelectionSingle,#monthSelectionMultiple')) return;
+      setTimeout(() => { if (activeView === 'value-report') renderVr(); }, 0);
     });
 
     bsfRestoreOnStart();
