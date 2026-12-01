@@ -4103,7 +4103,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 :is(#view-value-report,#vrPrintHost) .vr-vhead{padding:10px 12px;font-size:15px}
 :is(#view-value-report,#vrPrintHost) .vr-vhead span{font-size:13px;color:#555}
 :is(#view-value-report,#vrPrintHost) .vr-vsum{font-size:13px;margin-top:2px;color:#444}
-:is(#view-value-report,#vrPrintHost) .vr-photo{margin:0 12px;border-radius:12px;overflow:hidden;height:150px;cursor:pointer;background:#fff}
+:is(#view-value-report,#vrPrintHost) .vr-photo{margin:0 12px;border-radius:12px;overflow:hidden;aspect-ratio:1.85/1;cursor:pointer;background:#fff}
 :is(#view-value-report,#vrPrintHost) .vr-photo img{width:100%;height:100%;object-fit:cover;display:block}
 :is(#view-value-report,#vrPrintHost) .vr-ph-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#777}
 :is(#view-value-report,#vrPrintHost) .vr-ph-empty span{font-size:40px}
@@ -4121,7 +4121,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 :is(#view-value-report,#vrPrintHost) .vr-empty{font-size:13px;color:#888;padding:8px 0}
 :is(#view-value-report,#vrPrintHost) .vr-grid3{display:grid;grid-template-columns:1.45fr 1fr;gap:12px;margin-top:12px}
 :is(#view-value-report,#vrPrintHost) .vr-retro{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:start}
-:is(#view-value-report,#vrPrintHost) .vr-retro .vr-photo{margin:0;height:130px}
+:is(#view-value-report,#vrPrintHost) .vr-retro .vr-photo{margin:0;height:130px;aspect-ratio:auto}
 :is(#view-value-report,#vrPrintHost) .vr-plan{display:flex;gap:8px;align-items:center;padding:6px 0}
 :is(#view-value-report,#vrPrintHost) .vr-plan-t{flex:1;border:0;border-bottom:1px dashed #d9d2c1;background:transparent;font:inherit;font-size:13px;padding:4px}
 :is(#view-value-report,#vrPrintHost) .vr-actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
@@ -4132,7 +4132,8 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 :is(#view-value-report,#vrPrintHost) .vr-map h4{margin:0 0 8px;font-size:13px}
 :is(#view-value-report,#vrPrintHost) .vr-map table{border-collapse:collapse;width:100%;font-size:13px}
 :is(#view-value-report,#vrPrintHost) .vr-map td,:is(#view-value-report,#vrPrintHost) .vr-map th{border-bottom:1px solid #eee;padding:5px 8px;text-align:left}
-@media (max-width:1100px){#view-value-report .vr-grid1,#view-value-report .vr-grid2,#view-value-report .vr-grid3,#view-value-report .vr-cards{grid-template-columns:1fr}}
+@media (max-width:1100px){#view-value-report .vr-grid1,#view-value-report .vr-grid2,#view-value-report .vr-grid3{grid-template-columns:1fr}}
+@media (max-width:640px){#view-value-report .vr-cards{grid-template-columns:1fr}}
 #vrPrintHost{display:none}
 @media print{
   body.vr-print>*:not(#vrPrintHost){display:none!important}
@@ -4145,7 +4146,6 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
   #vrPrintHost .vr-print-month{display:block}
   #vrPrintHost .vr-month{display:none}
   #vrPrintHost .vr-note,#vrPrintHost .vr-plan-t{border:0!important;resize:none;overflow:hidden}
-  #vrPrintHost .vr-photo{height:120px}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   @page{size:A4 landscape;margin:8mm}
 }
