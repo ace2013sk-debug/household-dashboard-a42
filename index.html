@@ -4239,6 +4239,18 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 #view-rich-dad .bj-tip{margin-top:4px;background:var(--bs);border-radius:8px;padding:3px 7px;font-size:11px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #view-rich-dad .bj-field{font-size:11px;margin-top:3px}
 #view-rich-dad .bj-rule{margin-top:6px;font-size:10.5px;color:#777;line-height:1.45}
+
+#view-rich-dad .bj-topright{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#view-rich-dad .bj-rulebtn{border:1px solid #e4dfd3;background:#fff;border-radius:12px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;color:#5a4a1f}
+#view-rich-dad .bj-rulebtn:hover{background:#fdf1d6}
+#bjRulePop{position:fixed;z-index:99999;min-width:300px;min-height:140px;max-width:96vw;max-height:94vh;resize:both;overflow:hidden;display:flex;flex-direction:column;background:#fffefb;border:1px solid #d9d2c1;border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.28);font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#2b2b2b}
+#bjRulePop[hidden]{display:none}
+#bjRulePop .bj-pop-h{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:#fdf1d6;border-bottom:1px solid #ece6d8;cursor:move;user-select:none;touch-action:none;flex:0 0 auto}
+#bjRulePop .bj-pop-h b{font-size:15px}
+#bjRulePop .bj-pop-h button{border:0;background:transparent;font-size:16px;cursor:pointer;padding:2px 6px;border-radius:6px}
+#bjRulePop .bj-pop-h button:hover{background:rgba(0,0,0,.08)}
+#bjRulePop .bj-pop-b{padding:10px 16px 14px;overflow:auto;flex:1 1 auto;min-height:0}
+#bjRulePop ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.7;color:#333}
 </style>
 </head>
 <body>
@@ -18080,12 +18092,11 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const gl = bjS.goal || {}; const sel = bsfSelectedSources();
       const goal = '<section class="bj-box"><h3>🎯 나의 경제적 목표 <small>(7번 · 이 브라우저에 저장)</small></h3><div class="bj-goal"><label>기간 <input type="text" inputmode="numeric" data-bj-goal="years" value="' + (gl.years || '') + '" placeholder="5"> 년 뒤</label><label>월 투자수익 <input type="text" inputmode="numeric" data-bj-goal="monthly" value="' + (gl.monthly || '') + '" placeholder="50"> 만원 만들기</label></div><div class="bj-goal-txt">' + ((Number(gl.years) > 0 && Number(gl.monthly) > 0) ? '“' + Number(gl.years) + '년 뒤 월 ' + Number(gl.monthly).toLocaleString('ko-KR') + '만원의 투자수익 만들기” 저장됨' : '예: “5년 뒤 월 50만 원의 투자수익 만들기”') + '</div></section>';
       root.innerHTML = '<div class="bj-page">' +
-        '<div class="bj-top-row"><h2>💰 부자 아빠 점수 <small>📘 『부자 아빠, 가난한 아빠』(로버트 기요사키 · 민음인 · 20주년 기념판) 실천 8가지 채점</small></h2><div class="bj-period">' + vrPeriodLabel(c.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일') + '</div></div>' +
+        '<div class="bj-top-row"><h2>💰 부자 아빠 점수 <small>📘 『부자 아빠, 가난한 아빠』(로버트 기요사키 · 민음인 · 20주년 기념판) 실천 8가지 채점</small></h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-bj-rule>🧾 점수 산정 기준</button><div class="bj-period">' + vrPeriodLabel(c.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일') + '</div></div></div>' +
         '<div class="bj-grid1"><section class="bj-box bj-total"><h3>🏅 종합 점수</h3><div class="bj-totalrow">' + bjRing(R.total, gc, 104) + '<div><div class="bj-grade" style="background:' + gc + '">' + bjGrade(R.total) + ' 등급</div><p>높음 <b>' + best.icon + ' ' + best.name + ' ' + best.score + '</b></p><p>낮음 <b>' + sorted[0].icon + ' ' + sorted[0].name + ' ' + sorted[0].score + '</b></p></div></div></section>' +
         '<section class="bj-box"><h3>🕸️ 8가지 한눈에</h3>' + bjRadar(R.items) + '</section>' +
         '<section class="bj-box"><h3>🏆 먼저 올릴 항목 TOP 3</h3>' + medals + '</section>' + goal + '</div>' +
         '<div class="bj-cards">' + cards + '</div>' +
-        '<div class="bj-rule">🧾 <b>산정 기준</b> 항목 점수(100점)=지표 3~4개 배점 합 · 종합=8개 평균(A 85↑ · B+ 75↑ · B 65↑ · C 55↑ · D) · 기간·파일은 상단 고정 바 기준(여러 달 선택 권장), 자산·부채는 최신 RAW DATA · 5번(공부 일수)·7번(목표)은 직접 입력 · 저축은 ‘저축/투자’ 그룹, 근로소득은 ‘근로/주수입’ 그룹 기준 · 참고 쪽수는 임의 판본 기준 학습용이며 6번은 [확인 필요] · 카드에 마우스를 올리면 상세 근거와 개선 방법이 보입니다.</div>' +
         '</div>';
       bjRendering = false;
       bjFit(); setTimeout(bjFit, 200);
@@ -18109,6 +18120,42 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       if (t.hasAttribute('data-bj-study')) { const pk = vrSelKeys().join(',') || 'all'; const n = Math.min(366, Math.round(num(t.value))); if (n > 0) bjS.study[pk] = n; else delete bjS.study[pk]; bjSave(); renderBj(); return; }
       if (t.dataset.bjGoal) { const n = num(t.value); if (n > 0) bjS.goal[t.dataset.bjGoal] = n; else delete bjS.goal[t.dataset.bjGoal]; bjSave(); renderBj(); }
     });
+
+    const BJ_RULE_HTML = '<ul><li><b>항목 점수(100점)</b> = 항목별 지표 3~4개의 배점을 합산합니다. 지표는 이 에이전트의 실제 데이터(RAW DATA 거래·자산·부채·투자·영상·LLM 설정)에서 자동 계산합니다.</li><li><b>종합 점수</b> = 8개 항목 점수의 평균, 등급은 A 85점 이상 · B+ 75점 이상 · B 65점 이상 · C 55점 이상 · D 55점 미만입니다.</li><li><b>기간</b>은 상단 고정 바에서 선택한 월·파일을 따릅니다(연속성·변동성 지표는 여러 달을 선택할수록 정확합니다). 자산·부채는 최신 RAW DATA 기준입니다.</li><li><b>직접 입력 항목</b>: 5번 ‘투자 공부 일수’와 7번 ‘경제적 목표’는 앱에 데이터가 없어 직접 입력한 값만 반영하며, 입력 전에는 0점입니다.</li><li>저축·투자는 뱅셀 분류의 ‘저축/투자’ 그룹, 고정비는 거래의 ‘고정’ 표시, 근로소득은 ‘근로/주수입’ 그룹 기준입니다. 분류가 바뀌면 점수도 함께 바뀝니다.</li><li>참고 페이지는 임의로 선택한 판본 기준의 학습용 쪽수이며 실제 도서 판본에 따라 다를 수 있습니다. 6번 항목의 참고 페이지는 [확인 필요]입니다.</li><li>카드의 지표 줄에 마우스를 올리면 상세 근거가, 하단 노란 칸에는 점수를 올리는 방법이 표시됩니다.</li></ul>';
+    function bjRulePop(show) {
+      let pop = document.getElementById('bjRulePop');
+      if (!pop) {
+        if (!show) return;
+        pop = document.createElement('div'); pop.id = 'bjRulePop'; pop.hidden = true;
+        pop.innerHTML = '<div class="bj-pop-h" data-bj-drag><b>🧾 점수 산정 기준</b><button type="button" data-bj-rule-close aria-label="닫기">✕</button></div><div class="bj-pop-b">' + BJ_RULE_HTML + '</div>';
+        document.body.appendChild(pop);
+        pop.style.width = '640px'; pop.style.height = '330px';
+        pop.style.left = Math.max(10, (window.innerWidth - 640) / 2) + 'px'; pop.style.top = '90px';
+      }
+      pop.hidden = !(show === undefined ? pop.hidden : show);
+    }
+    (() => {
+      let drag = null;
+      document.addEventListener('pointerdown', (e) => {
+        const h = e.target.closest && e.target.closest('[data-bj-drag]'); if (!h || e.target.closest('button')) return;
+        const pop = document.getElementById('bjRulePop'); const r = pop.getBoundingClientRect();
+        drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, pop }; try { h.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ } e.preventDefault();
+      });
+      document.addEventListener('pointermove', (e) => {
+        if (!drag) return; const p = drag.pop; const w = p.offsetWidth;
+        p.style.left = Math.min(Math.max(-w + 80, e.clientX - drag.dx), window.innerWidth - 80) + 'px';
+        p.style.top = Math.min(Math.max(0, e.clientY - drag.dy), window.innerHeight - 40) + 'px';
+      });
+      const end = () => { drag = null; };
+      document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+      document.addEventListener('click', (e) => {
+        const t = e.target; if (!t.closest) return;
+        if (t.closest('[data-bj-rule]')) { const p = document.getElementById('bjRulePop'); bjRulePop(p ? p.hidden : true); return; }
+        if (t.closest('[data-bj-rule-close]')) { bjRulePop(false); return; }
+        if (t.closest('.nav-item') && !t.closest('[data-view="rich-dad"]')) bjRulePop(false);
+      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') bjRulePop(false); });
+    })();
 
     bsfRestoreOnStart();
     renderDashboard(dashboardData);
