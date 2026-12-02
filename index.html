@@ -4251,6 +4251,22 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 #bjRulePop .bj-pop-h button:hover{background:rgba(0,0,0,.08)}
 #bjRulePop .bj-pop-b{padding:10px 16px 14px;overflow:auto;flex:1 1 auto;min-height:0}
 #bjRulePop ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.7;color:#333}
+
+#view-rich-dad .bj-page{display:flex;flex-direction:column;box-sizing:border-box}
+#view-rich-dad .bj-cards{flex:1 1 auto;grid-auto-rows:1fr}
+#view-rich-dad .bj-card{display:flex;flex-direction:column}
+#view-rich-dad .bj-body{flex:1 1 auto;display:flex;flex-direction:column}
+#view-rich-dad .bj-tip{margin-top:auto}
+#view-rich-dad .bj-field{margin-bottom:4px}
+
+#view-rich-dad .bj-rows{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly}
+#view-rich-dad .bj-grid1 .bj-box{display:flex;flex-direction:column}
+#view-rich-dad .bj-grid1 .bj-radar{flex:1 1 auto;min-height:0;max-height:none;width:100%}
+#view-rich-dad .bj-totalrow{flex:1 1 auto;align-items:center;justify-content:center}
+#view-rich-dad .bj-tip{-webkit-line-clamp:4}
+
+#view-rich-dad .bj-radarwrap{flex:1 1 auto;position:relative;min-height:80px}
+#view-rich-dad .bj-grid1 .bj-radar{position:absolute;inset:0;width:100%;height:100%;flex:none}
 </style>
 </head>
 <body>
@@ -18086,7 +18102,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         const rows = it.ins.map((x) => '<div class="bj-in" title="' + bjEsc(x.name + ' · ' + x.val) + '"><span class="bj-in-n">' + bjEsc(x.name.replace(/\s*\(.*$/, '')) + '</span><span class="bj-in-v">' + bjEsc(x.val) + '</span><span class="bj-in-s ' + (x.score >= x.max * 0.8 ? 'ok' : x.score >= x.max * 0.4 ? 'mid' : 'low') + '">' + x.score + '/' + x.max + '</span></div>').join('');
         const w = it.weak[0]; const tip = w ? '<div class="bj-tip" title="' + bjEsc(it.weak.map((x) => '+' + (x.max - x.score) + '점 · ' + x.tip).join('\n')) + '"><b>+' + (w.max - w.score) + '점 가능</b> ' + bjEsc(w.tip) + '</div>' : '<div class="bj-tip"><b>만점</b> 지금 습관을 유지하세요.</div>';
         const extra = it.id === 5 ? '<label class="bj-field bj-noprint">투자 공부 일수 <input type="text" inputmode="numeric" data-bj-study value="' + (bjS.study[pk] || '') + '" placeholder="0"> 일 (직접 입력)</label>' : '';
-        return '<div class="bj-card" style="--bc:' + it.color + ';--bs:' + it.soft + '"><div class="bj-head"><span class="bj-ico">' + it.icon + '</span><div><b>' + it.id + '. ' + it.name + '</b><small>' + bjEsc(it.todo) + ' · 참고 ' + bjEsc(it.page) + '</small></div>' + bjRing(it.score, it.color, 50) + '</div><div class="bj-body">' + rows + extra + tip + '</div></div>';
+        return '<div class="bj-card" style="--bc:' + it.color + ';--bs:' + it.soft + '"><div class="bj-head"><span class="bj-ico">' + it.icon + '</span><div><b>' + it.id + '. ' + it.name + '</b><small>' + bjEsc(it.todo) + ' · 참고 ' + bjEsc(it.page) + '</small></div>' + bjRing(it.score, it.color, 50) + '</div><div class="bj-body"><div class="bj-rows">' + rows + extra + '</div>' + tip + '</div></div>';
       }).join('');
       const medals = low3.map((it, i) => '<div class="bj-top"><span class="bj-medal">' + (i + 1) + '</span><div><b>' + it.icon + ' ' + it.name + ' ' + it.score + '점</b><small>' + (it.weak[0] ? '+' + (it.weak[0].max - it.weak[0].score) + '점 가능 · ' + bjEsc(it.weak[0].name.replace(/\s*\(.*$/, '')) : '만점') + '</small></div></div>').join('');
       const gl = bjS.goal || {}; const sel = bsfSelectedSources();
@@ -18094,25 +18110,38 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       root.innerHTML = '<div class="bj-page">' +
         '<div class="bj-top-row"><h2>💰 부자 아빠 점수 <small>📘 『부자 아빠, 가난한 아빠』(로버트 기요사키 · 민음인 · 20주년 기념판) 실천 8가지 채점</small></h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-bj-rule>🧾 점수 산정 기준</button><div class="bj-period">' + vrPeriodLabel(c.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일') + '</div></div></div>' +
         '<div class="bj-grid1"><section class="bj-box bj-total"><h3>🏅 종합 점수</h3><div class="bj-totalrow">' + bjRing(R.total, gc, 104) + '<div><div class="bj-grade" style="background:' + gc + '">' + bjGrade(R.total) + ' 등급</div><p>높음 <b>' + best.icon + ' ' + best.name + ' ' + best.score + '</b></p><p>낮음 <b>' + sorted[0].icon + ' ' + sorted[0].name + ' ' + sorted[0].score + '</b></p></div></div></section>' +
-        '<section class="bj-box"><h3>🕸️ 8가지 한눈에</h3>' + bjRadar(R.items) + '</section>' +
+        '<section class="bj-box"><h3>🕸️ 8가지 한눈에</h3><div class="bj-radarwrap">' + bjRadar(R.items) + '</div></section>' +
         '<section class="bj-box"><h3>🏆 먼저 올릴 항목 TOP 3</h3>' + medals + '</section>' + goal + '</div>' +
         '<div class="bj-cards">' + cards + '</div>' +
         '</div>';
       bjRendering = false;
       bjFit(); setTimeout(bjFit, 200);
     }
-    let bjObs = null;
+    let bjObs = null; let bjFitting = false;
     function bjFit() {
       const panel = document.querySelector('#view-rich-dad .bj-panel'); const pg = document.querySelector('#bjRoot .bj-page');
       if (!panel || !pg) return;
-      if (!bjObs && window.ResizeObserver) { bjObs = new ResizeObserver(() => { if (activeView === 'rich-dad') bjFit(); }); bjObs.observe(panel); }
+      if (!bjObs && window.ResizeObserver) { bjObs = new ResizeObserver(() => { if (activeView === 'rich-dad' && !bjFitting) bjFit(); }); bjObs.observe(panel); }
       if (panel.clientHeight < 200) return;
-      pg.style.zoom = '';
-      for (let i = 0; i < 5; i += 1) {
-        const avail = panel.clientHeight; const h = panel.scrollHeight; const cur = Number(pg.style.zoom) || 1;
-        if (h <= avail) break;
-        pg.style.zoom = String(Math.max(0.4, cur * (avail / h) - 0.01));
-      }
+      bjFitting = true;
+      try {
+        pg.style.zoom = ''; pg.style.minHeight = '';
+        // 화면 높이에 맞춰 줄이거나(넘칠 때) 키워서(남을 때) 여백 없이 꽉 채운다.
+        for (let i = 0; i < 16; i += 1) {
+          const ph = panel.getBoundingClientRect().height; const gh = pg.getBoundingClientRect().height; if (!ph || !gh) break;
+          const ratio = ph / gh; if (Math.abs(ratio - 1) < 0.008 && ratio <= 1.0001) break;
+          const cur = Number(pg.style.zoom) || 1; const next = Math.min(1.7, Math.max(0.4, cur * ratio * (ratio > 1 ? 0.995 : 0.99)));
+          if (Math.abs(next - cur) < 0.002) break;
+          pg.style.zoom = String(next);
+        }
+        const z = Number(pg.style.zoom) || 1; const ph = panel.getBoundingClientRect().height; const gh = pg.getBoundingClientRect().height;
+        if (gh > 0 && ph > gh) pg.style.minHeight = Math.floor(pg.offsetHeight * ph / gh) + 'px';
+        void z;
+        // 반올림으로 1~3px 넘치면 살짝 줄여 스크롤바가 생기지 않게 한다.
+        for (let k = 0; k < 12 && panel.scrollHeight > panel.clientHeight; k += 1) {
+          pg.style.minHeight = ''; pg.style.zoom = String((Number(pg.style.zoom) || 1) * 0.995);
+        }
+      } finally { bjFitting = false; }
     }
     document.addEventListener('change', (event) => {
       const t = event.target; if (!t.closest || !t.closest('#view-rich-dad') || bjRendering) return;
