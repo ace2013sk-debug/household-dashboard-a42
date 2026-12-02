@@ -4267,6 +4267,11 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 
 #view-rich-dad .bj-radarwrap{flex:1 1 auto;position:relative;min-height:80px}
 #view-rich-dad .bj-grid1 .bj-radar{position:absolute;inset:0;width:100%;height:100%;flex:none}
+
+#view-rich-dad .bj-cards{grid-template-columns:repeat(3,1fr)}
+#view-rich-dad .bj-grid1{grid-template-columns:1fr 1.2fr 1fr}
+
+#view-rich-dad .bj-grid1{grid-template-columns:1.15fr .7fr 1.15fr}
 </style>
 </head>
 <body>
@@ -5236,10 +5241,10 @@ body.sbc .stage{left:0}
     <span class=&quot;tag&quot;>5단계 · 새 메뉴</span>
     <h2 class=&quot;big h2 ty&quot; style=&quot;color:#fff&quot;>부자 아빠 점수</h2>
     <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;>
-      <div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>실천 8가지 채점</b><br>『부자 아빠, 가난한 아빠』 실천 8가지를 이 에이전트의 실제 데이터로 항목별 100점 만점 채점합니다.</div>
-      <div class=&quot;box p&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>종합 점수·레이더</b><br>8개 항목의 평균 점수와 A~D 등급, 레이더 차트와 먼저 올릴 항목 TOP 3를 보여 줍니다.</div>
+      <div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>실천 6가지 채점</b><br>『부자 아빠, 가난한 아빠』 실천 6가지를 이 에이전트의 실제 데이터로 항목별 100점 만점 채점합니다.</div>
+      <div class=&quot;box p&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>종합 점수·레이더</b><br>6개 항목의 평균 점수와 A~D 등급, 레이더 차트와 먼저 올릴 항목 TOP 3를 보여 줍니다.</div>
       <div class=&quot;box m&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>채점 근거·개선 방법</b><br>카드마다 지표별 점수와 ‘몇 점 더 오를 수 있는지’, 올리는 방법을 안내합니다.</div>
-      <div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>직접 입력 2곳</b><br>투자 공부 일수(5번)와 경제적 목표(7번)는 직접 입력해야 점수에 반영되며, 이 브라우저에만 저장됩니다.</div>
+      <div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>직접 입력 1곳</b><br>투자 공부 일수(4번)는 직접 입력해야 점수에 반영되며, 이 브라우저에만 저장됩니다.</div>
     </div>
     <div class=&quot;box k&quot; style=&quot;margin-top:24px&quot;>상단 고정 바의 월·파일 선택을 따르며, 여러 달을 선택할수록 정확합니다.</div>
   </div>
@@ -5563,7 +5568,7 @@ window.__TWO_RAW_DEFAULT_DATA = {"summary":{"period":"2025-08 ~ 2026-08","totalT
         personal: ['정보 입력', '고객 정보, 사진, RAW DATA 업로드와 대시보드 안내를 관리합니다.'],
       bankdata: ['뱅셀 Data', '뱅셀현황 2.현금흐름현황을 가계부 내역 원장으로 계산해 금액과 거래 건수를 보여 줍니다.'],
       'value-report': ['가치 가계부', '선택한 월의 지출을 효율·성장·책임 가치로 묶어 1page 보고서로 보여 줍니다. 소감·사진·계획은 직접 입력할 수 있습니다.'],
-      'rich-dad': ['부자 아빠 점수', '『부자 아빠, 가난한 아빠』 실천 8가지를 이 에이전트의 실제 데이터로 채점하고, 점수를 올리는 방법을 알려 줍니다.'],
+      'rich-dad': ['부자 아빠 점수', '『부자 아빠, 가난한 아빠』 실천 6가지를 이 에이전트의 실제 데이터로 채점하고, 점수를 올리는 방법을 알려 줍니다.'],
       'bangsel-fix': ['뱅셀 수정', '작업서 기준의 분류 수정 내용을 확인하고, 승인하면 모든 페이지가 수정 후 DATA로 바뀝니다. 원복도 가능합니다.'],
       overview: ['핵심 요약', '최근 1년 수입, 소비, 저축 상태를 한 화면에 요약합니다.'],
       cashflow: ['현금 흐름', '뱅셀현황 2.현금흐름현황의 월수입, 월지출, 순수입을 차트로 봅니다.'],
@@ -17924,7 +17929,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       setTimeout(() => { if (activeView === 'value-report') renderVr(); if (activeView === 'rich-dad') renderBj(); }, 0);
     });
 
-    /* ===== 부자 아빠 점수(rich-dad): 『부자 아빠, 가난한 아빠』 실천 8가지를 앱의 실제 데이터로 채점한다 ===== */
+    /* ===== 부자 아빠 점수(rich-dad): 『부자 아빠, 가난한 아빠』 실천 6가지를 앱의 실제 데이터로 채점한다 ===== */
     const BJ_KEY = 'bj.v1:' + location.pathname;
     let bjS = (() => { try { const v = JSON.parse(localStorage.getItem(BJ_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })();
     bjS.goal = bjS.goal || {}; bjS.study = bjS.study || {};
@@ -17935,12 +17940,10 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const BJ_ITEMS = [
       { id: 1, icon: '📒', name: '하루 지출 기록', book: '돈이 어디로 흐르는지 알아야 한다', page: '100~118쪽', todo: '하루 지출 기록하기', color: '#7fb26d', soft: '#e8f3df' },
       { id: 2, icon: '⚖️', name: '자산·부채 구분', book: '자산은 돈을 가져오고, 부채는 돈을 가져간다', page: '100~118쪽', todo: '자산과 부채 구분하기', color: '#8fb2dd', soft: '#e1ecf9' },
-      { id: 3, icon: '🍰', name: '월급 네 부분 나누기', book: '저축·투자 계좌로 돈을 먼저 옮긴다', page: '132~157쪽', todo: '생활비·고정비·저축·투자금으로 나누기', color: '#f0a48d', soft: '#fde7df' },
-      { id: 4, icon: '🐷', name: '소액 자동저축', book: '자산을 먼저 만들고 남은 돈으로 소비한다', page: '132~157쪽', todo: '월급날 소액 자동이체 설정하기', color: '#e9c46a', soft: '#fbf0cf' },
-      { id: 5, icon: '📚', name: '투자 공부 20분', book: '돈을 위해 일하지 말고 배우기 위해 일한다', page: '198~226쪽', todo: '투자 공부 20분 하기', color: '#a99bd6', soft: '#ece8f8' },
-      { id: 6, icon: '✂️', name: '불필요한 구독 해지', book: '지출을 통제해야 현금흐름이 좋아진다', page: '[확인 필요]', todo: '사용하지 않는 구독 해지하기', color: '#d98fa8', soft: '#f9e6ed' },
-      { id: 7, icon: '🎯', name: '경제적 목표 정하기', book: '돈의 목적과 방향을 먼저 정한다', page: '350~373쪽', todo: '기간과 금액을 숫자로 적기', color: '#6fb7b0', soft: '#dff2f0' },
-      { id: 8, icon: '🌱', name: '새로운 수입원 찾기', book: '근로소득 외 수입원을 만든다', page: '234~262쪽', todo: '근로소득 외 수입원 조사하기', color: '#9bbf5e', soft: '#edf4dc' },
+      { id: 3, icon: '🐷', name: '월급 나누기·자동저축', book: '저축·투자 계좌로 돈을 먼저 옮기고, 남은 돈으로 소비한다', page: '132~157쪽', todo: '월급을 네 부분으로 나누고 소액 자동이체 설정하기', color: '#f0a48d', soft: '#fde7df' },
+      { id: 4, icon: '📚', name: '투자 공부 20분', book: '돈을 위해 일하지 말고 배우기 위해 일한다', page: '198~226쪽', todo: '투자 공부 20분 하기', color: '#a99bd6', soft: '#ece8f8' },
+      { id: 5, icon: '✂️', name: '불필요한 구독 해지', book: '지출을 통제해야 현금흐름이 좋아진다', page: '[확인 필요]', todo: '사용하지 않는 구독 해지하기', color: '#d98fa8', soft: '#f9e6ed' },
+      { id: 6, icon: '🌱', name: '새로운 수입원 찾기', book: '근로소득 외 수입원을 만든다', page: '234~262쪽', todo: '근로소득 외 수입원 조사하기', color: '#9bbf5e', soft: '#edf4dc' },
     ];
     const bjBand = (ratio, bands) => { for (const [lim, pt] of bands) { if (ratio <= lim) return pt; } return bands[bands.length - 1][1]; };
     const bjUp = (ratio, bands) => { for (const [lim, pt] of bands) { if (ratio >= lim) return pt; } return bands[bands.length - 1][1]; };
@@ -18005,8 +18008,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const have = bks.filter(([, o]) => Object.keys(o).length >= need).length;
       const sr = sp.wage > 0 ? sp.savA / sp.wage : 0; const fr = sp.wage > 0 ? sp.fixA / sp.wage : 1;
       return [
-        bjIn('네 부분 구분 가능 여부 (월 절반 이상 기록)', have + ' / 4 (' + bks.filter(([, o]) => Object.keys(o).length >= need).map(([n]) => n).join('·') + ')', have * 7.5, 30, have < 4 ? ('‘' + bks.filter(([, o]) => Object.keys(o).length < need).map(([n]) => n).join('·') + '’이(가) 월 절반 이상 기록되지 않았습니다. 해당 거래를 분류하면 +' + ((4 - have) * 7.5) + '점까지 오릅니다.') : '네 부분이 모두 꾸준히 기록되고 있습니다.'),
-        bjIn('저축·투자 배분 (근로소득 대비)', sp.wage > 0 ? bjPct(sr) + (sr > 1 ? ' (급여 초과: 자산 이동 포함 가능 [확인 필요])' : '') : '근로소득 없음', sp.wage > 0 ? (sr > 1 ? 32 : bjUp(sr, [[0.3, 40], [0.2, 32], [0.1, 24], [0.05, 14], [0, 6]])) : 6, 40, '월급의 20%(32점)→30%(40점)를 저축·투자 계좌로 먼저 옮기는 것이 기준입니다. 급여를 넘는 금액은 자산 이동이 섞였을 수 있어 32점으로 제한합니다. 저축/투자 그룹의 자산 이동 거래를 분리하면 정확한 점수가 됩니다.'),
+        bjIn('네 부분 구분 가능 여부 (월 절반 이상 기록)', have + ' / 4 (' + bks.filter(([, o]) => Object.keys(o).length >= need).map(([n]) => n).join('·') + ')', have * 7.5, 30, have < 4 ? ('‘' + bks.filter(([, o]) => Object.keys(o).length < need).map(([n]) => n).join('·') + '’이(가) 월 절반 이상 기록되지 않았습니다. 해당 거래를 분류하면 점수가 오릅니다.') : '네 부분이 모두 꾸준히 기록되고 있습니다.'),
+        bjIn('저축·투자 배분 (근로소득 대비)', sp.wage > 0 ? bjPct(sr) + (sr > 1 ? ' (급여 초과: 자산 이동 포함 가능 [확인 필요])' : '') : '근로소득 없음', sp.wage > 0 ? (sr > 1 ? 32 : bjUp(sr, [[0.3, 40], [0.2, 32], [0.1, 24], [0.05, 14], [0, 6]])) : 6, 40, '월급의 20% 이상이면 80% 수준, 30% 이상이면 만점입니다. 급여를 넘는 금액은 자산 이동이 섞였을 수 있어 80% 수준으로 제한합니다. 저축/투자 그룹의 자산 이동 거래를 분리하면 정확한 점수가 됩니다.'),
         bjIn('고정비 비중 (근로소득 대비)', sp.wage > 0 ? bjPct(fr, 1) : '-', sp.wage > 0 ? bjBand(fr, [[0.3, 30], [0.45, 22], [0.6, 14], [10, 6]]) : 6, 30, '고정비를 근로소득의 30% 이하로 관리하면 30점 만점입니다.'),
       ];
     }
@@ -18020,7 +18023,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       return [
         bjIn('저축 납입 개월 비율', pos.length + ' / ' + c.months.length + '개월', pos.length / Math.max(1, c.months.length) * 30, 30, '매월 한 번이라도 저축·투자 납입이 있도록 소액 자동이체를 걸어 두세요.'),
         bjIn('월 납입액 안정성 (변동계수)', pos.length > 1 ? cv.toFixed(2) : '-', pos.length > 1 ? bjBand(cv, [[0.3, 25], [0.6, 19], [1, 12], [2, 6], [99, 2]]) : 2, 25, '매월 같은 금액(5만~10만 원)을 고정 납입하면 변동계수가 0.3 이하로 내려갑니다.'),
-        bjIn('반복 이체 항목 (3개월 이상 반복)', rec.length + '개', rec.length >= 3 ? 25 : rec.length === 2 ? 18 : rec.length === 1 ? 10 : 3, 25, '같은 계좌로 같은 금액이 매월 나가는 자동이체를 3개 이상 만들면 25점 만점입니다.'),
+        bjIn('반복 이체 항목 (3개월 이상 반복)', rec.length + '개', rec.length >= 3 ? 25 : rec.length === 2 ? 18 : rec.length === 1 ? 10 : 3, 25, '같은 계좌로 같은 금액이 매월 나가는 자동이체를 3개 이상 만들면 만점입니다.'),
         bjIn('월급 직후(3일 이내) 이체 비율', c.sav.length ? bjPct(nr) + ' (' + near + '건)' : '-', c.sav.length ? bjUp(nr, [[0.4, 20], [0.25, 15], [0.1, 9], [0, 4]]) : 0, 20, '이체일을 월급날 다음 날로 맞추면 ‘먼저 저축’ 비율이 올라갑니다.'),
       ];
     }
@@ -18046,14 +18049,11 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         bjIn('구독 식별 가능성 (소분류 지정 비율)', sub.length ? bjPct(nr) + ' (' + named + ' / ' + sub.length + '건)' : '구독·통신 거래 없음', sub.length ? bjUp(nr, [[0.8, 30], [0.5, 22], [0.2, 14], [0, 6]]) : 15, 30, '구독·통신 거래의 소분류를 ‘OTT·앱·통신’처럼 지정하면 해지 대상이 눈에 보입니다.'),
       ];
     }
-    function bjScore7(c) {
-      const g = bjS.goal || {}; const amt = Number(g.monthly) || 0; const yrs = Number(g.years) || 0;
-      const t = Object.keys(vrS.target || {}).filter((k) => vrS.target[k] > 0).length;
-      return [
-        bjIn('숫자 목표 금액 (월 투자수익)', amt > 0 ? amt.toLocaleString('ko-KR') + '만원' : '미입력', amt > 0 ? 40 : 0, 40, '아래 ‘나의 경제적 목표’에 월 투자수익 목표를 만원 단위로 적으면 +40점입니다.'),
-        bjIn('목표 기간 (년)', yrs > 0 ? yrs + '년' : '미입력', yrs >= 1 && yrs <= 30 ? 30 : 0, 30, '“5년 뒤”처럼 기간을 함께 적으면 +30점입니다.'),
-        bjIn('가치 가계부 월 목표 입력 (3개 중)', t + ' / 3개', t * 10, 30, '가치 가계부에서 효율·성장·책임의 월 목표 금액을 입력하면 항목당 +10점입니다.'),
-      ];
+    // 월급 나누기(구분·배분)와 소액 자동저축(지속·반복·월급 직후·안정성)을 한 항목으로 통합한다.
+    function bjScore34(c) {
+      const a = bjScore3(c); const b = bjScore4(c);
+      const rs = (x, max) => bjIn(x.name, x.val, x.score / x.max * max, max, x.tip);
+      return [rs(a[0], 15), rs(a[1], 25), rs(b[0], 15), rs(b[2], 15), rs(b[3], 15), rs(b[1], 15)];
     }
     function bjScore8(c) {
       const wageA = c.incAmt(c.wage); const exA = c.incAmt(c.extra); const share = wageA + exA > 0 ? exA / (wageA + exA) : 0;
@@ -18065,7 +18065,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         bjIn('근로 외 수입 발생 개월', em + ' / ' + c.months.length + '개월', em / Math.max(1, c.months.length) * 30, 30, '매월 들어오는 수입원(월세·구독형 수익 등)이 지속성 점수를 올립니다.' + (miscInc > 0 ? ' 분류되지 않은 기타수입 ' + bjWon(miscInc) + '은 수입원 확인 후 반영 가능합니다 [확인 필요].' : '')),
       ];
     }
-    const BJ_FN = [null, bjScore1, bjScore2, bjScore3, bjScore4, bjScore5, bjScore6, bjScore7, bjScore8];
+    const BJ_FN = [null, bjScore1, bjScore2, bjScore34, bjScore5, bjScore6, bjScore8];
     function bjGrade(s) { return s >= 85 ? 'A' : s >= 75 ? 'B+' : s >= 65 ? 'B' : s >= 55 ? 'C' : 'D'; }
     function bjCompute() {
       const c = bjCtx(); const items = BJ_ITEMS.map((it) => {
@@ -18088,7 +18088,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const poly = items.map((it, i) => pt(i, it.score).join(',')).join(' ');
       g += '<polygon points="' + poly + '" fill="rgba(240,164,141,.35)" stroke="#e08a6d" stroke-width="2"></polygon>';
       items.forEach((it, i) => { const [x, y] = pt(i, it.score); g += '<circle cx="' + x + '" cy="' + y + '" r="3.5" fill="' + it.color + '" stroke="#fff" stroke-width="1.5"></circle>'; });
-      return '<svg viewBox="0 0 300 280" class="bj-radar" role="img" aria-label="8가지 실천 항목 점수 레이더 차트">' + g + '</svg>';
+      return '<svg viewBox="0 0 300 280" class="bj-radar" role="img" aria-label="6가지 실천 항목 점수 레이더 차트">' + g + '</svg>';
     }
     let bjRendering = false;
     function renderBj() {
@@ -18101,17 +18101,16 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const cards = R.items.map((it) => {
         const rows = it.ins.map((x) => '<div class="bj-in" title="' + bjEsc(x.name + ' · ' + x.val) + '"><span class="bj-in-n">' + bjEsc(x.name.replace(/\s*\(.*$/, '')) + '</span><span class="bj-in-v">' + bjEsc(x.val) + '</span><span class="bj-in-s ' + (x.score >= x.max * 0.8 ? 'ok' : x.score >= x.max * 0.4 ? 'mid' : 'low') + '">' + x.score + '/' + x.max + '</span></div>').join('');
         const w = it.weak[0]; const tip = w ? '<div class="bj-tip" title="' + bjEsc(it.weak.map((x) => '+' + (x.max - x.score) + '점 · ' + x.tip).join('\n')) + '"><b>+' + (w.max - w.score) + '점 가능</b> ' + bjEsc(w.tip) + '</div>' : '<div class="bj-tip"><b>만점</b> 지금 습관을 유지하세요.</div>';
-        const extra = it.id === 5 ? '<label class="bj-field bj-noprint">투자 공부 일수 <input type="text" inputmode="numeric" data-bj-study value="' + (bjS.study[pk] || '') + '" placeholder="0"> 일 (직접 입력)</label>' : '';
+        const extra = it.id === 4 ? '<label class="bj-field bj-noprint">투자 공부 일수 <input type="text" inputmode="numeric" data-bj-study value="' + (bjS.study[pk] || '') + '" placeholder="0"> 일 (직접 입력)</label>' : '';
         return '<div class="bj-card" style="--bc:' + it.color + ';--bs:' + it.soft + '"><div class="bj-head"><span class="bj-ico">' + it.icon + '</span><div><b>' + it.id + '. ' + it.name + '</b><small>' + bjEsc(it.todo) + ' · 참고 ' + bjEsc(it.page) + '</small></div>' + bjRing(it.score, it.color, 50) + '</div><div class="bj-body"><div class="bj-rows">' + rows + extra + '</div>' + tip + '</div></div>';
       }).join('');
       const medals = low3.map((it, i) => '<div class="bj-top"><span class="bj-medal">' + (i + 1) + '</span><div><b>' + it.icon + ' ' + it.name + ' ' + it.score + '점</b><small>' + (it.weak[0] ? '+' + (it.weak[0].max - it.weak[0].score) + '점 가능 · ' + bjEsc(it.weak[0].name.replace(/\s*\(.*$/, '')) : '만점') + '</small></div></div>').join('');
-      const gl = bjS.goal || {}; const sel = bsfSelectedSources();
-      const goal = '<section class="bj-box"><h3>🎯 나의 경제적 목표 <small>(7번 · 이 브라우저에 저장)</small></h3><div class="bj-goal"><label>기간 <input type="text" inputmode="numeric" data-bj-goal="years" value="' + (gl.years || '') + '" placeholder="5"> 년 뒤</label><label>월 투자수익 <input type="text" inputmode="numeric" data-bj-goal="monthly" value="' + (gl.monthly || '') + '" placeholder="50"> 만원 만들기</label></div><div class="bj-goal-txt">' + ((Number(gl.years) > 0 && Number(gl.monthly) > 0) ? '“' + Number(gl.years) + '년 뒤 월 ' + Number(gl.monthly).toLocaleString('ko-KR') + '만원의 투자수익 만들기” 저장됨' : '예: “5년 뒤 월 50만 원의 투자수익 만들기”') + '</div></section>';
+      const sel = bsfSelectedSources();
       root.innerHTML = '<div class="bj-page">' +
-        '<div class="bj-top-row"><h2>💰 부자 아빠 점수 <small>📘 『부자 아빠, 가난한 아빠』(로버트 기요사키 · 민음인 · 20주년 기념판) 실천 8가지 채점</small></h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-bj-rule>🧾 점수 산정 기준</button><div class="bj-period">' + vrPeriodLabel(c.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일') + '</div></div></div>' +
+        '<div class="bj-top-row"><h2>💰 부자 아빠 점수 <small>📘 『부자 아빠, 가난한 아빠』(로버트 기요사키 · 민음인 · 20주년 기념판) 실천 6가지 채점</small></h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-bj-rule>🧾 점수 산정 기준</button><div class="bj-period">' + vrPeriodLabel(c.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일') + '</div></div></div>' +
         '<div class="bj-grid1"><section class="bj-box bj-total"><h3>🏅 종합 점수</h3><div class="bj-totalrow">' + bjRing(R.total, gc, 104) + '<div><div class="bj-grade" style="background:' + gc + '">' + bjGrade(R.total) + ' 등급</div><p>높음 <b>' + best.icon + ' ' + best.name + ' ' + best.score + '</b></p><p>낮음 <b>' + sorted[0].icon + ' ' + sorted[0].name + ' ' + sorted[0].score + '</b></p></div></div></section>' +
-        '<section class="bj-box"><h3>🕸️ 8가지 한눈에</h3><div class="bj-radarwrap">' + bjRadar(R.items) + '</div></section>' +
-        '<section class="bj-box"><h3>🏆 먼저 올릴 항목 TOP 3</h3>' + medals + '</section>' + goal + '</div>' +
+        '<section class="bj-box"><h3>🕸️ 6가지 한눈에</h3><div class="bj-radarwrap">' + bjRadar(R.items) + '</div></section>' +
+        '<section class="bj-box"><h3>🏆 먼저 올릴 항목 TOP 3</h3>' + medals + '</section></div>' +
         '<div class="bj-cards">' + cards + '</div>' +
         '</div>';
       bjRendering = false;
@@ -18141,6 +18140,15 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         for (let k = 0; k < 12 && panel.scrollHeight > panel.clientHeight; k += 1) {
           pg.style.minHeight = ''; pg.style.zoom = String((Number(pg.style.zoom) || 1) * 0.995);
         }
+        // 남는 틈(수 px)은 넘치지 않는 범위에서 살짝 더 키워 메운다.
+        for (let k = 0; k < 40; k += 1) {
+          const gap = panel.getBoundingClientRect().bottom - pg.getBoundingClientRect().bottom; if (gap <= 3) break;
+          const prev = pg.style.zoom; pg.style.minHeight = ''; pg.style.zoom = String((Number(prev) || 1) * 1.002);
+          if (panel.scrollHeight > panel.clientHeight) { pg.style.zoom = prev; break; }
+        }
+        // 마지막으로 남은 틈은 카드가 늘어나 채우도록 최소 높이를 맞춘다.
+        const gh2 = pg.getBoundingClientRect().height; const ph2 = panel.getBoundingClientRect().height;
+        if (gh2 > 0 && ph2 > gh2 + 1) { pg.style.minHeight = Math.floor(pg.offsetHeight * ph2 / gh2) + 'px'; if (panel.scrollHeight > panel.clientHeight) pg.style.minHeight = ''; }
       } finally { bjFitting = false; }
     }
     document.addEventListener('change', (event) => {
@@ -18150,7 +18158,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       if (t.dataset.bjGoal) { const n = num(t.value); if (n > 0) bjS.goal[t.dataset.bjGoal] = n; else delete bjS.goal[t.dataset.bjGoal]; bjSave(); renderBj(); }
     });
 
-    const BJ_RULE_HTML = '<ul><li><b>항목 점수(100점)</b> = 항목별 지표 3~4개의 배점을 합산합니다. 지표는 이 에이전트의 실제 데이터(RAW DATA 거래·자산·부채·투자·영상·LLM 설정)에서 자동 계산합니다.</li><li><b>종합 점수</b> = 8개 항목 점수의 평균, 등급은 A 85점 이상 · B+ 75점 이상 · B 65점 이상 · C 55점 이상 · D 55점 미만입니다.</li><li><b>기간</b>은 상단 고정 바에서 선택한 월·파일을 따릅니다(연속성·변동성 지표는 여러 달을 선택할수록 정확합니다). 자산·부채는 최신 RAW DATA 기준입니다.</li><li><b>직접 입력 항목</b>: 5번 ‘투자 공부 일수’와 7번 ‘경제적 목표’는 앱에 데이터가 없어 직접 입력한 값만 반영하며, 입력 전에는 0점입니다.</li><li>저축·투자는 뱅셀 분류의 ‘저축/투자’ 그룹, 고정비는 거래의 ‘고정’ 표시, 근로소득은 ‘근로/주수입’ 그룹 기준입니다. 분류가 바뀌면 점수도 함께 바뀝니다.</li><li>참고 페이지는 임의로 선택한 판본 기준의 학습용 쪽수이며 실제 도서 판본에 따라 다를 수 있습니다. 6번 항목의 참고 페이지는 [확인 필요]입니다.</li><li>카드의 지표 줄에 마우스를 올리면 상세 근거가, 하단 노란 칸에는 점수를 올리는 방법이 표시됩니다.</li></ul>';
+    const BJ_RULE_HTML = '<ul><li><b>항목 점수(100점)</b> = 항목별 지표 3~6개의 배점을 합산합니다. 지표는 이 에이전트의 실제 데이터(RAW DATA 거래·자산·부채·투자·영상·LLM 설정)에서 자동 계산합니다.</li><li><b>종합 점수</b> = 6개 항목 점수의 평균, 등급은 A 85점 이상 · B+ 75점 이상 · B 65점 이상 · C 55점 이상 · D 55점 미만입니다.</li><li><b>기간</b>은 상단 고정 바에서 선택한 월·파일을 따릅니다(연속성·변동성 지표는 여러 달을 선택할수록 정확합니다). 자산·부채는 최신 RAW DATA 기준입니다.</li><li><b>직접 입력 항목</b>: 4번 ‘투자 공부 일수’는 앱에 데이터가 없어 직접 입력한 값만 반영하며, 입력 전에는 해당 지표가 0점입니다.</li><li><b>통합 항목</b>: 3번 ‘월급 나누기·자동저축’은 월급 네 부분 구분·저축 배분과 자동저축(납입 개월·반복 이체·월급 직후 이체·금액 안정성)을 합친 항목입니다. 고정비 비중 지표는 통합하면서 제외했습니다.</li><li>저축·투자는 뱅셀 분류의 ‘저축/투자’ 그룹, 고정비는 거래의 ‘고정’ 표시, 근로소득은 ‘근로/주수입’ 그룹 기준입니다. 분류가 바뀌면 점수도 함께 바뀝니다.</li><li>참고 페이지는 임의로 선택한 판본 기준의 학습용 쪽수이며 실제 도서 판본에 따라 다를 수 있습니다. 6번 항목의 참고 페이지는 [확인 필요]입니다.</li><li>카드의 지표 줄에 마우스를 올리면 상세 근거가, 하단 노란 칸에는 점수를 올리는 방법이 표시됩니다.</li></ul>';
     function bjRulePop(show) {
       let pop = document.getElementById('bjRulePop');
       if (!pop) {
