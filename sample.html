@@ -4149,7 +4149,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 
 </style>
 <style>
-#view-rich-dad .bj-panel{background:transparent;box-shadow:none;border:0;padding:0;height:100%;min-height:0;overflow:auto}
+#view-rich-dad .bj-panel{background:transparent;box-shadow:none;border:0;padding:0;height:100%;min-height:0;overflow:hidden}
 #view-rich-dad .bj-page{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#2b2b2b;background:#fbf8f1;border-radius:18px;padding:12px 14px}
 #view-rich-dad .bj-top-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 #view-rich-dad .bj-top-row h2{margin:0;font-size:22px}
@@ -4209,6 +4209,33 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 @media (max-width:1280px){#view-rich-dad .bj-cards{grid-template-columns:repeat(2,1fr)}#view-rich-dad .bj-grid1,#view-rich-dad .bj-grid2{grid-template-columns:1fr 1fr}}
 @media (max-width:760px){#view-rich-dad .bj-cards,#view-rich-dad .bj-grid1,#view-rich-dad .bj-grid2{grid-template-columns:1fr}}
 
+#view-rich-dad .bj-page{padding:8px 12px}
+#view-rich-dad .bj-top-row{margin-bottom:6px}
+#view-rich-dad .bj-top-row h2{font-size:19px}
+#view-rich-dad .bj-top-row h2 small{font-size:12px}
+#view-rich-dad .bj-grid1{grid-template-columns:1fr 1fr 1.1fr 1.1fr;gap:8px}
+#view-rich-dad .bj-box{padding:6px 10px}
+#view-rich-dad .bj-box h3{font-size:13px;margin-bottom:3px}
+#view-rich-dad .bj-radar{max-height:150px;display:block;margin:0 auto}
+#view-rich-dad .bj-totalrow{gap:10px;flex-wrap:nowrap}
+#view-rich-dad .bj-totalrow p{margin:3px 0;font-size:12px}
+#view-rich-dad .bj-grade{font-size:15px;padding:2px 12px}
+#view-rich-dad .bj-top{padding:3px 0}
+#view-rich-dad .bj-medal{width:24px;height:24px}
+#view-rich-dad .bj-goal-txt{font-size:11px;margin-top:4px}
+#view-rich-dad .bj-cards{gap:8px;margin-top:8px}
+#view-rich-dad .bj-head{padding:5px 8px}
+#view-rich-dad .bj-ico{font-size:24px}
+#view-rich-dad .bj-head b{font-size:13px}
+#view-rich-dad .bj-head small{font-size:10.5px;line-height:1.25}
+#view-rich-dad .bj-body{padding:5px 8px 6px;font-size:11.5px}
+#view-rich-dad .bj-in{grid-template-columns:1fr auto auto;gap:6px;padding:2px 0;align-items:center}
+#view-rich-dad .bj-in-n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-rich-dad .bj-in-v{grid-column:auto;font-size:10.5px;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-rich-dad .bj-in-s{grid-column:auto;grid-row:auto;font-size:11px;padding:1px 7px}
+#view-rich-dad .bj-tip{margin-top:4px;background:var(--bs);border-radius:8px;padding:3px 7px;font-size:11px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#view-rich-dad .bj-field{font-size:11px;margin-top:3px}
+#view-rich-dad .bj-rule{margin-top:6px;font-size:10.5px;color:#777;line-height:1.45}
 </style>
 </head>
 <body>
@@ -18041,26 +18068,37 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const sorted = R.items.slice().sort((a, b) => a.score - b.score); const best = sorted[sorted.length - 1]; const low3 = sorted.slice(0, 3);
       const gc = R.total >= 75 ? '#7fb26d' : R.total >= 55 ? '#e9a23b' : '#e07a5f';
       const cards = R.items.map((it) => {
-        const rows = it.ins.map((x) => '<div class="bj-in"><span class="bj-in-n">' + bjEsc(x.name) + '</span><span class="bj-in-v">' + bjEsc(x.val) + '</span><span class="bj-in-s ' + (x.score >= x.max * 0.8 ? 'ok' : x.score >= x.max * 0.4 ? 'mid' : 'low') + '">' + x.score + '/' + x.max + '</span></div>').join('');
-        const tips = it.weak.length ? it.weak.map((x) => '<li><b>+' + (x.max - x.score) + '점 가능</b> · ' + bjEsc(x.tip) + '</li>').join('') : '<li>모든 지표가 만점입니다. 지금 습관을 유지하세요.</li>';
-        const extra = it.id === 5 ? '<label class="bj-field bj-noprint">이 기간 투자 공부 일수 <input type="text" inputmode="numeric" data-bj-study value="' + (bjS.study[pk] || '') + '" placeholder="0"> 일</label>' : '';
-        return '<div class="bj-card" style="--bc:' + it.color + ';--bs:' + it.soft + '"><div class="bj-head"><span class="bj-ico">' + it.icon + '</span><div><b>' + it.id + '. ' + it.name + '</b><small>' + bjEsc(it.book) + '</small></div>' + bjRing(it.score, it.color, 64) + '</div>' +
-          '<div class="bj-body"><div class="bj-todo">📌 내일 할 일 · ' + bjEsc(it.todo) + ' <i>(참고 ' + bjEsc(it.page) + ')</i></div><div class="bj-sec">채점 지표</div>' + rows + extra + '<div class="bj-sec">점수를 올리려면</div><ul class="bj-tips">' + tips + '</ul></div></div>';
+        const rows = it.ins.map((x) => '<div class="bj-in" title="' + bjEsc(x.name + ' · ' + x.val) + '"><span class="bj-in-n">' + bjEsc(x.name.replace(/\s*\(.*$/, '')) + '</span><span class="bj-in-v">' + bjEsc(x.val) + '</span><span class="bj-in-s ' + (x.score >= x.max * 0.8 ? 'ok' : x.score >= x.max * 0.4 ? 'mid' : 'low') + '">' + x.score + '/' + x.max + '</span></div>').join('');
+        const w = it.weak[0]; const tip = w ? '<div class="bj-tip" title="' + bjEsc(it.weak.map((x) => '+' + (x.max - x.score) + '점 · ' + x.tip).join('\n')) + '"><b>+' + (w.max - w.score) + '점 가능</b> ' + bjEsc(w.tip) + '</div>' : '<div class="bj-tip"><b>만점</b> 지금 습관을 유지하세요.</div>';
+        const extra = it.id === 5 ? '<label class="bj-field bj-noprint">투자 공부 일수 <input type="text" inputmode="numeric" data-bj-study value="' + (bjS.study[pk] || '') + '" placeholder="0"> 일 (직접 입력)</label>' : '';
+        return '<div class="bj-card" style="--bc:' + it.color + ';--bs:' + it.soft + '"><div class="bj-head"><span class="bj-ico">' + it.icon + '</span><div><b>' + it.id + '. ' + it.name + '</b><small>' + bjEsc(it.todo) + ' · 참고 ' + bjEsc(it.page) + '</small></div>' + bjRing(it.score, it.color, 50) + '</div><div class="bj-body">' + rows + extra + tip + '</div></div>';
       }).join('');
-      const bars = R.items.map((it) => '<div class="bj-bar"><span>' + it.icon + ' ' + it.name + '</span><div class="bj-track"><i style="width:' + it.score + '%;background:' + it.color + '"></i></div><b>' + it.score + '</b></div>').join('');
-      const medals = low3.map((it, i) => '<div class="bj-top"><span class="bj-medal">' + (i + 1) + '</span><div><b>' + it.icon + ' ' + it.name + '</b><small>' + it.score + '점 · ' + (it.weak[0] ? bjEsc(it.weak[0].name) + ' +' + (it.weak[0].max - it.weak[0].score) + '점 가능' : '만점') + '</small></div></div>').join('');
+      const medals = low3.map((it, i) => '<div class="bj-top"><span class="bj-medal">' + (i + 1) + '</span><div><b>' + it.icon + ' ' + it.name + ' ' + it.score + '점</b><small>' + (it.weak[0] ? '+' + (it.weak[0].max - it.weak[0].score) + '점 가능 · ' + bjEsc(it.weak[0].name.replace(/\s*\(.*$/, '')) : '만점') + '</small></div></div>').join('');
       const gl = bjS.goal || {}; const sel = bsfSelectedSources();
-      const goal = '<section class="bj-box bj-goalbox"><h3>🎯 나의 경제적 목표 <small>(7번 항목 · 이 브라우저에 저장)</small></h3><div class="bj-goal"><label>기간 <input type="text" inputmode="numeric" data-bj-goal="years" value="' + (gl.years || '') + '" placeholder="5"> 년 뒤</label><label>월 투자수익 <input type="text" inputmode="numeric" data-bj-goal="monthly" value="' + (gl.monthly || '') + '" placeholder="50"> 만원 만들기</label></div><div class="bj-goal-txt">' + ((Number(gl.years) > 0 && Number(gl.monthly) > 0) ? '“' + Number(gl.years) + '년 뒤 월 ' + Number(gl.monthly).toLocaleString('ko-KR') + '만원의 투자수익 만들기” 목표가 저장되어 있습니다.' : '예: “5년 뒤 월 50만 원의 투자수익 만들기”처럼 기간과 금액을 함께 적어 주세요.') + '</div></section>';
+      const goal = '<section class="bj-box"><h3>🎯 나의 경제적 목표 <small>(7번 · 이 브라우저에 저장)</small></h3><div class="bj-goal"><label>기간 <input type="text" inputmode="numeric" data-bj-goal="years" value="' + (gl.years || '') + '" placeholder="5"> 년 뒤</label><label>월 투자수익 <input type="text" inputmode="numeric" data-bj-goal="monthly" value="' + (gl.monthly || '') + '" placeholder="50"> 만원 만들기</label></div><div class="bj-goal-txt">' + ((Number(gl.years) > 0 && Number(gl.monthly) > 0) ? '“' + Number(gl.years) + '년 뒤 월 ' + Number(gl.monthly).toLocaleString('ko-KR') + '만원의 투자수익 만들기” 저장됨' : '예: “5년 뒤 월 50만 원의 투자수익 만들기”') + '</div></section>';
       root.innerHTML = '<div class="bj-page">' +
-        '<div class="bj-top-row"><h2>💰 부자 아빠 점수 <small>『부자 아빠, 가난한 아빠』 실천 8가지, 지금 우리 가계부는 몇 점일까?</small></h2><div class="bj-period">' + vrPeriodLabel(c.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일') + '</div></div>' +
-        '<div class="bj-grid1"><section class="bj-box bj-book"><div class="bj-cover"><small>RICH DAD<br>POOR DAD</small><b>부자 아빠,<br>가난한 아빠</b><span>ROBERT T. KIYOSAKI</span></div><div class="bj-bookinfo"><b>『부자 아빠, 가난한 아빠』</b><small>로버트 기요사키 · 안진환 옮김 · 민음인<br>20주년 특별 기념판 (2018.02.22, 448쪽)</small><p>핵심 주제: 금융지식 · 자산과 부채 · 현금흐름 · 투자 · 경제적 자유</p></div></section>' +
-        '<section class="bj-box bj-total"><h3>🏅 종합 점수</h3><div class="bj-totalrow">' + bjRing(R.total, gc, 150) + '<div><div class="bj-grade" style="background:' + gc + '">' + bjGrade(R.total) + ' 등급</div><p>8개 항목 점수의 평균입니다.</p><p>가장 높은 항목 <b>' + best.icon + ' ' + best.name + ' ' + best.score + '점</b></p><p>가장 낮은 항목 <b>' + sorted[0].icon + ' ' + sorted[0].name + ' ' + sorted[0].score + '점</b></p></div></div></section>' +
-        '<section class="bj-box"><h3>🕸️ 8가지 한눈에 보기</h3>' + bjRadar(R.items) + '</section></div>' +
-        '<div class="bj-grid2"><section class="bj-box"><h3>📶 항목별 점수</h3>' + bars + '</section><section class="bj-box"><h3>🏆 먼저 올릴 항목 TOP 3</h3>' + medals + '<div class="bj-foot">점수가 낮고 올릴 여지가 큰 순서입니다.</div></section>' + goal + '</div>' +
-        '<h3 class="bj-h3">📋 항목별 채점 근거와 점수 올리는 방법</h3><div class="bj-cards">' + cards + '</div>' +
-        '<section class="bj-box bj-rule"><h3>🧾 점수 산정 기준</h3><ul><li><b>항목 점수(100점)</b> = 항목별 지표 3~4개의 배점을 합산합니다. 지표는 이 에이전트의 실제 데이터(RAW DATA 거래·자산·부채·투자·영상·LLM 설정)에서 자동 계산합니다.</li><li><b>종합 점수</b> = 8개 항목 점수의 평균, 등급은 A 85점 이상 · B+ 75점 이상 · B 65점 이상 · C 55점 이상 · D 55점 미만입니다.</li><li><b>기간</b>은 상단 고정 바에서 선택한 월·파일을 따릅니다(연속성·변동성 지표는 여러 달을 선택할수록 정확합니다). 자산·부채는 최신 RAW DATA 기준입니다.</li><li><b>직접 입력 항목</b>: 5번 ‘투자 공부 일수’와 7번 ‘경제적 목표’는 앱에 데이터가 없어 직접 입력한 값만 반영하며, 입력 전에는 0점입니다.</li><li>저축·투자는 뱅셀 분류의 ‘저축/투자’ 그룹, 고정비는 거래의 ‘고정’ 표시, 근로소득은 ‘근로/주수입’ 그룹 기준입니다. 분류가 바뀌면 점수도 함께 바뀝니다.</li><li>참고 페이지는 임의로 선택한 판본 기준의 학습용 쪽수이며 실제 도서 판본에 따라 다를 수 있습니다. 6번 항목의 참고 페이지는 [확인 필요]입니다.</li></ul></section>' +
+        '<div class="bj-top-row"><h2>💰 부자 아빠 점수 <small>📘 『부자 아빠, 가난한 아빠』(로버트 기요사키 · 민음인 · 20주년 기념판) 실천 8가지 채점</small></h2><div class="bj-period">' + vrPeriodLabel(c.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일') + '</div></div>' +
+        '<div class="bj-grid1"><section class="bj-box bj-total"><h3>🏅 종합 점수</h3><div class="bj-totalrow">' + bjRing(R.total, gc, 104) + '<div><div class="bj-grade" style="background:' + gc + '">' + bjGrade(R.total) + ' 등급</div><p>높음 <b>' + best.icon + ' ' + best.name + ' ' + best.score + '</b></p><p>낮음 <b>' + sorted[0].icon + ' ' + sorted[0].name + ' ' + sorted[0].score + '</b></p></div></div></section>' +
+        '<section class="bj-box"><h3>🕸️ 8가지 한눈에</h3>' + bjRadar(R.items) + '</section>' +
+        '<section class="bj-box"><h3>🏆 먼저 올릴 항목 TOP 3</h3>' + medals + '</section>' + goal + '</div>' +
+        '<div class="bj-cards">' + cards + '</div>' +
+        '<div class="bj-rule">🧾 <b>산정 기준</b> 항목 점수(100점)=지표 3~4개 배점 합 · 종합=8개 평균(A 85↑ · B+ 75↑ · B 65↑ · C 55↑ · D) · 기간·파일은 상단 고정 바 기준(여러 달 선택 권장), 자산·부채는 최신 RAW DATA · 5번(공부 일수)·7번(목표)은 직접 입력 · 저축은 ‘저축/투자’ 그룹, 근로소득은 ‘근로/주수입’ 그룹 기준 · 참고 쪽수는 임의 판본 기준 학습용이며 6번은 [확인 필요] · 카드에 마우스를 올리면 상세 근거와 개선 방법이 보입니다.</div>' +
         '</div>';
       bjRendering = false;
+      bjFit(); setTimeout(bjFit, 200);
+    }
+    let bjObs = null;
+    function bjFit() {
+      const panel = document.querySelector('#view-rich-dad .bj-panel'); const pg = document.querySelector('#bjRoot .bj-page');
+      if (!panel || !pg) return;
+      if (!bjObs && window.ResizeObserver) { bjObs = new ResizeObserver(() => { if (activeView === 'rich-dad') bjFit(); }); bjObs.observe(panel); }
+      if (panel.clientHeight < 200) return;
+      pg.style.zoom = '';
+      for (let i = 0; i < 5; i += 1) {
+        const avail = panel.clientHeight; const h = panel.scrollHeight; const cur = Number(pg.style.zoom) || 1;
+        if (h <= avail) break;
+        pg.style.zoom = String(Math.max(0.4, cur * (avail / h) - 0.01));
+      }
     }
     document.addEventListener('change', (event) => {
       const t = event.target; if (!t.closest || !t.closest('#view-rich-dad') || bjRendering) return;
