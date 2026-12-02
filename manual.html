@@ -97,7 +97,7 @@ body.sbc .stage{left:0}
 <div class="tools">
   <button id="tg" type="button" aria-expanded="true" aria-label="사이드바 접기·열기">☰ 목록</button>
   <button id="pv" type="button">◀</button>
-  <span class="pg" id="pg">1 / 13</span>
+  <span class="pg" id="pg">1 / 14</span>
   <button id="nx" type="button">▶</button>
 </div>
 
@@ -114,8 +114,8 @@ body.sbc .stage{left:0}
   <div class="in" style="right:560px">
     <span class="tag">사용 설명서</span>
     <h1 class="big h1 ty" style="margin-top:26px;color:var(--purple)">뱅셀 가계부<br>대시보드<br>튜토리얼</h1>
-    <div class="box c" style="margin-top:34px">챗봇 · 핵심 요약 · RAW DATA · 새 메뉴 활용법을<br>13쪽으로 알려 드립니다.</div>
-    <div class="box k" style="margin-top:22px;display:inline-block">2026.12.02 · 총 13쪽</div>
+    <div class="box c" style="margin-top:34px">챗봇 · 핵심 요약 · RAW DATA · 새 메뉴 활용법을<br>14쪽으로 알려 드립니다.</div>
+    <div class="box k" style="margin-top:22px;display:inline-block">2026.12.02 · 총 14쪽</div>
   </div>
 </section>
 
@@ -130,7 +130,7 @@ body.sbc .stage{left:0}
       <div class="box p"><span class="num">2</span><b style="display:inline">데이터 보기</b><br>상세 · RAW · 자산</div>
       <div class="box o"><span class="num">3</span><b style="display:inline">챗봇 쓰기</b><br>질문 10개 · 상세 페이지</div>
       <div class="box c"><span class="num">4</span><b style="display:inline">기준 확인</b><br>점수 · 영상 · LLM</div>
-      <div class="box y"><span class="num">5</span><b style="display:inline">새 메뉴</b><br>뱅셀 Data · 수정 · 가치 가계부</div>
+      <div class="box y"><span class="num">5</span><b style="display:inline">새 메뉴</b><br>뱅셀 Data · 수정 · 가치 가계부 · 부자 아빠 점수</div>
     </div>
     <div class="box" style="margin-top:22px;padding:12px 18px">
       <div class="ctitle">왼쪽 메뉴 구간별 메뉴 수 (단위: 개)</div>
@@ -309,7 +309,23 @@ body.sbc .stage{left:0}
   </div>
 </section>
 
-<!-- 13 마무리 -->
+<!-- 13 부자 아빠 점수 -->
+<section class="slide bg-y" data-group="새 메뉴" data-title="부자 아빠 점수">
+  <div class="cast"><div class="chr" style="left:120px;top:0"><i class="bd" style="background:#FFE29A"></i><svg><use href="#coinie"/></svg></div></div>
+  <div class="in">
+    <span class="tag">5단계 · 새 메뉴</span>
+    <h2 class="big h2 ty" style="color:#fff">부자 아빠 점수</h2>
+    <div class="grid g2" style="margin-top:24px">
+      <div class="box c"><span class="num">1</span><b style="display:inline">실천 8가지 채점</b><br>『부자 아빠, 가난한 아빠』 실천 8가지를 이 에이전트의 실제 데이터로 항목별 100점 만점 채점합니다.</div>
+      <div class="box p"><span class="num">2</span><b style="display:inline">종합 점수·레이더</b><br>8개 항목의 평균 점수와 A~D 등급, 레이더 차트와 먼저 올릴 항목 TOP 3를 보여 줍니다.</div>
+      <div class="box m"><span class="num">3</span><b style="display:inline">채점 근거·개선 방법</b><br>카드마다 지표별 점수와 ‘몇 점 더 오를 수 있는지’, 올리는 방법을 안내합니다.</div>
+      <div class="box o"><span class="num">4</span><b style="display:inline">직접 입력 2곳</b><br>투자 공부 일수(5번)와 경제적 목표(7번)는 직접 입력해야 점수에 반영되며, 이 브라우저에만 저장됩니다.</div>
+    </div>
+    <div class="box k" style="margin-top:24px">상단 고정 바의 월·파일 선택을 따르며, 여러 달을 선택할수록 정확합니다.</div>
+  </div>
+</section>
+
+<!-- 14 마무리 -->
 <section class="slide bg-p" data-group="마무리" data-title="마무리">
   <div class="cast lg">
     <div class="chr" style="left:10px;top:150px"><i class="bd" style="background:#7EF0A5"></i><svg><use href="#sproutie"/></svg></div>
@@ -339,7 +355,7 @@ body.sbc .stage{left:0}
   var order=['tree','flower','duck','flower','tree','duck'];
   ['gr3','gr6','gr10'].forEach(function(id,k){var g=document.getElementById(id);if(!g)return;var h='';for(var i=0;i<6;i++){h+='<svg style="left:'+(i*17+2)+'%"><use href="#'+order[(i+k*2)%6]+'"/></svg>';}g.innerHTML=h;});
   /* 차트 2: 메뉴 수 */
-  var menu=[['시작',4,'var(--yellow)'],['월별 가계부',7,'var(--purple)'],['자산·주식',3,'var(--mint)'],['도구',2,'var(--orange)'],['자료',4,'var(--cream)']];
+  var menu=[['시작',5,'var(--yellow)'],['월별 가계부',7,'var(--purple)'],['자산·주식',3,'var(--mint)'],['도구',2,'var(--orange)'],['자료',4,'var(--cream)']];
   var c2='';menu.forEach(function(m,i){c2+='<div class="bar"><em class="pop-fade" style="--i:'+i+'">'+m[1]+'</em><i class="pop" style="--i:'+i+';height:'+(m[1]*16)+'px;background:'+m[2]+'"></i><span>'+m[0]+'</span></div>';});
   document.getElementById('c2').innerHTML=c2;
   /* 차트 5: 단계 */
