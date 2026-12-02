@@ -76,6 +76,7 @@ body.sbc .stage{left:0}
 @keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.slide.on .pop,.slide.on .pop-fade{animation:none}}
 @media (max-width:900px){:root{--sbw:0px}.sb{width:210px;transform:translateX(-100%)}body.sbo .sb{transform:none}}
+.g5{grid-template-columns:repeat(5,1fr);gap:14px}.g5 .box{font-size:19px;padding:12px 12px}.g5 .box b{font-size:21px}
 </style>
 </head>
 <body>
@@ -96,7 +97,7 @@ body.sbc .stage{left:0}
 <div class="tools">
   <button id="tg" type="button" aria-expanded="true" aria-label="사이드바 접기·열기">☰ 목록</button>
   <button id="pv" type="button">◀</button>
-  <span class="pg" id="pg">1 / 10</span>
+  <span class="pg" id="pg">1 / 13</span>
   <button id="nx" type="button">▶</button>
 </div>
 
@@ -113,8 +114,8 @@ body.sbc .stage{left:0}
   <div class="in" style="right:560px">
     <span class="tag">사용 설명서</span>
     <h1 class="big h1 ty" style="margin-top:26px;color:var(--purple)">뱅셀 가계부<br>대시보드<br>튜토리얼</h1>
-    <div class="box c" style="margin-top:34px">챗봇 · 핵심 요약 · RAW DATA 확인법을<br>10쪽으로 알려 드립니다.</div>
-    <div class="box k" style="margin-top:22px;display:inline-block">2026.11.14 · 총 10쪽</div>
+    <div class="box c" style="margin-top:34px">챗봇 · 핵심 요약 · RAW DATA · 새 메뉴 활용법을<br>13쪽으로 알려 드립니다.</div>
+    <div class="box k" style="margin-top:22px;display:inline-block">2026.12.02 · 총 13쪽</div>
   </div>
 </section>
 
@@ -124,11 +125,12 @@ body.sbc .stage{left:0}
   <div class="in">
     <span class="tag">순서</span>
     <h2 class="big h2 ty" style="color:var(--yellow)">이 매뉴얼의 순서</h2>
-    <div class="grid g4" style="margin-top:22px">
+    <div class="grid g5" style="margin-top:22px">
       <div class="box y"><span class="num">1</span><b style="display:inline">시작하기</b><br>정보 입력 · 핵심 요약</div>
       <div class="box p"><span class="num">2</span><b style="display:inline">데이터 보기</b><br>상세 · RAW · 자산</div>
       <div class="box o"><span class="num">3</span><b style="display:inline">챗봇 쓰기</b><br>질문 10개 · 상세 페이지</div>
       <div class="box c"><span class="num">4</span><b style="display:inline">기준 확인</b><br>점수 · 영상 · LLM</div>
+      <div class="box y"><span class="num">5</span><b style="display:inline">새 메뉴</b><br>뱅셀 Data · 수정 · 가치 가계부</div>
     </div>
     <div class="box" style="margin-top:22px;padding:12px 18px">
       <div class="ctitle">왼쪽 메뉴 구간별 메뉴 수 (단위: 개)</div>
@@ -259,7 +261,55 @@ body.sbc .stage{left:0}
   </div>
 </section>
 
-<!-- 10 마무리 -->
+<!-- 10 뱅셀 Data -->
+<section class="slide bg-c" data-group="새 메뉴" data-title="뱅셀 Data">
+  <div class="cast"><div class="chr" style="left:120px;top:0"><i class="bd" style="background:#7EF0A5"></i><svg><use href="#bookie"/></svg></div></div>
+  <div class="in">
+    <span class="tag">5단계 · 새 메뉴</span>
+    <h2 class="big h2 ty" style="color:var(--purple)">뱅셀 Data</h2>
+    <div class="grid g2" style="margin-top:24px">
+      <div class="box y"><span class="num">1</span><b style="display:inline">현금흐름 원장</b><br>뱅셀현황 2.현금흐름현황을 가계부 내역 원장으로 계산해 금액과 거래 건수를 보여 줍니다.</div>
+      <div class="box p"><span class="num">2</span><b style="display:inline">숫자 클릭</b><br>표의 금액·비율·건수를 누르면 해당 RAW DATA 내역이 팝업으로 열립니다.</div>
+      <div class="box m"><span class="num">3</span><b style="display:inline">총계 행 숨기기</b><br>월수입·월지출·월이체의 총계 행을 버튼으로 숨기거나 다시 펼칩니다.</div>
+      <div class="box o"><span class="num">4</span><b style="display:inline">비율 색조</b><br>비율 열은 빨강·주황·노랑·연두·녹색 5단계 색으로 높낮이를 구분합니다.</div>
+    </div>
+    <div class="box k" style="margin-top:24px">월지출 아래에 월이체 구역이 이어져 있어 수입·지출·이체를 한 표에서 확인합니다.</div>
+  </div>
+</section>
+
+<!-- 11 뱅셀 수정 -->
+<section class="slide bg-p" data-group="새 메뉴" data-title="뱅셀 수정">
+  <div class="cast"><div class="chr" style="left:120px;top:0"><i class="bd" style="background:#FFE29A"></i><svg><use href="#sproutie"/></svg></div></div>
+  <div class="in">
+    <span class="tag">5단계 · 새 메뉴</span>
+    <h2 class="big h2 ty" style="color:var(--yellow)">뱅셀 수정</h2>
+    <div class="grid g2" style="margin-top:24px">
+      <div class="box y"><span class="num">1</span><b style="display:inline">분류 수정 레포트</b><br>작업서 기준으로 이체·수입·지출 사이의 이동과 소분류 이동 내용을 확인합니다.</div>
+      <div class="box c"><span class="num">2</span><b style="display:inline">자동 탐지(제안)</b><br>연결된 RAW DATA에서 찾은 이동 후보는 제안이므로, 직접 확인한 뒤 승인합니다.</div>
+      <div class="box m"><span class="num">3</span><b style="display:inline">승인 · 원복</b><br>선택 항목 승인 또는 전체 일괄 승인을 하면 모든 페이지가 수정 후 DATA로 바뀌고, 원복으로 되돌립니다.</div>
+      <div class="box o"><span class="num">4</span><b style="display:inline">기간·파일 연동</b><br>상단 고정 바의 월과 RAW DATA 파일 선택에 따라 레포트가 바뀌고, 숫자를 누르면 상세 내역이 팝업됩니다.</div>
+    </div>
+    <div class="box k" style="margin-top:24px">레포트는 <b style="display:inline;color:var(--yellow)">PDF 다운로드</b> 또는 인쇄로 저장할 수 있습니다.</div>
+  </div>
+</section>
+
+<!-- 12 가치 가계부 -->
+<section class="slide bg-m" data-group="새 메뉴" data-title="가치 가계부">
+  <div class="cast"><div class="chr" style="left:120px;top:0"><i class="bd" style="background:#FFDCDC"></i><svg><use href="#heartie"/></svg></div></div>
+  <div class="in">
+    <span class="tag">5단계 · 새 메뉴</span>
+    <h2 class="big h2 ty" style="color:#fff">가치 가계부</h2>
+    <div class="grid g2" style="margin-top:24px">
+      <div class="box y"><span class="num">1</span><b style="display:inline">1page 보고서</b><br>선택한 기간의 지출을 효율·성장·책임·그 외 가치로 묶어 한 장으로 보여 줍니다.</div>
+      <div class="box p"><span class="num">2</span><b style="display:inline">같은 숫자</b><br>수입·지출·잔액은 기존 수입·지출 상세와 같은 기준이며, 상단 고정 바의 월·파일 선택을 따릅니다.</div>
+      <div class="box c"><span class="num">3</span><b style="display:inline">직접 입력</b><br>소감·사진·계획을 입력합니다. 입력 내용은 사용 중인 브라우저에만 저장됩니다.</div>
+      <div class="box o"><span class="num">4</span><b style="display:inline">클릭·편집</b><br>숫자와 내역을 누르면 상세 팝업이 열리고, 「가치 분류 기준 편집」에서 소분류의 가치를 바꿉니다.</div>
+    </div>
+    <div class="box k" style="margin-top:24px"><b style="display:inline;color:var(--yellow)">PDF로 저장(인쇄)</b> 버튼으로 보고서를 그대로 PDF에 담을 수 있습니다.</div>
+  </div>
+</section>
+
+<!-- 13 마무리 -->
 <section class="slide bg-p" data-group="마무리" data-title="마무리">
   <div class="cast lg">
     <div class="chr" style="left:10px;top:150px"><i class="bd" style="background:#7EF0A5"></i><svg><use href="#sproutie"/></svg></div>
@@ -289,7 +339,7 @@ body.sbc .stage{left:0}
   var order=['tree','flower','duck','flower','tree','duck'];
   ['gr3','gr6','gr10'].forEach(function(id,k){var g=document.getElementById(id);if(!g)return;var h='';for(var i=0;i<6;i++){h+='<svg style="left:'+(i*17+2)+'%"><use href="#'+order[(i+k*2)%6]+'"/></svg>';}g.innerHTML=h;});
   /* 차트 2: 메뉴 수 */
-  var menu=[['시작',1,'var(--yellow)'],['월별 가계부',7,'var(--purple)'],['자산·주식',3,'var(--mint)'],['도구',2,'var(--orange)'],['자료',4,'var(--cream)']];
+  var menu=[['시작',4,'var(--yellow)'],['월별 가계부',7,'var(--purple)'],['자산·주식',3,'var(--mint)'],['도구',2,'var(--orange)'],['자료',4,'var(--cream)']];
   var c2='';menu.forEach(function(m,i){c2+='<div class="bar"><em class="pop-fade" style="--i:'+i+'">'+m[1]+'</em><i class="pop" style="--i:'+i+';height:'+(m[1]*16)+'px;background:'+m[2]+'"></i><span>'+m[0]+'</span></div>';});
   document.getElementById('c2').innerHTML=c2;
   /* 차트 5: 단계 */
