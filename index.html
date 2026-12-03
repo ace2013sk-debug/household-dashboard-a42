@@ -15429,6 +15429,8 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
     // 조건: 100만 원 이상, 같은 날 다른 구성원의 같은 금액 「이체」 출금이 있고, 양쪽 내용에 상대 이름이 있다.
     function markHouseholdTransfers(records) {
       const used = new Set();
+      const isPayName = (value) => /급여|월급|상여/.test(String(value || ''));
+      const catKeys = (row) => ('main_cat' in row ? ['main_cat', 'sub_cat'] : ['mainCat', 'subCat']);
       const dayOf = (row) => String(row.day || row.date || '');
       const outs = records.filter((row) => row.type === '이체' && row.amount <= -1000000 && row.member);
       let changed = 0;
@@ -15439,8 +15441,17 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
           && String(row.desc || '').includes(out.member) && String(out.desc || '').includes(row.member));
         if (!match) return;
         used.add(match);
-        Object.assign(row, { type: '이체', group: '가족/대여·상환 이동', category: '가족 간 이동', fixed: '비소비' });
+        const [mainKey, subKey] = catKeys(row);
+        const outCat = match[catKeys(match)[0]];
+        Object.assign(row, { type: '이체', group: '가족/대여·상환 이동', category: '가족 간 이동', fixed: '비소비', [mainKey]: isPayName(outCat) || !outCat ? '가족 간 이동' : outCat, [subKey]: '가족 간 이동' });
         changed += 1;
+      });
+      // NO_PAY_IN_TRANSFER_V1: 이체 상세의 대분류·소분류에는 급여 명칭을 남기지 않는다
+      records.forEach((row) => {
+        if (row.type !== '이체') return;
+        const [mainKey, subKey] = catKeys(row);
+        if (isPayName(row[mainKey])) row[mainKey] = '기타 이체';
+        if (isPayName(row[subKey])) row[subKey] = '미분류';
       });
       return changed;
     }
