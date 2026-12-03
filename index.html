@@ -4806,7 +4806,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
       <section class="view loan-view" id="view-loan">
         <article class="panel">
           <h2>DSR · LTV 자동 계산기</h2>
-          <p class="hint">자산내역과 가계부 소득을 기본값으로 넣었습니다. 직접 수정하면 결과가 즉시 바뀝니다.</p>
+          <p class="hint">자산내역과 가계부 소득을 기본값으로 넣었습니다. 연소득은 최근 12개월 급여 입금액(이체 제외, 통장 입금 기준)이므로 세전 연소득은 직접 입력하세요.</p>
           <div class="loan-form">
             <label class="field"><span>연소득</span><input type="number" id="loanIncome" step="1000000"></label>
             <label class="field"><span>담보/주택 가치</span><input type="number" id="loanProperty" step="1000000"></label>
@@ -13926,13 +13926,25 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       }, 0);
     }
 
+    // LOAN_INCOME_EXCLUDE_TRANSFER_V1: 「급여 통장」으로 들어온 이체를 연소득에서 제외한다.
+    function estimateAnnualIncome(data) {
+      const records = data.transactionRecords || [];
+      const months = Array.from(new Set(records.map((row) => row.monthKey).filter(Boolean))).sort().slice(-12);
+      if (!months.length) return (data.summary?.avgMonthlySalary || 0) * 12;
+      const recent = new Set(months);
+      const total = records
+        .filter((row) => recent.has(row.monthKey) && row.type === '수입' && row.group === '근로/주수입')
+        .reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+      return total / months.length * 12;
+    }
+
     function setupLoanDefaults(data) {
       const asset = data.asset || { summary: {}, loanItems: [] };
       const totalDebt = asset.summary?.totalDebt || 0;
       const realEstateValue = asset.summary?.realEstateValue || asset.summary?.totalAssets || 0;
       const knownAnnual = estimateKnownAnnualPayment(asset);
       const fields = {
-        loanIncome: Math.round((data.summary?.avgMonthlySalary || 0) * 12),
+        loanIncome: Math.round(estimateAnnualIncome(data)),
         loanProperty: Math.round(realEstateValue),
         loanMortgage: Math.round(totalDebt),
         loanAnnualPayment: Math.round(knownAnnual),

@@ -55,9 +55,22 @@ body #globalPeriodBar .period-timeline{overflow-x:auto!important;overflow-y:hidd
 body #globalPeriodBar .period-year-group,body #globalPeriodBar .period-year-months{flex:0 0 auto!important;width:max-content!important;display:flex!important;flex-wrap:nowrap!important}
 body #globalPeriodBar .month-selection-mode{flex:0 0 auto!important}
 body #bankAssetFlowCard{overflow-x:auto!important;height:auto!important;min-height:420px!important}
-body #bankCurrentBars{width:900px!important;min-width:900px!important;min-height:300px!important}
+body #bankCurrentBars{width:900px!important;min-width:900px!important;height:520px!important;min-height:520px!important}
+body #bankAssetFlowCard{min-height:600px!important}
 body #vrRoot .vr-page,body #vrRoot .vr-box{height:auto!important;zoom:1!important;width:100%!important;min-width:0!important}
 body #vrRoot .vr-grid1,body #vrRoot .vr-grid2,body #vrRoot .vr-grid3,body #vrRoot .vr-cards{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important}
 body #view-bangsel-fix #bsfRoot,body #view-bangsel-fix table{max-width:100%}
 body #view-bangsel-fix #bsfRoot{overflow-x:auto!important}
+/* 원본이 숨긴 기간 막대는 계속 숨김 */
+body #globalPeriodBar[hidden]{display:none!important}
+/* 기간·대상 선택 접기 */
+body .content>#mPeriodToggle{width:100%;flex:0 0 auto;min-height:36px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:700;font-size:13px;color:#4338ca}
+body.m-period-closed #globalPeriodBar{display:none!important}
+/* 자산 도넛: 바깥 라벨 대신 아래 목록 */
+body .view .m-donut-list{list-style:none;margin:6px 0 0;padding:0 4px;font-size:12px}
+body .view .m-donut-list li{display:flex;gap:6px;align-items:flex-start;padding:5px 0;border-top:1px solid var(--line)}
+body .view .m-donut-list i{flex:0 0 10px;height:10px;margin-top:3px;border-radius:3px}
+body .view .m-donut-list span{flex:1;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+body .view .m-donut-list b{white-space:nowrap;text-align:right}
+body.number-mask-enabled .view .m-donut-list b{filter:blur(6px);user-select:none}
 }
