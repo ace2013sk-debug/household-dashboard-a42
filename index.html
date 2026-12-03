@@ -5388,6 +5388,7 @@ window.__TWO_RAW_DEFAULT_DATA = {"summary":{"period":"2025-08 ~ 2026-08","totalT
       const total = data.income.reduce((sum, value) => sum + value, 0);
       Object.assign(data.summary || {}, { totalSalary: total, avgMonthlySalary: total / (data.months.length || 1) });
     })(defaultData);
+    markHouseholdTransfers(defaultData.transactionRecords || []);
     let activeView = 'personal';
     let charts = {};
     let selectedFile = null;
@@ -15424,11 +15425,32 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       return normalized;
     }
 
+    // HOUSEHOLD_TRANSFER_V1: 구성원 사이에 오간 돈이 받는 쪽에 「수입」으로 기록된 행은 이체로 본다.
+    // 조건: 100만 원 이상, 같은 날 다른 구성원의 같은 금액 「이체」 출금이 있고, 양쪽 내용에 상대 이름이 있다.
+    function markHouseholdTransfers(records) {
+      const used = new Set();
+      const dayOf = (row) => String(row.day || row.date || '');
+      const outs = records.filter((row) => row.type === '이체' && row.amount <= -1000000 && row.member);
+      let changed = 0;
+      records.forEach((row) => {
+        if (row.type !== '수입' || row.amount < 1000000 || !row.member) return;
+        const match = outs.find((out) => !used.has(out) && out.member !== row.member && dayOf(out) === dayOf(row)
+          && Math.abs(out.amount + row.amount) < 1
+          && String(row.desc || '').includes(out.member) && String(out.desc || '').includes(row.member));
+        if (!match) return;
+        used.add(match);
+        Object.assign(row, { type: '이체', group: '가족/대여·상환 이동', category: '가족 간 이동', fixed: '비소비' });
+        changed += 1;
+      });
+      return changed;
+    }
+
     function analyzeTransactions(rows) {
       const transactions = normalizeTransactionInputs(rows).map((tx) => {
         const [group, category, fixed] = classify(tx);
         return { ...tx, group, category, fixed, inflow: Math.max(tx.amount, 0), outflow: Math.max(-tx.amount, 0) };
       }).filter(Boolean);
+      markHouseholdTransfers(transactions);
 
       if (transactions.length === 0) throw new Error('읽을 수 있는 거래 행이 없습니다.');
       const months = Array.from(new Set(transactions.map((tx) => tx.month))).sort();
