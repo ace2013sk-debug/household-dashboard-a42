@@ -1,0 +1,63 @@
+@media screen and (max-width:900px){
+html,body{width:100%!important;height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;zoom:1!important}
+body .dashboard-viewport{display:block!important;position:static!important;width:100%!important;height:auto!important;overflow:visible!important}
+body .dashboard-viewport>.app,body .app{zoom:1!important;position:static!important;width:100%!important;height:auto!important;display:block!important;transform:none!important}
+body .app>.sidebar{position:fixed!important;left:0;right:0;bottom:0;top:auto;height:calc(62px + env(safe-area-inset-bottom))!important;width:100%!important;flex-direction:row!important;z-index:2147482000!important;border-right:0;border-top:1px solid var(--line);background:#fff!important;padding:0 0 env(safe-area-inset-bottom)!important;overflow:hidden}
+body .sidebar>*:not(.menu){display:none!important}
+body .sidebar .menu{display:flex!important;flex-direction:row!important;flex:1;overflow-x:auto!important;overflow-y:hidden!important;gap:2px!important;padding:4px!important;margin:0!important;height:100%;-webkit-overflow-scrolling:touch}
+body .sidebar .menu-group{display:flex!important;flex-direction:row!important;gap:2px!important;margin:0!important;padding:0!important;flex:0 0 auto;border:0!important}
+body .sidebar .menu-label{display:none!important}
+body .sidebar .nav-item{flex:0 0 74px!important;width:74px!important;height:52px!important;min-height:52px!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:2px!important;padding:2px!important;margin:0!important;font-size:11px!important;line-height:1.15!important;white-space:normal!important;text-align:center!important}
+body .sidebar .nav-item[data-view="llm"]{display:none!important}
+body #modeBtn,body #chatbotToggle,body #chatbotPanel{display:none!important}
+body .app>.content{display:flex!important;flex-direction:column!important;width:100%!important;height:auto!important;overflow:visible!important;padding:8px 8px calc(84px + env(safe-area-inset-bottom))!important;gap:8px!important}
+body .content>.view.active{display:flex!important;flex-direction:column!important;height:auto!important;min-height:0!important;overflow:visible!important;gap:8px!important;flex:0 0 auto!important}
+body .content>.view:not(.active){display:none!important}
+body .view .panel,body .view article,body .view .side-stack,body .view .personal-side-stack,body .view .personal-main,body .view .overview-main,body .view .type-detail-main,body .view .transaction-main,body .view .asset-main,body .view .score-main,body .view .score-visual-grid,body .view .score-note-grid,body .view .scenario-grid,body .view .invest-chart-area,body .view .invest-chart-grid,body .view .video-grid,body .view .bank-donut-side-stack,body #globalPeriodBar{height:auto!important;max-height:none!important;min-width:0!important;width:100%!important;grid-area:auto!important;grid-column:auto!important;grid-row:auto!important}
+body .view .personal-side-stack,body .view .personal-main,body .view .overview-main,body .view .side-stack,body .view .type-detail-main,body .view .transaction-main,body .view .asset-main,body .view .score-main,body .view .score-visual-grid,body .view .score-note-grid,body .view .scenario-grid,body .view .invest-chart-grid,body .view .video-grid,body .view .bank-donut-side-stack{display:flex!important;flex-direction:column!important;gap:8px!important;overflow:visible!important}
+body .view .kpi-row{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important;height:auto!important}
+body .view .kpi{height:auto!important;min-height:78px!important;width:auto!important}
+body .view .chart-panel{min-height:300px!important;display:flex!important;flex-direction:column!important}
+body .view .chart-box{position:relative!important;min-height:260px!important;height:260px!important;flex:0 0 auto!important}
+body .content .topline,body .view .topline{height:auto!important;flex:0 0 auto!important;flex-wrap:wrap!important;padding:8px!important}
+body .topline *{max-width:100%}
+body .topline>div{flex-wrap:wrap!important;height:auto!important}
+body #globalPeriodBar,body #globalPeriodBar *{flex-wrap:wrap!important}
+body #globalPeriodBar{overflow:visible!important;flex:0 0 auto!important}
+body .view table{font-size:12px}
+body .classification-guide-table-wrap,body .raw-table-wrap,body .table-wrap,body .view [class*="table-wrap"]{overflow:auto!important;max-height:70vh!important;height:auto!important;-webkit-overflow-scrolling:touch}
+body .view .raw-toolbar{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+body .view .manual-view iframe,body #manualFrame{height:75vh!important}
+body button,body select,body input:not([type=checkbox]):not([type=radio]){min-height:34px}
+body input,body select,body textarea{font-size:16px!important}
+/* 월 선택 막대 */
+body #globalPeriodBar{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;padding:8px!important}
+body #globalPeriodBar .period-control-row,body #globalPeriodBar .period-timeline,body #globalPeriodBar .period-year-group,body #globalPeriodBar .slicer-quick-actions,body #globalPeriodBar .slicer-actions,body #globalPeriodBar .global-raw-source-buttons{display:flex!important;width:100%!important;min-width:0!important;height:auto!important;flex:0 0 auto!important;justify-content:flex-start!important;gap:4px!important}
+body #globalPeriodBar .period-year-group{width:auto!important}
+body #globalPeriodBar .global-raw-source-buttons{width:auto!important}
+body #globalPeriodBar .slicer-action-divider{display:none!important}
+body #globalPeriodBar .period-format-btn{align-self:flex-start}
+/* 요약 숫자 카드 */
+body .view .kpi{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:2px!important;padding:8px!important;overflow:hidden!important}
+body .view .kpi>*{width:100%!important;max-width:100%!important;text-align:left!important;white-space:normal!important}
+body .view .kpi strong{font-size:20px!important}
+/* 월별 그래프는 좌우로 밀어 보기 */
+body .view .overview-main>.chart-panel,body .view .type-detail-major,body .view .type-detail-sub-bars,body .view .personal-saving-rate-panel{overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+body .view .overview-main>.chart-panel>.chart-box,body .view .type-detail-major>.chart-box,body .view .type-detail-sub-bars .chart-box,body .view .personal-saving-rate-panel>.chart-box{width:900px!important;min-width:900px!important;height:300px!important;min-height:300px!important}
+/* 안내 카드 */
+body .view .page-card-grid{display:flex!important;flex-direction:column!important;height:auto!important}
+body .view .page-info-card{height:auto!important;min-height:0!important;width:100%!important;grid-template-columns:42px 1fr!important;text-align:left}
+/* 부자 아빠 점수 */
+body #bjRoot .bj-page,body #bjRoot .bj-box,body #bjRoot .bj-card{height:auto!important;zoom:1!important;min-height:0!important;width:100%!important}
+body #bjRoot .bj-page{overflow:visible!important}
+body #bjRoot .bj-grid1,body #bjRoot .bj-cards{display:flex!important;flex-direction:column!important;height:auto!important;gap:8px!important}
+body #globalPeriodBar .period-timeline{overflow-x:auto!important;overflow-y:hidden!important;flex-wrap:nowrap!important;height:38px!important}
+body #globalPeriodBar .period-year-group,body #globalPeriodBar .period-year-months{flex:0 0 auto!important;width:max-content!important;display:flex!important;flex-wrap:nowrap!important}
+body #globalPeriodBar .month-selection-mode{flex:0 0 auto!important}
+body #bankAssetFlowCard{overflow-x:auto!important;height:auto!important;min-height:420px!important}
+body #bankCurrentBars{width:900px!important;min-width:900px!important;min-height:300px!important}
+body #vrRoot .vr-page,body #vrRoot .vr-box{height:auto!important;zoom:1!important;width:100%!important;min-width:0!important}
+body #vrRoot .vr-grid1,body #vrRoot .vr-grid2,body #vrRoot .vr-grid3,body #vrRoot .vr-cards{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important}
+body #view-bangsel-fix #bsfRoot,body #view-bangsel-fix table{max-width:100%}
+body #view-bangsel-fix #bsfRoot{overflow-x:auto!important}
+}

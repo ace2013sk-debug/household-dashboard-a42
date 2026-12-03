@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob:; frame-src 'self' data: blob: https://www.youtube.com; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#5b4fd6">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<title>우리집 가계부</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:system-ui,"Noto Sans KR",sans-serif;background:#f6f4ff;color:#222}
+#home{max-width:420px;margin:0 auto;padding:80px 20px;text-align:center}#home img{width:84px;height:84px;border-radius:20px}
+p{color:#555;font-size:14px;line-height:1.6;word-break:keep-all}
+button{min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#5b4fd6;color:#fff;font-weight:700;font-size:15px}
+[hidden]{display:none!important}
+#app{position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#bar{flex:0 0 36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:13px;font-weight:700;border-bottom:1px solid #eee}
+#bar button{min-height:28px;padding:0 12px;font-size:12px;border-radius:8px}
+#state{font-weight:400;color:#777;margin-left:6px}#frame{flex:1;width:100%;border:0}
+</style></head><body>
+<div id="home"><img src="icon-192.png" alt=""><h1>우리집 가계부</h1><p id="msg" role="status">가계부를 불러오는 중입니다…</p><button id="retry" hidden>다시 시도</button></div>
+<div id="app" hidden><div id="bar"><span>우리집 가계부<span id="state"></span></span><button id="reload">새로고침</button></div><iframe id="frame" title="가계부"></iframe></div>
+<script src="app.js"></script>
+</body></html>
