@@ -64,6 +64,58 @@
   function picked(){ return records().filter(function(r){ return cal.member==='전체'||r.member===cal.member; }); }
   function months(){ var m={}; records().forEach(function(r){ var d=dayOf(r); if(d) m[d.slice(0,7)]=1; }); return Object.keys(m).sort(); }
   function lastDay(){ return records().reduce(function(a,r){ var d=dayOf(r); return d>a?d:a; },''); }
+  // M_BUDGET_V1: 카테고리별 월 예산. 금액은 사용자가 직접 입력하며 이 기기에만 저장한다.
+  var BUDGET_KEY='householdApp.budgets.v1';
+  function budgets(){ try{ return JSON.parse(localStorage.getItem(BUDGET_KEY))||{}; }catch(e){ return {}; } }
+  function spentBy(month){
+    var o={}; records().forEach(function(r){ if(r.type!=='지출'||dayOf(r).slice(0,7)!==month) return; var k=r.mainCat||'미분류'; o[k]=(o[k]||0)-(Number(r.amount)||0); });
+    return o;
+  }
+  function man(v){ return Math.round(v/1e4).toLocaleString('ko-KR')+'만원'; }
+  function bar(name,used,limit){
+    var row=el('div','m-bud-row'), top=el('div','m-bud-top'), left=limit-used, rate=limit?used/limit:0;
+    top.appendChild(el('b','',name)); top.appendChild(el('span','m-money',man(used)+' / '+man(limit)));
+    var track=el('div','m-bud-track'), fill=el('i',rate>1?'over':rate>=.8?'near':'');
+    fill.style.width=Math.max(0,Math.min(100,rate*100))+'%'; track.appendChild(fill);
+    row.appendChild(top); row.appendChild(track);
+    row.appendChild(el('small','m-money'+(left<0?' exp':''),(left<0?man(-left)+' 초과':man(left)+' 남음')+' · '+Math.round(rate*100)+'%'));
+    return row;
+  }
+  function budgetEditor(card,saved){
+    var ms=months(), recent=ms.slice(Math.max(0,ms.indexOf(cal.month)-3),ms.indexOf(cal.month)), avg={};
+    recent.forEach(function(m){ var s=spentBy(m); Object.keys(s).forEach(function(k){ avg[k]=(avg[k]||0)+s[k]/recent.length; }); });
+    var names=Object.keys(avg).concat(Object.keys(spentBy(cal.month)),Object.keys(saved)).filter(function(k,i,a){ return a.indexOf(k)===i; })
+      .sort(function(a,b){ return (avg[b]||0)-(avg[a]||0); });
+    card.appendChild(el('p','m-cal-note','매월 사용할 예산을 만원 단위로 입력해 주세요. 비워 두면 표시하지 않습니다.'));
+    var inputs={};
+    names.forEach(function(k){
+      var l=el('label','m-bud-edit'), t=el('div'); t.appendChild(el('b','',k));
+      if(recent.length) t.appendChild(el('small','m-money','직전 '+recent.length+'개월 평균 '+man(avg[k]||0)));
+      var i=el('input'); i.type='number'; i.min='0'; i.inputMode='numeric'; i.value=saved[k]?Math.round(saved[k]/1e4):''; i.dataset.cat=k; inputs[k]=i;
+      l.appendChild(t); l.appendChild(i); l.appendChild(el('span','','만원')); card.appendChild(l);
+    });
+    var act=el('div','m-bud-actions'), ok=el('button','on','저장'), no=el('button','','취소'); ok.type=no.type='button';
+    ok.onclick=function(){
+      var next={}; Object.keys(inputs).forEach(function(k){ var v=Number(inputs[k].value); if(v>0) next[k]=Math.round(v*1e4); });
+      try{ localStorage.setItem(BUDGET_KEY,JSON.stringify(next)); }catch(e){ alert('이 기기에 저장하지 못했습니다.'); return; }
+      cal.editing=false; draw();
+    };
+    no.onclick=function(){ cal.editing=false; draw(); };
+    act.appendChild(no); act.appendChild(ok); card.appendChild(act);
+  }
+  function budgetCard(){
+    var card=el('div','m-bud'), saved=budgets(), keys=Object.keys(saved), head=el('div','m-bud-head');
+    head.appendChild(el('strong','',Number(cal.month.slice(5))+'월 예산 (가족 전체)'));
+    var b=el('button','',cal.editing?'닫기':keys.length?'수정':'예산 설정'); b.type='button'; b.onclick=function(){ cal.editing=!cal.editing; draw(); };
+    head.appendChild(b); card.appendChild(head);
+    if(cal.editing){ budgetEditor(card,saved); return card; }
+    if(!keys.length) return card;
+    var spent=spentBy(cal.month), limit=0, used=0;
+    keys.forEach(function(k){ limit+=saved[k]; used+=spent[k]||0; });
+    card.appendChild(bar('합계',used,limit));
+    keys.sort(function(a,b){ return (spent[b]||0)/saved[b]-(spent[a]||0)/saved[a]; }).forEach(function(k){ card.appendChild(bar(k,spent[k]||0,saved[k])); });
+    return card;
+  }
   function draw(){
     var root=document.getElementById('mCal'); if(!root) return;
     var ms=months(); root.textContent='';
@@ -91,7 +143,9 @@
     root.appendChild(box);
 
     var refund=rows.reduce(function(a,r){ return a+(r.type==='지출'&&r.amount>0?r.amount:0); },0);
-    if(refund) root.appendChild(el('p','m-cal-note m-money','지출은 환급·취소 '+won(refund)+'을 차감한 값입니다. 요약 화면은 환급을 지출에 더해 '+Math.round(2*refund-total.exp).toLocaleString('ko-KR')+'원으로 표시됩니다.'));
+    if(refund) root.appendChild(el('p','m-cal-note m-money','지출은 환급·취소 '+won(refund)+'을 차감한 값입니다.'));
+
+    root.appendChild(budgetCard());
 
     var grid=el('div','m-cal-grid');
     ['월','화','수','목','금','토','일'].forEach(function(w){ grid.appendChild(el('span','m-cal-week',w)); });

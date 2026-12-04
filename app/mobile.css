@@ -121,4 +121,22 @@ body #mCal .m-cal-list small{color:#6b7280;overflow-wrap:anywhere}
 body #mCal .m-cal-list>li>span{white-space:nowrap;font-weight:700}
 body #mCal .m-cal-note{margin:0;font-size:11px;color:#6b7280}
 body.number-mask-enabled #mCal .m-money{filter:blur(6px);user-select:none}
+/* M_BUDGET_V1: 월 예산 */
+body #mCal .m-bud{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}
+body #mCal .m-bud-head,body #mCal .m-bud-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+body #mCal .m-bud-head strong{font-size:13px}
+body #mCal .m-bud-head button,body #mCal .m-bud-actions button{padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:12px;font-weight:700}
+body #mCal .m-bud-row{display:flex;flex-direction:column;gap:3px}
+body #mCal .m-bud-track{height:8px;border-radius:99px;background:#e5e7eb;overflow:hidden}
+body #mCal .m-bud-track i{display:block;height:100%;background:#16a34a}
+body #mCal .m-bud-track i.near{background:#f59e0b}
+body #mCal .m-bud-track i.over{background:#dc2626}
+body #mCal .m-bud-row small{font-size:11px;color:#6b7280;text-align:right}
+body #mCal .m-bud-row small.exp{color:#dc2626}
+body #mCal .m-bud-edit{display:flex;align-items:center;gap:6px;font-size:12px}
+body #mCal .m-bud-edit div{display:flex;flex-direction:column;flex:1;min-width:0}
+body #mCal .m-bud-edit small{font-size:11px;color:#6b7280}
+body #mCal .m-bud-edit input{width:90px;min-height:36px;padding:0 8px;text-align:right;border:1px solid var(--line);border-radius:8px}
+body #mCal .m-bud-actions{display:flex;justify-content:flex-end;gap:6px}
+body #mCal .m-bud-actions button.on{background:#4338ca;border-color:#4338ca;color:#fff}
 }
