@@ -17289,7 +17289,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const bsfIsWork = () => bsfLedgers().some((sheet) => /박영균/.test(String(sheet?.source || '')));
     const bsfSheets = () => (bsfIsWork() ? bsfLedgers().filter((sheet) => /박영균/.test(String(sheet?.source || ''))) : bsfLedgers());
     const bsfHasData = () => bsfSheets().length > 0;
-    function bsfSave() { try { localStorage.setItem(BSF_STORE_KEY, JSON.stringify([...bsfState.approved])); } catch (e) { /* 저장소 사용 불가 시 무시 */ } }
+    function bsfSave() { /* 승인 이력은 저장하지 않음: 접속할 때마다 엑셀 RAW DATA 원본 숫자로 시작하고, 이 화면에서 승인한 경우에만 이번 접속 동안 반영 */ }
     function bsfLoad() { try { const v = JSON.parse(localStorage.getItem(BSF_STORE_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
     function bsfEnsureBase() {
       const raw = dashboardData.rawData;
@@ -17396,11 +17396,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       renderActiveCharts();
     }
     function bsfRestoreOnStart() {
-      if (!bsfHasData()) return;
-      const ids = bsfLoad().filter((id) => bsfModel().items.some((it) => it.id === id));
-      if (!ids.length) return;
-      bsfEnsureBase(); ids.forEach((id) => bsfState.approved.add(id));
-      try { bsfState.origData = dashboardData; bsfApplyApproved(); bsfReanalyze(); } catch (e) { bsfState.approved.clear(); }
+      // 이전 버전이 브라우저에 저장해 둔 승인 이력은 자동 적용하지 않고 삭제합니다 (최초 화면 = 엑셀 RAW DATA 100% 동일).
+      try { localStorage.removeItem(BSF_STORE_KEY); } catch (e) { /* 무시 */ }
     }
     function bsfTargets(mode) {
       const all = bsfView().items.map((it) => it.id);
