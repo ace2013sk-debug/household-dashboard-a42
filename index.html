@@ -17269,6 +17269,13 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         return [g, groupMap[g], String(xs.length), bsfFmt(xs.reduce((a, it) => a + it.count, 0)), bsfFmt(amt), String(xs.reduce((a, it) => a + it.ops, 0)), sgn(d.inc), sgn(d.exp)];
       });
     }
+    // 대상 분류가 파일에 없을 때 「미분류」 대신 쓰는 기본 분류(기타 계열 → 없으면 새로 만듦)
+    function bsfFallbackCat(type, set) {
+      const pk = { 수입: [/^기타수입$/, /기타/], 지출: [/^기타지출$/, /기타/], 이체: [/^이체$/, /기타/] }[type] || [];
+      const list = [...(set || [])].filter((x) => x && x !== '미분류');
+      for (const rx of pk) { const f = list.find((x) => rx.test(x)); if (f) return f; }
+      return { 수입: '기타수입', 지출: '기타지출', 이체: '이체' }[type] || '기타';
+    }
     function bsfBuildAuto() {
       const items = []; const claimed = new Set(); const covered = new Set(); const pairs = bsfFindPairs(); const owners = bsfOwnerNames();
       const isOwnerName = (d) => !/[\/_]/.test(d) && owners.some((n) => d === n || (d.endsWith(n) && d.length - n.length <= 6));
@@ -17286,7 +17293,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         const salAmts = []; for (let i = 1; i < b.sheet.rows.length; i += 1) { const c = b.cols[i]; const row = b.sheet.rows[i]; if (c && row && c[0] === '수입' && /급여/.test(String(c[1]))) { const a = Number(row[6] || 0); if (a >= 1000000) salAmts.push(a); } }
         salAmts.sort((x, y) => x - y); const salMed = salAmts.length >= 3 ? salAmts[Math.floor(salAmts.length / 2)] : 0;
         BSF_AUTO_RULES.forEach((rule) => {
-          const targetCat = (() => { for (const rx of rule.pick) { const f = [...cats[rule.to]].find((x) => rx.test(x)); if (f) return f; } return rule.strict ? '' : '미분류'; })();
+          const targetCat = (() => { for (const rx of rule.pick) { const f = [...cats[rule.to]].find((x) => rx.test(x)); if (f) return f; } return rule.strict ? '' : bsfFallbackCat(rule.to, cats[rule.to]); })();
           if (rule.strict && !targetCat) return;
           const targetSub = (() => { if (!rule.sub) return ''; const set = subs.get(rule.to + '|' + targetCat); if (!set) return ''; for (const rx of rule.sub) { const f = [...set].find((x) => rx.test(x)); if (f) return f; } return ''; })();
           const merchants = new Map();
@@ -17350,6 +17357,47 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
             grade: sure ? '유력' : '제안', detail: `같은 거래처 ${rows.length}곳을 가장 많이 쓴 소분류로 통일`, ops: rows.reduce((a, r) => a + r.ops, 0), rank: bsfRankOf(amount), count: rows.reduce((a, r) => a + r.count, 0), amount, note: '같은 거래처를 가장 많이 사용한 소분류로 통일하는 제안임(소수로 흩어진 거래만 이동).', rows, extra: [] });
         });
       });
+      // D 단계: 대분류가 「미분류」로 남은 거래를 모두 실제 대분류로 옮김(같은 거래처 학습 → 키워드 → 기본 분류 순서)
+      {
+        const UCG = { 수입: 'B-1', 지출: 'B-2', 이체: 'B-3' }; const GENERIC = /^(입금|출금|송금|송금 수취) ?내역$/;
+        const learn = new Map(); const catsBy = { 수입: new Set(), 지출: new Set(), 이체: new Set() };
+        bsfState.base.forEach((b) => { for (let i = 1; i < b.sheet.rows.length; i += 1) { const c = b.cols[i]; const row = b.sheet.rows[i]; if (!c || !row || !catsBy[c[0]]) continue; const cat = String(c[1] || ''); if (!cat || cat === '미분류') continue; catsBy[c[0]].add(cat); const d = String(row[5] ?? ''); if (!d.trim() || GENERIC.test(d)) continue; const k = c[0] + '|' + d; if (!learn.has(k)) learn.set(k, new Map()); learn.get(k).set(cat, (learn.get(k).get(cat) || 0) + 1); } });
+        items.forEach((it) => { if (catsBy[it.toType] && it.toCat && it.toCat !== '미분류') catsBy[it.toType].add(it.toCat); });
+        const R = (x) => new RegExp(x);
+        const KW = {
+          수입: [[R('이자|결산'), [/금융수입|이자|금융/]], [R('급여|월급|상여'), [/급여/]], [R('보험금'), [/보험금/]], [R('체크할인|카드.*할인|할인|환급|취소|캐시백|페이백'), [/환급|할인|캐시백/, /앱테크|리워드/]], [R('판매|중고|당근'), [/사업수입|사업/, /당근|판매/, /부수입/]], [R('리워드|포인트|보상|미션|이벤트|혜택|테스트|용돈'), [/앱테크|리워드|포인트/, /용돈/]]],
+          지출: [[R('주유|정비|세차|자동차|오토|엔진'), [/자동차/, /교통/]], [R('택시|버스|지하철|교통|철도|코레일|KTX|SRT|고속|티머니|하이패스|주차|통행'), [/교통/]], [R('대출|상환|보험|수수료|공단|세금|지방세|국세|과태료|카드값'), [/금융/]], [R('관리비|통신|KT|SKT|LGU|인터넷|월세|전기|가스|수도|인텔릭스|정기과금'), [/주거|통신/]], [R('약국|병원|의원|한의원|치과|클리닉|의료|소아'), [/의료|건강/]], [R('카페|커피|스타벅스|빵|베이커리|제과|아이스|도넛|디저트|간식|빽다방|이디야|메가'), [/카페|간식/, /식비/]], [R('식당|한식|중식|분식|치킨|피자|김밥|국밥|뷔페|배달|요기요|배민|쿠팡이츠|한끼|밥|식'), [/식비/]], [R('술|주점|호프|포차'), [/술|유흥/]], [R('영화|CGV|넷플|유튜브|구독|멤버십|도서|서점|게임|공연|스포츠|헬스'), [/문화|여가/]], [R('미용|헤어|네일|화장품|올리브영|피부'), [/뷰티|미용/]], [R('학원|교육|학습'), [/교육|학습/]], [R('경조|축의|조의|선물|기부|헌금'), [/경조|선물|기부/]], [R('의류|옷|패션|신발|무신사'), [/패션|쇼핑/]], [R('키즈|유아|어린이|육아'), [/자녀|육아/]], [R('쿠팡|네이버페이|컬리|11번가|G마켓|옥션|SSG|오아시스|올웨이즈|몰|기프트카드|페이'), [/온라인쇼핑|쇼핑/]], [R('마트|편의점|CU|GS25|세븐|이마트|홈플러스|슈퍼|다이소|세탁|문구|화원|꽃'), [/^생활$|생활비|생활/]]],
+          이체: [[R('카드'), [/카드대금|카드/]], [R('저축|적금|예금|청약|통장 ?개설'), [/저축|적금/]], [R('주식|증권|투자|펀드|코인|ISA|연금'), [/투자|사업/]], [R('현금|ATM'), [/현금/]], [R('가족|배우자|부부|본인|내계좌|플러스박스|송금|이체'), [/내계좌|가족/, /^이체$/]]],
+        };
+        const pickCat = (type, picks) => { const list = [...catsBy[type]]; for (const rx of picks) { const f = list.find((x) => rx.test(x)); if (f) return f; } return null; };
+        const ucg = new Map();
+        bsfState.base.forEach((b, si) => { const src = String(b.sheet.source || ''); const short = src.replace(/_.*$/, '').replace(/\.xlsx$/i, '');
+          for (let i = 1; i < b.sheet.rows.length; i += 1) {
+            const c = b.cols[i]; const row = b.sheet.rows[i]; if (!c || !row || !UCG[c[0]] || claimed.has(si + ':' + i)) continue;
+            const cur = String(c[1] || ''); if (cur && cur !== '미분류') continue;
+            const type = c[0]; const desc = String(row[5] ?? ''); let target = null; let basis = ''; let share = 0;
+            const lm = learn.get(type + '|' + desc);
+            if (lm) { const rk = [...lm.entries()].sort((x, y) => y[1] - x[1]); target = rk[0][0]; basis = '같은 거래처'; share = rk[0][1] / rk.reduce((a, e) => a + e[1], 0); }
+            if (!target) { for (const [rx, picks] of KW[type]) { if (rx.test(desc)) { const f = pickCat(type, picks); if (f) { target = f; basis = '키워드'; break; } } } }
+            if (!target) { target = bsfFallbackCat(type, catsBy[type]); basis = '기본'; }
+            claimed.add(si + ':' + i);
+            const key = [si, type, basis, target].join('|'); if (!ucg.has(key)) ucg.set(key, { si, src, short, type, target, basis, merch: new Map(), minShare: 1 });
+            const g = ucg.get(key); if (basis === '같은 거래처') g.minShare = Math.min(g.minShare, share);
+            if (!g.merch.has(desc)) g.merch.set(desc, { m: desc, rows: [], idx: [] }); const mm = g.merch.get(desc); mm.rows.push(row); mm.idx.push([si, i]);
+          } });
+        ucg.forEach((g) => {
+          const dt = new Map(); const b = bsfState.base[g.si];
+          for (let i = 1; i < b.sheet.rows.length; i += 1) { const d = String(b.sheet.rows[i]?.[5] ?? ''); dt.set(d, (dt.get(d) || 0) + 1); }
+          const rows = [...g.merch.values()].map((mm) => { const last = mm.rows.slice().sort((x, y) => (stamp(y) > stamp(x) ? 1 : -1))[0]; const method = mm.rows.length === (dt.get(mm.m) || 0) ? (mm.rows.length > 1 ? '체크' : '1건만 변경') : '체크 안 함(건별)';
+            covered.add(g.src + '|' + mm.m);
+            return { m: mm.m, count: mm.rows.length, amount: mm.rows.reduce((a, r) => a + Math.abs(Number(r[6] || 0)), 0), ld: String(last[0]), lt: String(last[1]), la: Number(last[6] || 0), cur: `${g.type} > 미분류`, curs: [[g.type, '미분류']], method, ops: method === '체크' ? 1 : mm.rows.length, fixed: mm.idx }; }).sort((x, y) => y.amount - x.amount);
+          const amount = rows.reduce((a, r) => a + r.amount, 0);
+          const grade = g.basis === '같은 거래처' && g.minShare >= 0.8 ? '유력' : '제안';
+          const why = g.basis === '같은 거래처' ? '같은 거래처가 다른 거래에서 쓰인 분류로 옮김' : g.basis === '키워드' ? '거래처 이름의 키워드로 추정해 옮김' : '근거가 없어 기본 분류(기타 계열)로 옮김';
+          items.push({ id: `AUTO-UC-${g.type}-${g.basis}-${g.target}-${g.short}`, group: UCG[g.type], no: '', name: `미분류 해소(${g.basis}): ${g.type} > ${g.target} [${g.short}]`, src: g.src, target: `${g.type} > ${g.target}`, toType: g.type, toCat: g.target, toSub: '',
+            grade, detail: '-', ops: rows.reduce((a, r) => a + r.ops, 0), rank: bsfRankOf(amount), count: rows.reduce((a, r) => a + r.count, 0), amount, note: `대분류가 미분류로 남지 않도록 ${why}. 본인 확인 후 승인함. [확인 필요]`, rows, extra: [] });
+        });
+      }
       items.sort((x, y) => x.group.localeCompare(y.group) || y.amount - x.amount);
       items.forEach((it, i) => { it.no = String(i + 1); });
       const groups = {}; items.forEach((it) => { groups[it.group] = BSF_AUTO_GROUPS[it.group]; });
