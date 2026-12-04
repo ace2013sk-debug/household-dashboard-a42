@@ -17240,15 +17240,19 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     ];
     // 서로 다른 연결 파일 사이에서 같은 날(±1일) 금액이 정확히 반대인 거래 쌍(10만원 이상)을 찾는다.
     function bsfFindPairs() {
-      const MIN = 100000; const day = (t) => Date.parse(String(t).slice(0, 10)) / 86400000;
+      const MIN = 50000; const day = (t) => Date.parse(String(t).slice(0, 10)) / 86400000; const owners = bsfOwnerNames();
       const pool = new Map(); const pairs = new Set();
       bsfState.base.forEach((b, si) => { for (let i = 1; i < b.sheet.rows.length; i += 1) { const row = b.sheet.rows[i]; const amt = Number(row?.[6] || 0); if (!row || Math.abs(amt) < MIN) continue; const k = String(amt); if (!pool.has(k)) pool.set(k, []); pool.get(k).push({ si, i, d: day(row[0]) }); } });
       const used = new Set(); const shortOf = (si) => String(bsfState.base[si].sheet.source || '').replace(/_.*$/, '').replace(/\.xlsx$/i, '');
-      const text = (si, i) => String(bsfState.base[si].sheet.rows[i][5] ?? '');
+      const text = (si, i) => String(bsfState.base[si].sheet.rows[i][5] ?? ''); const FEES = [0, 500, -500, 1000, -1000, 300, -300];
       bsfState.base.forEach((b, si) => { for (let i = 1; i < b.sheet.rows.length; i += 1) {
         const row = b.sheet.rows[i]; const amt = Number(row?.[6] || 0); if (!row || Math.abs(amt) < MIN || !b.cols[i] || b.cols[i][0] === '이체') continue;
-        const cands = (pool.get(String(-amt)) || []).filter((c) => c.si !== si && !used.has(c.si + ':' + c.i) && Math.abs(c.d - day(row[0])) <= 1 && (text(si, i).includes(shortOf(c.si)) || text(c.si, c.i).includes(shortOf(si)))).sort((x, y) => Math.abs(x.d - day(row[0])) - Math.abs(y.d - day(row[0])));
-        if (cands.length) { used.add(cands[0].si + ':' + cands[0].i); pairs.add(si + ':' + i); } } });
+        let found = null;
+        for (const fee of FEES) {
+          const cands = (pool.get(String(-amt + fee)) || []).filter((c) => !(c.si === si && c.i === i) && !used.has(c.si + ':' + c.i) && Math.abs(c.d - day(row[0])) <= 1 && (c.si !== si ? (text(si, i).includes(shortOf(c.si)) || text(c.si, c.i).includes(shortOf(si))) : (owners.some((n) => text(si, i).includes(n)) && owners.some((n) => text(c.si, c.i).includes(n))))).sort((x, y) => Math.abs(x.d - day(row[0])) - Math.abs(y.d - day(row[0])));
+          if (cands.length) { found = cands[0]; break; }
+        }
+        if (found) { used.add(found.si + ':' + found.i); pairs.add(si + ':' + i); } } });
       return pairs;
     }
     // 연결된 파일 소유자의 전체 이름(예: 파일명 '지혜' → 내용에 가장 많이 나오는 '윤지혜')
@@ -17258,7 +17262,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         bsfState.base.forEach((x) => { for (let i = 1; i < x.sheet.rows.length; i += 1) { const d = String(x.sheet.rows[i]?.[5] ?? ''); if (d.length === short.length + 1 && d.endsWith(short)) cnt.set(d, (cnt.get(d) || 0) + 1); } });
         const best = [...cnt.entries()].sort((a, c) => c[1] - a[1])[0];
         return best ? best[0] : short;
-      });
+      }).concat(bsfSettings().owners);
     }
     const bsfRankOf = (amount) => (amount >= 1000000 ? 1 : amount >= 100000 ? 2 : amount >= 10000 ? 3 : 4);
     const bsfAutoDelta = (g, amt) => ({ inc: g === 'A-1' || g === 'A-5' ? amt : g === 'A-2' ? -amt : 0, exp: g === 'A-3' ? amt : g === 'A-4' || g === 'A-5' ? -amt : 0 });
@@ -17298,10 +17302,151 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       return { size: N, classes: [...cls.keys()], predict(f) {
         const sc = []; cls.forEach((c, y) => { let l = 0.5 * Math.log((c.n + 1) / (N + K)); const den = Math.log(c.tot + 0.1 * V); f.forEach((t) => { if (vocab.has(t)) l += Math.log((c.tok.get(t) || 0) + 0.1) - den; }); sc.push([y, l]); });
         sc.sort((a, c) => c[1] - a[1]); const mx = sc[0][1]; let z = 0; sc.forEach((e) => { e[2] = Math.exp(e[1] - mx); z += e[2]; });
-        return { y: sc[0][0], p: sc[0][2] / z }; } };
+        const dist = new Map(); sc.forEach((e) => dist.set(e[0], e[2] / z)); return { y: sc[0][0], p: sc[0][2] / z, dist }; } };
+    }
+    // ===== 설정 · 분류 사전 · 유사도 모델 확장 =====
+    const BSF_SET_KEY = 'bsf.settings.v1'; const BSF_DICT_KEY = 'bsf.dict.v1'; let BSF_KNN_W = 0.3;
+    const bsfLsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+    const bsfLsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+    function bsfSettings() { const s = bsfLsGet(BSF_SET_KEY, {}) || {}; const l = (x) => (Array.isArray(x) ? x : []).map((v) => String(v).trim()).filter(Boolean); return { owners: l(s.owners), salary: l(s.salary) }; }
+    function bsfDictList() { const d = bsfLsGet(BSF_DICT_KEY, []); return Array.isArray(d) ? d.filter((e) => e && e.m && e.cat).map((e) => ({ m: String(e.m), from: e.from ? String(e.from) : '', to: e.to ? String(e.to) : '', cat: String(e.cat), sub: e.sub ? String(e.sub) : '' })) : []; }
+    const BSF_GROUP_OF = { '이체>수입': 'A-1', '수입>이체': 'A-2', '이체>지출': 'A-3', '지출>이체': 'A-4', '지출>수입': 'A-5', '수입>수입': 'B-1', '지출>지출': 'B-2', '이체>이체': 'B-3' };
+    // 거래 내용 특성 TF-IDF 코사인 유사도 이웃 검색(근거 거래 표시와 앙상블에 사용)
+    function bsfKnnBuild(samples) {
+      const N = samples.length; const df = new Map();
+      const docs = samples.map((s) => { const tf = new Map(); s.f.forEach((t) => tf.set(t, (tf.get(t) || 0) + 1)); tf.forEach((_, t) => df.set(t, (df.get(t) || 0) + 1)); return tf; });
+      const idf = (t) => Math.log((N + 1) / ((df.get(t) || 0) + 1)) + 1; const stop = new Set(); df.forEach((v, t) => { if (v > N * 0.5) stop.add(t); });
+      const inv = new Map();
+      const norms = docs.map((tf, di) => { let n = 0; tf.forEach((c, t) => { if (stop.has(t)) return; const w = c * idf(t); n += w * w; let l = inv.get(t); if (!l) { l = []; inv.set(t, l); } l.push([di, w]); }); return Math.sqrt(n) || 1; });
+      return { query(f, k) {
+        const tf = new Map(); f.forEach((t) => tf.set(t, (tf.get(t) || 0) + 1)); const sc = new Map(); let qn = 0;
+        tf.forEach((c, t) => { if (stop.has(t) || !inv.has(t)) return; const w = c * idf(t); qn += w * w; inv.get(t).forEach(([di, dw]) => sc.set(di, (sc.get(di) || 0) + w * dw)); });
+        qn = Math.sqrt(qn) || 1; const arr = []; sc.forEach((v, di) => arr.push([di, v / (qn * norms[di])])); arr.sort((a, c) => c[1] - a[1]);
+        return arr.slice(0, k || 7).map(([di, s]) => ({ s, y: samples[di].y, sub: samples[di].sub, d: samples[di].d }));
+      } };
+    }
+    // 나이브 베이즈(특성 확률) + 이웃 투표(유사 거래)를 합친 분류기. w = 나이브 베이즈 비중
+    function bsfClassifierBuild(samples, w) {
+      const nb = bsfNbBuild(samples); const knn = bsfKnnBuild(samples); const W = w == null ? BSF_KNN_W : w;
+      return { size: samples.length, classes: nb.classes, predict(f) {
+        const a = nb.predict(f); const nn = W >= 1 ? [] : knn.query(f, 7); const vote = new Map(); let tot = 0;
+        nn.forEach((n) => { const s = Math.max(n.s, 0); vote.set(n.y, (vote.get(n.y) || 0) + s); tot += s; });
+        const dist = new Map(); new Set([...a.dist.keys(), ...vote.keys()]).forEach((y) => dist.set(y, W * (a.dist.get(y) || 0) + (1 - W) * (tot ? (vote.get(y) || 0) / tot : (a.dist.get(y) || 0))));
+        let by = null; let bp = -1; dist.forEach((v, y) => { if (v > bp) { bp = v; by = y; } });
+        const near = W >= 1 ? knn.query(f, 7) : nn;
+        return { y: by, p: bp, ev: near.filter((n) => n.y === by).slice(0, 3).map((n) => `${n.d} → ${n.y}${n.sub ? ' > ' + n.sub : ''} (${Math.round(n.s * 100)}%)`) };
+      } };
+    }
+    function bsfConflictSummary(list) {
+      const g = new Map();
+      list.forEach((x) => { const k = x.desc + '|' + x.a.k + '|' + x.b.k; if (!g.has(k)) g.set(k, { desc: x.desc, a: x.a, b: x.b, n: 0 }); g.get(k).n += 1; });
+      return [...g.values()].sort((p, q) => q.n - p.n).slice(0, 50);
+    }
+    // 승인 전후 불변식 점검(건수·금액 보존, 미분류 0건, 유형별 합계, 월별 변화)
+    function bsfInvariants() {
+      const o = (bsfState.origData && bsfState.origData.transactionRecords) || []; const n = (dashboardData && dashboardData.transactionRecords) || [];
+      const sum = (rs, f) => rs.reduce((a, r) => a + f(r), 0); const abs = (r) => Math.abs(Number(r.amount || 0));
+      const un = (rs) => rs.filter((r) => !r.mainCat || r.mainCat === '미분류').length;
+      const bt = (rs, t) => sum(rs.filter((r) => r.type === t), (r) => Number(r.amount || 0));
+      const rows = [
+        ['전체 거래 건수 보존', o.length, n.length, o.length === n.length ? 'ok' : 'ng'],
+        ['전체 금액(절대값 합) 보존', sum(o, abs), sum(n, abs), sum(o, abs) === sum(n, abs) ? 'ok' : 'ng'],
+        ['대분류 미분류 건수', un(o), un(n), un(n) === 0 ? 'ok' : 'info'],
+        ['수입 합계', bt(o, '수입'), bt(n, '수입'), 'info'], ['지출 합계', bt(o, '지출'), bt(n, '지출'), 'info'], ['이체 순합계', bt(o, '이체'), bt(n, '이체'), 'info'],
+      ];
+      const mon = new Map(); const add = (rs, key) => rs.forEach((r) => { if (r.type !== '수입' && r.type !== '지출') return; const k = r.monthKey || String(r.date || '').slice(0, 7); if (!mon.has(k)) mon.set(k, { 수입: [0, 0], 지출: [0, 0] }); mon.get(k)[r.type][key] += Number(r.amount || 0); });
+      add(o, 0); add(n, 1);
+      const months = [...mon.entries()].filter(([, v]) => v.수입[0] !== v.수입[1] || v.지출[0] !== v.지출[1]).sort((a, c) => (a[0] < c[0] ? -1 : 1));
+      return { rows, months };
+    }
+    // 보류 검증: 분류된 거래 일부를 숨기고 맞히는 정확도(무작위 20%, 거래처 단위 20%)와 사전 항목 점검
+    function bsfAccuracyRun() {
+      bsfEnsureBase(); const out = { rows: [], dict: null, at: new Date().toLocaleString('ko-KR') };
+      const hh = (s) => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 5; };
+      const mk = (r) => ({ f: bsfFeat(r.row), y: r.cat, sub: r.sub, d: String(r.row[5] ?? '') });
+      const collect = (type) => { const rows = []; bsfState.base.forEach((b) => { for (let i = 1; i < b.sheet.rows.length; i += 1) { const c = b.cols[i]; const row = b.sheet.rows[i]; if (c && row && c[0] === type && c[1] && c[1] !== '미분류' && !(type === '수입' && /급여/.test(c[1]))) rows.push({ row, cat: String(c[1]), sub: String(c[2] || '') }); } }); return rows; };
+      const subModels = (tr) => { const by = new Map(); tr.forEach((r) => { if (r.sub && r.sub !== '미분류') { if (!by.has(r.cat)) by.set(r.cat, []); by.get(r.cat).push(mk(r)); } }); const m = new Map(); by.forEach((v, k) => { if (v.length >= 5 && new Set(v.map((x) => x.y)).size >= 2) m.set(k, bsfClassifierBuild(v.map((x) => ({ ...x, y: x.sub })))); }); return m; };
+      ['수입', '지출', '이체'].forEach((type) => {
+        const rows = collect(type); if (rows.length < 50) { out.rows.push({ type, n: rows.length }); return; }
+        const ev = (isTest) => { const tr = rows.filter((r, i) => !isTest(r, i)); const te = rows.filter((r, i) => isTest(r, i)); const clf = bsfClassifierBuild(tr.map(mk)); let ok = 0; te.forEach((t) => { if (clf.predict(bsfFeat(t.row)).y === t.cat) ok += 1; });
+          const sm = subModels(tr); let so = 0; let sok = 0; te.forEach((t) => { if (t.sub && t.sub !== '미분류' && sm.has(t.cat)) { so += 1; if (sm.get(t.cat).predict(bsfFeat(t.row)).y === t.sub) sok += 1; } });
+          return { n: te.length, acc: te.length ? ok / te.length : null, subN: so, subAcc: so ? sok / so : null }; };
+        const a = ev((r, i) => i % 5 === 0); const b2 = ev((r) => hh(r.row[5]) === 0);
+        out.rows.push({ type, n: rows.length, randomAcc: a.acc, mergedN: a.n, merchantAcc: b2.acc, merchantN: b2.n, subAcc: b2.subAcc, subN: b2.subN });
+      });
+      const dict = bsfDictList();
+      if (dict.length) {
+        const descs = new Set(dict.map((e) => e.m)); let ok = 0; let n = 0; const detail = [];
+        ['수입', '지출', '이체'].forEach((type) => {
+          const rows = collect(type).filter((r) => !descs.has(String(r.row[5] ?? ''))); if (rows.length < 20) return; const clf = bsfClassifierBuild(rows.map(mk));
+          dict.filter((e) => (e.to || e.from || '') === type || (!e.to && !e.from && type === '지출')).forEach((e) => {
+            let hit = null; bsfState.base.forEach((b) => { for (let i = 1; i < b.sheet.rows.length && !hit; i += 1) { const row = b.sheet.rows[i]; if (row && String(row[5] ?? '') === e.m) hit = row; } }); if (!hit) return;
+            const r = clf.predict(bsfFeat(hit)); n += 1; if (r.y === e.cat) ok += 1; detail.push([e.m, e.cat, r.y, r.y === e.cat]);
+          });
+        });
+        out.dict = { n, ok, detail: detail.slice(0, 20) };
+      }
+      bsfState.acc = out; return out;
+    }
+    function bsfSpecMd() {
+      const esc = (s) => String(s == null ? '' : s).replace(/\|/g, '\\|'); const rx = (r) => (r ? esc(String(r.source)) : '');
+      const L = ['# 뱅셀 수정 · 분류 수정 레포트(자동 탐지) 기준서 (자동 생성)', '', `- 생성 시각: ${new Date().toLocaleString('ko-KR')}`, `- 연결 파일: ${(bsfState.base || []).map((b) => esc(b.sheet.source)).join(', ')}`, '- 이 문서는 현재 코드의 규칙표에서 자동으로 만들어져 코드와 항상 일치함', ''];
+      L.push('## 구분', '', '| 구분 | 이름 |', '|---|---|'); Object.entries(BSF_AUTO_GROUPS).forEach(([k, v]) => L.push(`| ${k} | ${esc(v)} |`));
+      L.push('', `## 규칙 (${BSF_AUTO_RULES.length}개, 적용 순서)`, '', '| 키 | 구분 | 내용 | 현재 → 수정 | 조건 | 대상 분류(우선순서) | 등급 |', '|---|---|---|---|---|---|---|');
+      BSF_AUTO_RULES.forEach((r) => { const cond = [r.name && '내용이 소유자 이름', r.pair && '다른 파일·같은 파일의 짝 거래', r.sal && '급여 금액대(중앙값 ±15%)이면서 급여가 없는 월, 또는 설정한 급여처', r.once && '같은 내용이 파일 전체에서 2건 이하', r.exact && `내용이 정확히 「${esc(r.exact)}」`, r.rx && !r.exact && !r.sal && !r.pair && !r.name && `내용 ${rx(r.rx)}`, r.not && `제외 ${rx(r.not)}`, r.cat && `현재 대분류 ${rx(r.cat)}`, r.sign && (r.sign > 0 ? '금액 +' : '금액 -'), r.max && `금액 ${Number(r.max).toLocaleString('ko-KR')}원 이하`, r.zero && '0원 포함'].filter(Boolean).join(', ');
+        L.push(`| ${r.key} | ${r.group} | ${esc(r.label)} | ${r.from} → ${r.to} | ${cond || '-'} | ${(r.pick || []).map(rx).join(' → ') || '-'}${r.sub ? ' / 소분류 ' + r.sub.map(rx).join(' → ') : ''}${r.strict ? ' (없으면 항목 안 만듦)' : ''} | ${r.grade || '제안'} |`); });
+      L.push('', '## 보상금 키워드', '', rx(BSF_REWARD), '', '## 등급·순위', '', '| 항목 | 기준 |', '|---|---|', '| 순위 | 100만 원 이상 1, 10만 원 이상 2, 1만 원 이상 3, 그 미만 4 |', '| 안전 승인 | 확실·유력·확정 등급만 「확실·유력만 일괄 승인」 대상 |', '| 유사도 | 나이브 베이즈와 이웃 유사도를 ' + Math.round(BSF_KNN_W * 100) + ':' + Math.round((1 - BSF_KNN_W) * 100) + '로 합침 |');
+      const st = bsfSettings(); L.push('', '## 현재 설정', '', `- 본인·가족 이름(추가): ${st.owners.join(', ') || '없음'}`, `- 급여 입금처: ${st.salary.join(', ') || '없음'}`, `- 분류 사전: ${bsfDictList().length}건`);
+      if (bsfState.acc) { L.push('', '## 정확도 점검 결과 (' + bsfState.acc.at + ')', '', '| 유형 | 학습 거래 | 무작위 20% | 처음 보는 거래처 20% | 소분류 |', '|---|---|---|---|---|'); bsfState.acc.rows.forEach((r) => L.push(`| ${r.type} | ${r.n} | ${r.randomAcc == null ? '-' : (r.randomAcc * 100).toFixed(1) + '%'} | ${r.merchantAcc == null ? '-' : (r.merchantAcc * 100).toFixed(1) + '%'} | ${r.subAcc == null ? '-' : (r.subAcc * 100).toFixed(1) + '%'} |`)); }
+      return L.join('\n') + '\n';
+    }
+    function bsfSeedDict() {
+      const list = bsfDictList(); let added = 0; const has = (e) => list.some((x) => x.m === e.m && x.cat === e.cat && x.sub === e.sub && x.to === e.to);
+      (BSF_DATA.items || []).forEach((it) => { if (!['확정', '확실', '유력'].includes(it.grade) || (it.extra && it.extra.length) || /확인 필요/.test(it.note || '') || !it.toType || !it.toCat) return;
+        (it.rows || []).forEach((r) => { if (!r.m) return; const types = new Set(String(r.cur || '').split(',').map((x) => x.split('>')[0].trim()).filter(Boolean)); const e = { m: r.m, from: types.size === 1 ? [...types][0] : '', to: it.toType, cat: it.toCat, sub: it.toSub || '' }; if (!has(e)) { list.push(e); added += 1; } }); });
+      bsfLsSet(BSF_DICT_KEY, list); return added;
+    }
+    function bsfXAct(a, el) {
+      const inp = (id) => { const x = document.getElementById(id); return x ? String(x.value || '').trim() : ''; };
+      const locked = () => { if (bsfState.approved.size) { bsfState.message = '승인된 항목이 있어 설정·사전을 바꿀 수 없습니다. 먼저 「전체 원복」을 눌러 주세요.'; renderBsf(); return true; } return false; };
+      const rebuild = (msg) => { bsfState.base = null; bsfState.matches = null; bsfState.rawRef = null; bsfState.selected.clear(); bsfState.message = msg; renderBsf(); };
+      if (a === 'x-spec') { const blob = new Blob([bsfSpecMd()], { type: 'text/markdown;charset=utf-8' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = '클로드_뱅셀수정_자동탐지_기준.md'; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); return; }
+      if (a === 'x-acc-run') { bsfState.message = '정확도 점검을 실행합니다. 잠시 기다려 주세요.'; renderBsf(); setTimeout(() => { try { bsfAccuracyRun(); bsfState.message = '정확도 점검을 마쳤습니다.'; } catch (e) { bsfState.message = '정확도 점검 중 오류가 발생했습니다. [확인 필요]'; } renderBsf(); }, 30); return; }
+      if (locked()) return;
+      if (a === 'x-set-save') { const sp = (s) => s.split(/[,，\n]/).map((x) => x.trim()).filter(Boolean); bsfLsSet(BSF_SET_KEY, { owners: sp(inp('bsfInOwners')), salary: sp(inp('bsfInSalary')) }); rebuild('설정을 저장하고 제안을 다시 만들었습니다. 숫자는 승인할 때만 바뀝니다.'); return; }
+      if (a === 'x-dict-add') { const m = inp('bsfDm'); const cat = inp('bsfDc'); if (!m || !cat) { bsfState.message = '거래처(내용)와 대분류를 입력해 주세요.'; renderBsf(); return; } const list = bsfDictList(); list.push({ m, from: '', to: inp('bsfDt'), cat, sub: inp('bsfDs') }); bsfLsSet(BSF_DICT_KEY, list); rebuild('사전에 추가하고 제안을 다시 만들었습니다.'); return; }
+      if (a === 'x-dict-del') { const list = bsfDictList(); list.splice(Number(el.dataset.bsfIdx), 1); bsfLsSet(BSF_DICT_KEY, list); rebuild('사전에서 삭제했습니다.'); return; }
+      if (a === 'x-dict-seed') { const n = bsfSeedDict(); rebuild(n ? `이전 작업서에서 ${n}건을 사전에 추가했습니다. [확인 필요]` : '추가할 항목이 없습니다.'); return; }
+      if (a === 'x-dict-export') { const ta = document.getElementById('bsfDj'); if (ta) ta.value = JSON.stringify(bsfDictList(), null, 1); return; }
+      if (a === 'x-dict-import') { try { const v = JSON.parse(inp('bsfDj')); if (!Array.isArray(v)) throw new Error('형식'); bsfLsSet(BSF_DICT_KEY, v); rebuild('사전을 가져왔습니다.'); } catch (e) { bsfState.message = '가져올 수 없는 형식입니다. 내보낸 JSON을 붙여 넣어 주세요.'; renderBsf(); } }
+    }
+    function bsfExtraPanels() {
+      if (bsfIsWork()) return '';
+      const v = bsfView(); const items = v.items; const SAFE = ['확실', '유력', '확정'];
+      const safe = items.filter((it) => SAFE.includes(it.grade)); const prop = items.filter((it) => !SAFE.includes(it.grade)).sort((x, y) => y.amount - x.amount);
+      const sum = (xs, k) => xs.reduce((a, it) => a + it[k], 0);
+      const queue = prop.slice(0, 15).map((it, i) => `<tr><td class="c">${i + 1}</td><td class="l bsf-pop" data-bsf-pop="i:${bsfEsc(it.id)}" title="클릭하면 상세 내역을 팝업으로 봅니다">${bsfEsc(it.group + ' · ' + it.name + ' → ' + it.target)}</td><td class="n">${bsfFmt(it.count)}</td><td class="n">${bsfFmt(it.amount)}</td><td class="l">${bsfEsc((it.rows[0] && it.rows[0].ev && it.rows[0].ev[0]) || '-')}</td><td class="c">${bsfState.approved.has(it.id) ? '승인됨' : '미승인'}</td></tr>`).join('');
+      const p1 = `<section class="bsf-block"><h3>승인 구분과 검토 큐</h3><p class="bsf-note">확실·유력 ${bsfFmt(safe.length)}개 항목(${bsfFmt(sum(safe, 'count'))}건) / 제안 ${bsfFmt(prop.length)}개 항목(${bsfFmt(sum(prop, 'count'))}건, 금액 ${bsfFmt(sum(prop, 'amount'))}원). 「확실·유력만 일괄 승인」은 제안 항목을 제외합니다. 제안은 아래 금액순 검토 큐에서 확인한 뒤 「선택 항목 승인」을 사용하세요.</p>${prop.length ? `<table class="bsf-table"><thead><tr><th>순번</th><th>제안 항목(금액순)</th><th>건수</th><th>금액(원)</th><th>근거(가장 유사한 기존 거래)</th><th>상태</th></tr></thead><tbody>${queue}</tbody></table>` : '<p class="bsf-note">제안 항목이 없습니다.</p>'}</section>`;
+      const cf = (bsfModel().conflicts || []);
+      const p2 = cf.length ? `<section class="bsf-block"><h3>규칙 충돌 <small>(같은 거래에 서로 다른 분류를 내는 규칙 ${bsfFmt(cf.reduce((a, x) => a + x.n, 0))}건 · 먼저 적용된 규칙이 사용됨)</small></h3><table class="bsf-table"><thead><tr><th>내용</th><th>적용된 규칙 → 분류</th><th>충돌한 규칙 → 분류</th><th>건수</th></tr></thead><tbody>${cf.slice(0, 15).map((x) => `<tr><td class="l">${bsfEsc(x.desc)}</td><td class="l">${bsfEsc(x.a.k + ' → ' + x.a.t.replace('>', ' > '))}</td><td class="l">${bsfEsc(x.b.k + ' → ' + x.b.t.replace('>', ' > '))}</td><td class="n">${bsfFmt(x.n)}</td></tr>`).join('')}</tbody></table></section>` : '<section class="bsf-block"><h3>규칙 충돌</h3><p class="bsf-note">서로 다른 분류를 내는 규칙 충돌이 없습니다.</p></section>';
+      let p3 = '';
+      if (bsfState.approved.size && bsfState.origData) {
+        const iv = bsfInvariants(); const mark = { ok: '<span class="bsf-ok">✓ 통과</span>', ng: '<span class="bsf-warn">✗ 불일치 [확인 필요]</span>', info: '참고' };
+        p3 = `<section class="bsf-block"><h3>승인 후 불변식 점검</h3><table class="bsf-table"><thead><tr><th>점검 항목</th><th>승인 전</th><th>승인 후</th><th>결과</th></tr></thead><tbody>${iv.rows.map((r) => `<tr><td class="l">${bsfEsc(r[0])}</td><td class="n">${bsfFmt(r[1])}</td><td class="n">${bsfFmt(r[2])}</td><td class="c">${mark[r[3]]}</td></tr>`).join('')}</tbody></table>${iv.months.length ? `<table class="bsf-table"><thead><tr><th>월</th><th>수입 전</th><th>수입 후</th><th>지출 전</th><th>지출 후</th></tr></thead><tbody>${iv.months.map(([k, x]) => `<tr><td class="c">${bsfEsc(k)}</td><td class="n">${bsfFmt(x.수입[0])}</td><td class="n">${bsfFmt(x.수입[1])}</td><td class="n">${bsfFmt(x.지출[0])}</td><td class="n">${bsfFmt(x.지출[1])}</td></tr>`).join('')}</tbody></table>` : ''}</section>`;
+      }
+      const st = bsfSettings(); const dl = bsfDictList();
+      const p4 = `<details class="bsf-det"><summary>설정 · 분류 사전 (소유자·급여처·거래처별 분류 지정)</summary><p class="bsf-note">설정과 사전은 분류 제안에만 쓰이며 이 브라우저에 저장됩니다. 숫자는 「뱅셀 수정」에서 승인할 때만 바뀌고, 승인 이력은 저장하지 않습니다.</p>
+        <div class="bsf-form"><label>본인·가족 이름(쉼표로 구분)<input id="bsfInOwners" value="${bsfEsc(st.owners.join(', '))}"></label><label>급여 입금처(쉼표로 구분)<input id="bsfInSalary" value="${bsfEsc(st.salary.join(', '))}"></label><button type="button" class="bsf-btn" data-bsf-act="x-set-save">설정 저장</button></div>
+        <div class="bsf-form"><label>거래처(내용, 정확히 일치)<input id="bsfDm"></label><label>이동 후 유형<select id="bsfDt"><option value="">현재 유형 유지</option><option>수입</option><option>지출</option><option>이체</option></select></label><label>대분류<input id="bsfDc"></label><label>소분류(선택)<input id="bsfDs"></label><button type="button" class="bsf-btn" data-bsf-act="x-dict-add">사전에 추가</button></div>
+        <table class="bsf-table"><thead><tr><th>거래처</th><th>이동 후 유형</th><th>대분류</th><th>소분류</th><th></th></tr></thead><tbody>${dl.length ? dl.map((e, i) => `<tr><td class="l">${bsfEsc(e.m)}</td><td class="c">${bsfEsc(e.to || '유지')}</td><td class="l">${bsfEsc(e.cat)}</td><td class="l">${bsfEsc(e.sub || '-')}</td><td class="c"><button type="button" class="bsf-btn danger" data-bsf-act="x-dict-del" data-bsf-idx="${i}">삭제</button></td></tr>`).join('') : '<tr><td class="l" colspan="5">등록된 사전 항목이 없습니다.</td></tr>'}</tbody></table>
+        <div class="bsf-form"><button type="button" class="bsf-btn ghost" data-bsf-act="x-dict-seed">이전 작업서 사전 가져오기</button><button type="button" class="bsf-btn ghost" data-bsf-act="x-dict-export">사전 내보내기(JSON)</button><button type="button" class="bsf-btn ghost" data-bsf-act="x-dict-import">JSON 가져오기</button></div><textarea id="bsfDj" rows="3" style="width:100%" placeholder="사전 JSON"></textarea></details>`;
+      const ac = bsfState.acc; const pc = (x) => (x == null ? '-' : (x * 100).toFixed(1) + '%');
+      const p5 = `<details class="bsf-det"><summary>정확도 점검 · 기준서 내려받기</summary><div class="bsf-form"><button type="button" class="bsf-btn" data-bsf-act="x-acc-run">정확도 점검 실행</button><button type="button" class="bsf-btn ghost" data-bsf-act="x-spec">기준서(MD) 다운로드</button></div>${ac ? `<table class="bsf-table"><thead><tr><th>유형</th><th>학습 거래</th><th>무작위 20% 정확도</th><th>처음 보는 거래처 20% 정확도</th><th>소분류 정확도</th></tr></thead><tbody>${ac.rows.map((r) => `<tr><td class="c">${r.type}</td><td class="n">${bsfFmt(r.n)}</td><td class="n">${pc(r.randomAcc)}</td><td class="n">${pc(r.merchantAcc)}</td><td class="n">${pc(r.subAcc)}</td></tr>`).join('')}</tbody></table><p class="bsf-note">점검 시각 ${bsfEsc(ac.at)}. 기존 분류가 옳다는 가정에서 잰 값입니다.${ac.dict ? ` 사전 항목 점검: ${ac.dict.ok}/${ac.dict.n}건이 사전 없이도 같은 분류로 예측됨.` : ''}</p>` : '<p class="bsf-note">아직 실행하지 않았습니다.</p>'}</details>`;
+      return p1 + p2 + p3 + p4 + p5;
     }
     function bsfBuildAuto() {
       const items = []; const claimed = new Set(); const covered = new Set(); const pairs = bsfFindPairs(); const owners = bsfOwnerNames();
+      const conflicts = []; const claimedBy = new Map(); const dictList = bsfDictList();
       const catFreq = { 수입: new Map(), 지출: new Map(), 이체: new Map() };
       bsfState.base.forEach((b) => { for (let i = 1; i < b.sheet.rows.length; i += 1) { const c = b.cols[i]; if (c && catFreq[c[0]] && c[1] && c[1] !== '미분류') catFreq[c[0]].set(String(c[1]), (catFreq[c[0]].get(String(c[1])) || 0) + 1); } });
       const isOwnerName = (d) => !/[\/_]/.test(d) && owners.some((n) => d === n || (d.endsWith(n) && d.length - n.length <= 6));
@@ -17315,9 +17460,30 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
           if (c[2]) { const k = c[0] + '|' + c[1]; if (!subs.has(k)) subs.set(k, new Set()); subs.get(k).add(String(c[2])); }
           const d = String(row[5] ?? ''); descTotal.set(d, (descTotal.get(d) || 0) + 1);
         }
+        // 분류 사전(사용자 등록): 규칙보다 먼저 적용
+        if (dictList.length) {
+          const dg = new Map();
+          for (let i = 1; i < b.sheet.rows.length; i += 1) {
+            const row = b.sheet.rows[i]; const c = b.cols[i]; if (!row || !c || claimed.has(si + ':' + i)) continue;
+            const desc = String(row[5] ?? ''); const e = dictList.find((x) => x.m === desc && (!x.from || x.from === c[0])); if (!e) continue;
+            const tt = e.to || c[0]; if (!BSF_GROUP_OF[c[0] + '>' + tt]) continue;
+            if (c[0] === tt && String(c[1]) === e.cat && (!e.sub || String(c[2]) === e.sub)) continue;
+            claimed.add(si + ':' + i); claimedBy.set(si + ':' + i, { k: 'DICT', t: `${tt}>${e.cat}` });
+            const key = [c[0], tt, e.cat, e.sub].join('|'); if (!dg.has(key)) dg.set(key, { from: c[0], to: tt, cat: e.cat, sub: e.sub, merch: new Map() });
+            const g = dg.get(key); if (!g.merch.has(desc)) g.merch.set(desc, { m: desc, rows: [], idx: [], cats: new Map() }); const mm = g.merch.get(desc); mm.rows.push(row); mm.idx.push([si, i]); mm.cats.set(c[0] + ' > ' + String(c[1]), 1);
+          }
+          dg.forEach((g) => {
+            const rows = [...g.merch.values()].map((mm) => { const last = mm.rows.slice().sort((x, y) => (stamp(y) > stamp(x) ? 1 : -1))[0]; const total = descTotal.get(mm.m) || mm.rows.length; const method = mm.rows.length === total ? (mm.rows.length > 1 ? '체크' : '1건만 변경') : '체크 안 함(건별)'; covered.add(src + '|' + mm.m);
+              return { m: mm.m, count: mm.rows.length, amount: mm.rows.reduce((a, r) => a + Math.abs(Number(r[6] || 0)), 0), ld: String(last[0]), lt: String(last[1]), la: Number(last[6] || 0), cur: [...mm.cats.keys()].join(', '), curs: [...mm.cats.keys()].map((x) => x.split(' > ')), method, ops: method === '체크' ? 1 : mm.rows.length, fixed: mm.idx, ev: ['분류 사전에 사용자가 등록한 분류'] }; }).sort((x, y) => y.amount - x.amount);
+            const amount = rows.reduce((a, r) => a + r.amount, 0); const tgt = `${g.to} > ${g.cat}${g.sub ? ' > ' + g.sub : ''}`;
+            items.push({ id: `AUTO-DICT-${short}-${g.from}-${g.to}-${g.cat}-${g.sub || '-'}`, group: BSF_GROUP_OF[g.from + '>' + g.to], no: '', name: `분류 사전: ${tgt} [${short}]`, src, target: tgt, toType: g.to, toCat: g.cat, toSub: g.sub, grade: '확실', detail: g.sub || '-', ops: rows.reduce((a, r) => a + r.ops, 0), rank: bsfRankOf(amount), count: rows.reduce((a, r) => a + r.count, 0), amount, note: '사용자가 분류 사전에 등록한 거래처 분류임.', rows, extra: [] });
+          });
+        }
         // 급여 후보: 같은 파일에서 수입 > 급여로 분류된 100만원 이상 입금의 중앙값을 기준 금액대로 삼음
         const salAmts = []; for (let i = 1; i < b.sheet.rows.length; i += 1) { const c = b.cols[i]; const row = b.sheet.rows[i]; if (c && row && c[0] === '수입' && /급여/.test(String(c[1]))) { const a = Number(row[6] || 0); if (a >= 1000000) salAmts.push(a); } }
         salAmts.sort((x, y) => x - y); const salMed = salAmts.length >= 3 ? salAmts[Math.floor(salAmts.length / 2)] : 0;
+        const payers = bsfSettings().salary; const salMonths = new Set();
+        if (salMed) for (let i = 1; i < b.sheet.rows.length; i += 1) { const c = b.cols[i]; const row = b.sheet.rows[i]; if (c && row && c[0] === '수입' && /급여/.test(String(c[1]))) { const a = Math.abs(Number(row[6] || 0)); if (a >= salMed * 0.85 && a <= salMed * 1.15) salMonths.add(String(row[0] || '').slice(0, 7)); } }
         BSF_AUTO_RULES.forEach((rule) => {
           const targetCat = (() => { for (const rx of rule.pick) { const f = [...cats[rule.to]].find((x) => rx.test(x)); if (f) return f; } return rule.strict ? '' : bsfFallbackCat(rule.to, cats[rule.to], catFreq[rule.to]); })();
           if (rule.strict && !targetCat) return;
@@ -17331,11 +17497,11 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
             if (rule.from === rule.to && String(c[1]) === targetCat) continue;
             if (rule.pair) { if (!pairs.has(si + ':' + i)) continue; }
             else if (rule.name) { if (!isOwnerName(desc)) continue; }
-            else if (rule.sal) { if (!salMed || Math.abs(amt) < salMed * 0.85 || Math.abs(amt) > salMed * 1.15 || isOwnerName(desc) || /^[가-힣]{2,4}$/.test(desc) || /이자|결산|환급|대출|보험|정산|포인트|캐시|입출금/.test(desc)) continue; }
+            else if (rule.sal) { const mk = String(row[0] || '').slice(0, 7); const payer = payers.some((x) => desc.includes(x)); const inBand = salMed && Math.abs(amt) >= salMed * 0.85 && Math.abs(amt) <= salMed * 1.15; if (!(payer || (inBand && !salMonths.has(mk) && !isOwnerName(desc) && !/^[가-힣]{2,4}$/.test(desc) && !/이자|결산|환급|대출|보험|정산|포인트|캐시|입출금/.test(desc)))) continue; }
             else if (rule.once) { if (!rule.rx.test(desc) || (descTotal.get(desc) || 0) > 2) continue; }
             else if (rule.exact) { if (desc !== rule.exact) continue; }
             else if ((rule.max && Math.abs(amt) > rule.max) || !rule.rx.test(desc) || (rule.not && rule.not.test(desc))) continue;
-            const key2 = si + ':' + i; if (claimed.has(key2)) continue; claimed.add(key2);
+            const key2 = si + ':' + i; const tg = `${rule.to}>${targetCat}`; if (claimed.has(key2)) { const o = claimedBy.get(key2); if (o && o.t !== tg) conflicts.push({ desc, a: o, b: { k: rule.key, t: tg } }); continue; } claimed.add(key2); claimedBy.set(key2, { k: rule.key, t: tg });
             if (!merchants.has(desc)) merchants.set(desc, { m: desc, rows: [], idx: [], cats: new Map() });
             const g = merchants.get(desc); g.rows.push(row); g.idx.push([si, i]); g.cats.set(String(c[1]), (g.cats.get(String(c[1])) || 0) + 1);
           }
@@ -17383,53 +17549,68 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
             grade: sure ? '유력' : '제안', detail: `같은 거래처 ${rows.length}곳을 가장 많이 쓴 소분류로 통일`, ops: rows.reduce((a, r) => a + r.ops, 0), rank: bsfRankOf(amount), count: rows.reduce((a, r) => a + r.count, 0), amount, note: '같은 거래처를 가장 많이 사용한 소분류로 통일하는 제안임(소수로 흩어진 거래만 이동).', rows, extra: [] });
         });
       });
-      // D 단계: 대분류가 「미분류」로 남은 거래를 기존 분류의 특성과 가장 유사한 대분류·소분류로 옮김(같은 거래처 → 유사도 → 기본 분류)
+      // D 단계: 대분류가 「미분류」로 남은 거래를 기존 분류의 특성과 가장 유사한 대분류·소분류로 옮김(같은 거래처 → 유사도 → 기본 분류), 이어서 소분류 보완
       {
         const UCG = { 수입: 'B-1', 지출: 'B-2', 이체: 'B-3' }; const GENERIC = /^(입금|출금|송금|송금 수취) ?내역$/;
         const train = { 수입: [], 지출: [], 이체: [] }; const subTrain = new Map(); const learn = new Map(); const learnSub = new Map(); const catsBy = { 수입: new Set(), 지출: new Set(), 이체: new Set() };
         bsfState.base.forEach((b) => { for (let i = 1; i < b.sheet.rows.length; i += 1) {
           const c = b.cols[i]; const row = b.sheet.rows[i]; if (!c || !row || !train[c[0]]) continue; const cat = String(c[1] || ''); if (!cat || cat === '미분류') continue;
-          catsBy[c[0]].add(cat); const f = bsfFeat(row); if (!(c[0] === '수입' && /급여/.test(cat))) train[c[0]].push({ f, y: cat });
-          const sub = String(c[2] || ''); const real = sub && sub !== '미분류';
-          if (real) { const k = c[0] + '|' + cat; if (!subTrain.has(k)) subTrain.set(k, []); subTrain.get(k).push({ f, y: sub }); }
-          const d = String(row[5] ?? ''); if (!d.trim() || GENERIC.test(d)) continue;
-          const k1 = c[0] + '|' + d; if (!learn.has(k1)) learn.set(k1, new Map()); learn.get(k1).set(cat, (learn.get(k1).get(cat) || 0) + 1);
+          catsBy[c[0]].add(cat); const f = bsfFeat(row); const sub = String(c[2] || ''); const real = sub && sub !== '미분류'; const d0 = String(row[5] ?? '');
+          if (!(c[0] === '수입' && /급여/.test(cat))) train[c[0]].push({ f, y: cat, sub: real ? sub : '', d: d0 });
+          if (real) { const k = c[0] + '|' + cat; if (!subTrain.has(k)) subTrain.set(k, []); subTrain.get(k).push({ f, y: sub, sub: '', d: d0 }); }
+          if (!d0.trim() || GENERIC.test(d0)) continue;
+          const k1 = c[0] + '|' + d0; if (!learn.has(k1)) learn.set(k1, new Map()); learn.get(k1).set(cat, (learn.get(k1).get(cat) || 0) + 1);
           if (real) { const k2 = k1 + '|' + cat; if (!learnSub.has(k2)) learnSub.set(k2, new Map()); learnSub.get(k2).set(sub, (learnSub.get(k2).get(sub) || 0) + 1); }
         } });
         items.forEach((it) => { if (catsBy[it.toType] && it.toCat && it.toCat !== '미분류') catsBy[it.toType].add(it.toCat); });
-        const models = {}; const subModels = new Map();
-        const model = (type) => (models[type] === undefined ? (models[type] = train[type].length ? bsfNbBuild(train[type]) : null) : models[type]);
-        const subModel = (type, cat) => { const k = type + '|' + cat; if (!subModels.has(k)) subModels.set(k, subTrain.has(k) && new Set(subTrain.get(k).map((x) => x.y)).size >= 1 ? bsfNbBuild(subTrain.get(k)) : null); return subModels.get(k); };
+        const clfs = {}; const subClfs = new Map();
+        const clf = (type) => (clfs[type] === undefined ? (clfs[type] = train[type].length ? bsfClassifierBuild(train[type]) : null) : clfs[type]);
+        const subClf = (type, cat) => { const k = type + '|' + cat; if (!subClfs.has(k)) { const s = subTrain.get(k); subClfs.set(k, s && s.length >= 5 && new Set(s.map((x) => x.y)).size >= 2 ? bsfClassifierBuild(s) : null); } return subClfs.get(k); };
         const top = (m) => [...m.entries()].sort((x, y) => y[1] - x[1])[0];
-        const ucg = new Map();
+        const ucg = new Map(); const sbg = new Map();
+        const addTo = (map, key, init, desc, row, si, i, pr, ev) => {
+          if (!map.has(key)) map.set(key, { ...init, merch: new Map(), minP: 1, sumP: 0, n: 0 });
+          const g = map.get(key); g.minP = Math.min(g.minP, pr); g.sumP += pr; g.n += 1;
+          if (!g.merch.has(desc)) g.merch.set(desc, { m: desc, rows: [], idx: [], ev: ev || [], p: pr }); const mm = g.merch.get(desc); mm.rows.push(row); mm.idx.push([si, i]);
+        };
         bsfState.base.forEach((b, si) => { const src = String(b.sheet.source || ''); const short = src.replace(/_.*$/, '').replace(/\.xlsx$/i, '');
           for (let i = 1; i < b.sheet.rows.length; i += 1) {
             const c = b.cols[i]; const row = b.sheet.rows[i]; if (!c || !row || !UCG[c[0]] || claimed.has(si + ':' + i)) continue;
-            const cur = String(c[1] || ''); if (cur && cur !== '미분류') continue;
-            const type = c[0]; const desc = String(row[5] ?? ''); let target = null; let sub = ''; let basis = ''; let pr = 1;
+            const type = c[0]; const cur = String(c[1] || ''); const desc = String(row[5] ?? '');
+            if (cur && cur !== '미분류') continue;
+            let target = null; let sub = ''; let basis = ''; let pr = 1; let ev = [];
             const lm = learn.get(type + '|' + desc);
-            if (lm) { const rk = top(lm); target = rk[0]; basis = '같은 거래처'; pr = rk[1] / [...lm.values()].reduce((a, v) => a + v, 0); const ls = learnSub.get(type + '|' + desc + '|' + target); if (ls) sub = top(ls)[0]; }
-            if (!target) { const m = model(type); if (m) { const r = m.predict(bsfFeat(row)); if (type === '지출' || r.p >= 0.5) { target = r.y; basis = '유사도'; pr = r.p; } } }
-            if (!target) { target = bsfFallbackCat(type, catsBy[type], catFreq[type]); basis = '기본'; pr = 0; }
-            if (!sub) { const sm = subModel(type, target); if (sm) sub = sm.predict(bsfFeat(row)).y; }
+            if (lm) { const rk = top(lm); target = rk[0]; basis = '같은 거래처'; pr = rk[1] / [...lm.values()].reduce((a, v) => a + v, 0); ev = [`같은 내용의 기존 거래 ${rk[1]}건이 ${target}로 분류되어 있음`]; const ls = learnSub.get(type + '|' + desc + '|' + target); if (ls) sub = top(ls)[0]; }
+            if (!target) { const m = clf(type); if (m) { const r = m.predict(bsfFeat(row)); if (type === '지출' || r.p >= 0.5) { target = r.y; basis = '유사도'; pr = r.p; ev = [`유사도 ${Math.round(r.p * 100)}%`].concat(r.ev); } } }
+            if (!target) { target = bsfFallbackCat(type, catsBy[type], catFreq[type]); basis = '기본'; pr = 0; ev = ['학습할 기존 분류가 없어 기본 분류로 옮김']; }
+            if (!sub) { const sm = subClf(type, target); if (sm) { const r = sm.predict(bsfFeat(row)); if (r.p >= 0.5) sub = r.y; } }
             claimed.add(si + ':' + i);
-            const key = [si, type, basis, target, sub].join('|'); if (!ucg.has(key)) ucg.set(key, { si, src, short, type, target, sub, basis, merch: new Map(), minP: 1, sumP: 0, n: 0 });
-            const g = ucg.get(key); g.minP = Math.min(g.minP, pr); g.sumP += pr; g.n += 1;
-            if (!g.merch.has(desc)) g.merch.set(desc, { m: desc, rows: [], idx: [] }); const mm = g.merch.get(desc); mm.rows.push(row); mm.idx.push([si, i]);
+            addTo(ucg, [si, type, basis, target, sub].join('|'), { si, src, short, type, target, sub, basis }, desc, row, si, i, pr, ev);
           } });
-        ucg.forEach((g) => {
+        // 소분류 보완: 대분류는 맞지만 소분류가 미분류인 거래를 유사도 80% 이상일 때 같은 대분류의 소분류로 옮김
+        bsfState.base.forEach((b, si) => { const src = String(b.sheet.source || ''); const short = src.replace(/_.*$/, '').replace(/\.xlsx$/i, '');
+          for (let i = 1; i < b.sheet.rows.length; i += 1) {
+            const c = b.cols[i]; const row = b.sheet.rows[i]; if (!c || !row || !UCG[c[0]] || claimed.has(si + ':' + i)) continue;
+            const cat = String(c[1] || ''); const sub = String(c[2] || ''); if (!cat || cat === '미분류' || (sub && sub !== '미분류')) continue;
+            const sm = subClf(c[0], cat); if (!sm) continue; const r = sm.predict(bsfFeat(row)); if (r.p < 0.8) continue;
+            claimed.add(si + ':' + i);
+            addTo(sbg, [si, c[0], cat, r.y].join('|'), { si, src, short, type: c[0], target: cat, sub: r.y, basis: '소분류 보완' }, String(row[5] ?? ''), row, si, i, r.p, [`유사도 ${Math.round(r.p * 100)}%`].concat(r.ev));
+          } });
+        const emit = (g) => {
           const dt = new Map(); const b = bsfState.base[g.si];
           for (let i = 1; i < b.sheet.rows.length; i += 1) { const d = String(b.sheet.rows[i]?.[5] ?? ''); dt.set(d, (dt.get(d) || 0) + 1); }
+          const sb = g.basis === '소분류 보완';
           const rows = [...g.merch.values()].map((mm) => { const last = mm.rows.slice().sort((x, y) => (stamp(y) > stamp(x) ? 1 : -1))[0]; const method = mm.rows.length === (dt.get(mm.m) || 0) ? (mm.rows.length > 1 ? '체크' : '1건만 변경') : '체크 안 함(건별)';
-            covered.add(g.src + '|' + mm.m);
-            return { m: mm.m, count: mm.rows.length, amount: mm.rows.reduce((a, r) => a + Math.abs(Number(r[6] || 0)), 0), ld: String(last[0]), lt: String(last[1]), la: Number(last[6] || 0), cur: `${g.type} > 미분류`, curs: [[g.type, '미분류']], method, ops: method === '체크' ? 1 : mm.rows.length, fixed: mm.idx }; }).sort((x, y) => y.amount - x.amount);
+            covered.add(g.src + '|' + mm.m); const cs = sb ? `${g.type} > ${g.target} > 미분류` : `${g.type} > 미분류`;
+            return { m: mm.m, count: mm.rows.length, amount: mm.rows.reduce((a, r) => a + Math.abs(Number(r[6] || 0)), 0), ld: String(last[0]), lt: String(last[1]), la: Number(last[6] || 0), cur: cs, curs: [sb ? [g.type, g.target, '미분류'] : [g.type, '미분류']], method, ops: method === '체크' ? 1 : mm.rows.length, fixed: mm.idx, ev: mm.ev }; }).sort((x, y) => y.amount - x.amount);
           const amount = rows.reduce((a, r) => a + r.amount, 0); const avg = g.n ? Math.round((g.sumP / g.n) * 100) : 0;
           const grade = g.basis !== '기본' && g.minP >= 0.8 ? '유력' : '제안';
-          const why = g.basis === '같은 거래처' ? `같은 거래처가 다른 거래에서 쓰인 분류(일치 비율 ${avg}%)로 옮김` : g.basis === '유사도' ? `기존 분류의 내용·결제수단·금액 특성과 가장 유사한 분류(평균 유사도 ${avg}%)로 옮김` : '비슷한 기존 분류를 찾을 근거가 없어 기본 분류로 옮김';
+          const why = g.basis === '같은 거래처' ? `같은 거래처가 다른 거래에서 쓰인 분류(일치 비율 ${avg}%)로 옮김` : g.basis === '유사도' ? `기존 분류의 내용·결제수단·금액 특성과 가장 유사한 분류(평균 유사도 ${avg}%)로 옮김` : g.basis === '소분류 보완' ? `대분류는 그대로 두고 소분류만 유사도 ${avg}% 이상인 기존 소분류로 옮김` : '비슷한 기존 분류를 찾을 근거가 없어 기본 분류로 옮김';
           const tgt = `${g.type} > ${g.target}${g.sub ? ' > ' + g.sub : ''}`;
-          items.push({ id: `AUTO-UC-${g.type}-${g.basis}-${g.target}-${g.sub || '-'}-${g.short}`, group: UCG[g.type], no: '', name: `미분류 해소(${g.basis}): ${tgt} [${g.short}]`, src: g.src, target: tgt, toType: g.type, toCat: g.target, toSub: g.sub,
-            grade, detail: g.sub || '-', ops: rows.reduce((a, r) => a + r.ops, 0), rank: bsfRankOf(amount), count: rows.reduce((a, r) => a + r.count, 0), amount, note: `대분류가 미분류로 남지 않도록 ${why}. 본인 확인 후 승인함. [확인 필요]`, rows, extra: [] });
-        });
+          items.push({ id: `AUTO-${sb ? 'SB' : 'UC'}-${g.type}-${g.basis}-${g.target}-${g.sub || '-'}-${g.short}`, group: UCG[g.type], no: '', name: `${sb ? '소분류 보완' : '미분류 해소(' + g.basis + ')'}: ${tgt} [${g.short}]`, src: g.src, target: tgt, toType: g.type, toCat: g.target, toSub: g.sub,
+            grade, detail: g.sub || '-', ops: rows.reduce((a, r) => a + r.ops, 0), rank: bsfRankOf(amount), count: rows.reduce((a, r) => a + r.count, 0), amount, note: `${sb ? '' : '대분류가 미분류로 남지 않도록 '}${why}. 본인 확인 후 승인함. [확인 필요]`, rows, extra: [] });
+        };
+        ucg.forEach(emit); sbg.forEach(emit);
       }
       items.sort((x, y) => x.group.localeCompare(y.group) || y.amount - x.amount);
       items.forEach((it, i) => { it.no = String(i + 1); });
@@ -17466,7 +17647,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         `금액이 큰 순서로 대분류 간 이동(A)을 먼저 하고, 소분류 간 이동(B)을 나중에 함. A만 수입·지출 합계를 바꾸며, 승인하면 수입 ${incDelta >= 0 ? '+' : '-'}${bsfFmt(Math.abs(incDelta))}원, 지출 ${expDelta >= 0 ? '+' : '-'}${bsfFmt(Math.abs(expDelta))}원이 바뀜.`,
         `같은 이름에 다른 분류가 섞인 거래처(${mixed}개)는 일괄 변경 시 함께 바뀔 수 있으므로 표의 방법을 따름.`,
         `연결된 RAW DATA ${files.length}개 파일(${bsfFmt(totalRows)}건)에 대해 등록된 분류 수정 작업서가 없어 별도 작업서의 분류 규칙으로 탐지한 제안이며, 승인 전 본인 확인이 필요함. [확인 필요]`];
-      return { title: '연결된 RAW DATA 분류 수정 레포트(자동 탐지)', base: files.join(', '), date: BSF_DATA.date, groups, conclusion, summary,
+      return { title: '연결된 RAW DATA 분류 수정 레포트(자동 탐지)', base: files.join(', '), date: BSF_DATA.date, groups, conclusion, summary, conflicts: bsfConflictSummary(conflicts),
         top10: items.slice().sort((x, y) => y.amount - x.amount).slice(0, 10).map((it, i) => [String(i + 1), it.group, `${it.no}. ${it.name}`, it.target, String(it.count), bsfFmt(it.amount), String(it.ops), it.grade]),
         items, sec4, sec4notes: ['후보에 들지 않은 거래처이며 자동 승인 대상이 아님.', '가족·본인 명의 송수금은 이체로 보고, 그 밖의 판단은 본인 확인 후 정함(제안).', '소분류 이름은 각 파일에 실제 있는 이름만 사용하며, 없으면 B 항목을 만들지 않음.'] };
     }
@@ -17591,6 +17772,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     function bsfTargets(mode) {
       const all = bsfView().items.map((it) => it.id);
       if (mode === 'approve-all') return all.filter((id) => !bsfState.approved.has(id));
+      if (mode === 'approve-safe') { const g = new Map(bsfView().items.map((it) => [it.id, it.grade])); return all.filter((id) => !bsfState.approved.has(id) && ['확실', '유력', '확정'].includes(g.get(id))); }
       if (mode === 'approve-sel') return all.filter((id) => bsfState.selected.has(id) && !bsfState.approved.has(id));
       if (mode === 'revert-all') return all.filter((id) => bsfState.approved.has(id));
       if (mode === 'revert-sel') return all.filter((id) => bsfState.selected.has(id) && bsfState.approved.has(id));
@@ -17615,7 +17797,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     function bsfItemTitle(it) { return `${it.group} · ${it.no}. ${it.name} → 수정 후: ${it.target}`; }
     function bsfRowsTable(it, mode) {
       const m = bsfCompute()[it.id]; const has = bsfHasData(); const done = bsfState.approved.has(it.id);
-      const head = ['완료', '거래처(내용)', '건수', '금액(원)', '최근 거래(날짜 시간)', '최근 거래 금액', '수정 전', '방법', 'RAW 대조'];
+      const hasEv = it.rows.some((r) => r.ev && r.ev.length); const head = ['완료', '거래처(내용)', '건수', '금액(원)', '최근 거래(날짜 시간)', '최근 거래 금액', '수정 전', '방법', 'RAW 대조'].concat(hasEv ? ['근거(가장 유사한 기존 거래)'] : []);
       const body = it.rows.map((r, i) => {
         let check = '-';
         if (has) {
@@ -17623,7 +17805,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
           check = it._period ? '<span class="bsf-ok">✓ 선택 기간</span>' : (x.count === r.count && x.amount === r.amount) ? '<span class="bsf-ok">✓ 일치</span>' : `<span class="bsf-warn">⚠ 실제 ${bsfFmt(x.count)}건 · ${bsfFmt(x.amount)}원 <b>[확인 필요]</b></span>`;
         }
         const pop = mode === 'view' ? ` bsf-pop" data-bsf-pop="r:${bsfEsc(it.id)}:${r._src ?? i}" title="클릭하면 상세 내역을 팝업으로 봅니다` : '';
-        return `<tr><td class="c">${done ? '☑' : '☐'}</td><td class="l${pop}">${bsfEsc(r.m)}</td><td class="n${pop}">${bsfFmt(r.count)}</td><td class="n${pop}">${bsfFmt(r.amount)}</td><td class="c">${bsfEsc(r.ld)} ${bsfEsc(r.lt)}</td><td class="n">${bsfFmt(r.la)}</td><td class="l">${bsfEsc(r.cur)}</td><td class="l">${bsfEsc(r.method)}</td><td class="l">${check}</td></tr>`;
+        return `<tr><td class="c">${done ? '☑' : '☐'}</td><td class="l${pop}">${bsfEsc(r.m)}</td><td class="n${pop}">${bsfFmt(r.count)}</td><td class="n${pop}">${bsfFmt(r.amount)}</td><td class="c">${bsfEsc(r.ld)} ${bsfEsc(r.lt)}</td><td class="n">${bsfFmt(r.la)}</td><td class="l">${bsfEsc(r.cur)}</td><td class="l">${bsfEsc(r.method)}</td><td class="l">${check}</td>${hasEv ? `<td class="l">${(r.ev || []).map(bsfEsc).join('<br>') || '-'}</td>` : ''}</tr>`;
       }).join('');
       let html = `<table class="bsf-table"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
       if (it.extra.length) {
@@ -17702,6 +17884,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       .bsf-btn { border: 1.5px solid #405de6; background: #fff; color: #405de6; font-weight: 800; border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; font-family: inherit; }
       .bsf-btn.primary { background: #405de6; color: #fff; } .bsf-btn.danger { border-color: #d11a2a; color: #d11a2a; } .bsf-btn.danger.fill { background: #d11a2a; color: #fff; }
       .bsf-btn.ghost { border-color: #94a3b8; color: #475569; } .bsf-btn:disabled { opacity: .45; cursor: not-allowed; }
+      .bsf-det { border: 1px solid #d5deec; border-radius: 10px; padding: 8px 12px; margin: 10px 0; background: #fbfcff; } .bsf-det summary { cursor: pointer; font-weight: 800; }
+      .bsf-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 8px 0; } .bsf-form label { display: flex; flex-direction: column; font-size: 11.5px; font-weight: 700; gap: 3px; } .bsf-form input, .bsf-form select { border: 1px solid #c3cde0; border-radius: 6px; padding: 5px 8px; font-size: 12px; font-family: inherit; }
       .bsf-stat { font-weight: 800; font-size: 12px; color: #334155; }
       .bsf-confirm { width: 100%; background: #fff7ed; border: 1.5px solid #fb923c; border-radius: 8px; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-weight: 700; }
       .bsf-msg { width: 100%; background: #ecfdf5; border: 1px solid #86efac; border-radius: 8px; padding: 6px 10px; font-weight: 700; color: #166534; } .bsf-msg.warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
@@ -17793,6 +17977,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
           <span class="bsf-stat" id="bsfStat">승인 ${ap.length}/${totalItems}개 항목 · 적용 ${bsfFmt(applied)}건 · 선택 ${sel}개</span><span class="sp"></span>
           <button type="button" class="bsf-btn ghost" data-bsf-act="select-all">전체 선택/해제</button>
           <button type="button" class="bsf-btn" data-bsf-act="approve-sel" ${has ? '' : 'disabled'}>선택 항목 승인</button>
+          <button type="button" class="bsf-btn" data-bsf-act="approve-safe" ${has ? '' : 'disabled'}>확실·유력만 일괄 승인</button>
           <button type="button" class="bsf-btn primary" data-bsf-act="approve-all" ${has ? '' : 'disabled'}>전체 일괄 승인</button>
           <button type="button" class="bsf-btn danger" data-bsf-act="revert-sel" ${has ? '' : 'disabled'}>선택 항목 원복</button>
           <button type="button" class="bsf-btn danger" data-bsf-act="revert-all" ${has ? '' : 'disabled'}>전체 원복</button>
@@ -17800,7 +17985,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
           <button type="button" class="bsf-btn ghost" data-bsf-act="print">인쇄(현재 승인 상태)</button>
           ${confirm}${msg}${nodata}
         </div>
-        ${bsfReportBody('view')}</div>`;
+        ${bsfExtraPanels()}${bsfReportBody('view')}</div>`;
       if (panel) panel.scrollTop = top;
     }
     // 숫자·내역 클릭 → 기존 RAW DATA 상세 팝업으로 해당 거래 보기
@@ -17840,6 +18025,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const act = t.closest('[data-bsf-act]');
       if (act) {
         const a = act.dataset.bsfAct;
+        if (a.startsWith('x-')) { bsfXAct(a, act); return; }
         if (a === 'confirm') bsfConfirm();
         else if (a === 'cancel') { bsfState.pending = null; renderBsf(); }
         else if (a === 'select-all') { const all = bsfView().items.every((it) => bsfState.selected.has(it.id)); bsfView().items.forEach((it) => (all ? bsfState.selected.delete(it.id) : bsfState.selected.add(it.id))); renderBsf(); }
