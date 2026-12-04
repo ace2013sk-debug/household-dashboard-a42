@@ -5389,6 +5389,7 @@ window.__TWO_RAW_DEFAULT_DATA = {"summary":{"period":"2025-08 ~ 2026-08","totalT
       Object.assign(data.summary || {}, { totalSalary: total, avgMonthlySalary: total / (data.months.length || 1) });
     })(defaultData);
     markHouseholdTransfers(defaultData.transactionRecords || []);
+    applyUserRules(defaultData.transactionRecords || []);
     let activeView = 'personal';
     let charts = {};
     let selectedFile = null;
@@ -15458,12 +15459,38 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       return changed;
     }
 
+    // USER_RULES_V1: 사용자가 확인한 분류 규칙 (RAW DATA는 바꾸지 않는다)
+    // ① 가족 명의 출금(미분류)은 이체 ② 은행의 카드대금 출금은 이체(카드 사용 내역과 중복 집계 방지) ③ 국세·지방세(미분류)는 세금
+    function applyUserRules(records) {
+      records.forEach((row) => {
+        if (row.type !== '지출') return;
+        const [mainKey, subKey] = 'main_cat' in row ? ['main_cat', 'sub_cat'] : ['mainCat', 'subCat'];
+        const desc = String(row.desc || '').trim();
+        const unclassified = !row[mainKey] || row[mainKey] === '미분류';
+        if (unclassified && /^(윤지혜|김봄)$/.test(desc)) {
+          Object.assign(row, { type: '이체', group: '가족/대여·상환 이동', category: '가족 간 이동', fixed: '비소비', [mainKey]: '2. 가족', [subKey]: '가족 간 이동' });
+          return;
+        }
+        const cardBill = /^(신한카드|KB카드출금|NH카드인터넷|롯데카드\(주\))$/.test(desc) && /통장|예금/.test(String(row.payment || ''));
+        if (cardBill) {
+          Object.assign(row, { type: '이체', [mainKey]: '카드대금', [subKey]: '미분류' });
+        } else if (unclassified && /국세|지방세/.test(desc)) {
+          Object.assign(row, { [mainKey]: '1. 생활비', [subKey]: '1.11. 세금' });
+        } else {
+          return;
+        }
+        const [group, category, fixed] = classify({ main_cat: row[mainKey], sub_cat: row[subKey], desc: row.desc, payment: row.payment, type: row.type, amount: row.amount });
+        Object.assign(row, { group, category, fixed });
+      });
+    }
+
     function analyzeTransactions(rows) {
       const transactions = normalizeTransactionInputs(rows).map((tx) => {
         const [group, category, fixed] = classify(tx);
         return { ...tx, group, category, fixed, inflow: Math.max(tx.amount, 0), outflow: Math.max(-tx.amount, 0) };
       }).filter(Boolean);
       markHouseholdTransfers(transactions);
+      applyUserRules(transactions);
 
       if (transactions.length === 0) throw new Error('읽을 수 있는 거래 행이 없습니다.');
       const months = Array.from(new Set(transactions.map((tx) => tx.month))).sort();
