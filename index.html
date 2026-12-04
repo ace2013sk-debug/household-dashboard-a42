@@ -17948,7 +17948,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     function bsfItemTitle(it) { return `${it.group} · ${it.no}. ${it.name} → 수정 후: ${it.target}`; }
     function bsfRowsTable(it, mode) {
       const m = bsfCompute()[it.id]; const has = bsfHasData(); const done = bsfState.approved.has(it.id);
-      const hasEv = it.rows.some((r) => r.ev && r.ev.length); const head = ['완료', '거래처(내용)', '건수', '금액(원)', '최근 거래(날짜 시간)', '최근 거래 금액', '수정 전', '방법', 'RAW 대조'].concat(hasEv ? ['근거(가장 유사한 기존 거래)'] : []);
+      const hasEv = false; const head = ['완료', '거래처(내용)', '건수', '금액(원)', '최근 거래(날짜 시간)', '최근 거래 금액', '수정 전', '방법', 'RAW 대조'].concat(hasEv ? ['근거(가장 유사한 기존 거래)'] : []);
       const body = it.rows.map((r, i) => {
         let check = '-';
         if (has) {
