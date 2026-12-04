@@ -11136,6 +11136,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         // EXPENSE_DETAIL_RAW_SIGN_ALIGNMENT_V1: preserve the ledger sign in
         // raw mode so refund rows remain positive and match popup/RAW DATA totals.
         if (expenseSignMode === 'raw') return signedLedgerAmount(row);
+        // EXPENSE_REFUND_NET_V1: 지출 타입의 입금(환급·취소)은 지출에서 차감한다
+        if (normalize(row?.type || '') === '지출' && signed > 0) return -signed;
         const magnitude = Math.abs(isLivingExpenseGroup(row) ? canonicalExpenseAmount(row) : (outflow || amount));
         return magnitude;
       }
