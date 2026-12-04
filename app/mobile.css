@@ -73,4 +73,52 @@ body .view .m-donut-list i{flex:0 0 10px;height:10px;margin-top:3px;border-radiu
 body .view .m-donut-list span{flex:1;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
 body .view .m-donut-list b{white-space:nowrap;text-align:right}
 body.number-mask-enabled .view .m-donut-list b{filter:blur(6px);user-select:none}
+/* M_CALENDAR_TABS_V1: 하단 5개 탭 */
+body #mTabs{position:fixed;left:0;right:0;bottom:0;z-index:2147482500;display:grid;grid-template-columns:repeat(5,1fr);height:calc(62px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--line)}
+body #mTabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;color:#6b7280;font-size:11px;font-weight:700;padding:0}
+body #mTabs button.on{color:#4338ca}
+body #mTabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* 기존 메뉴는 '전체' 탭을 눌렀을 때만 펼친다 */
+body .app>.sidebar{display:none!important}
+body.m-menu-open .app>.sidebar{display:block!important;top:0!important;bottom:calc(62px + env(safe-area-inset-bottom))!important;height:auto!important;overflow-y:auto!important;padding:8px!important}
+body.m-menu-open .sidebar .menu{display:block!important;overflow:visible!important;height:auto!important}
+body.m-menu-open .sidebar .menu-group{display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px!important;margin-bottom:12px!important}
+body.m-menu-open .sidebar .menu-label{display:block!important;grid-column:1/-1;font-size:12px;font-weight:700;color:#6b7280}
+body.m-menu-open .sidebar .nav-item{width:auto!important;flex:none!important;height:64px!important}
+body.m-menu-open .sidebar .nav-item[data-view="llm"]{display:none!important}
+/* 달력 홈 */
+body #mCal{display:none}
+body.m-cal-on .app>.content>*:not(#mCal){display:none!important}
+body.m-cal-on #mCal{display:flex;flex-direction:column;gap:8px;color:#111827}
+body #mCal button{min-height:0;font-family:inherit}
+body #mCal .m-cal-head{display:flex;align-items:center;justify-content:space-between}
+body #mCal .m-cal-title{font-size:18px}
+body #mCal .m-cal-move{width:44px;height:40px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:22px}
+body #mCal .m-cal-move:disabled{opacity:.3}
+body #mCal .m-cal-members{display:flex;gap:6px;justify-content:center}
+body #mCal .m-cal-members button{padding:6px 16px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:12px;font-weight:700}
+body #mCal .m-cal-members button.on{background:#4338ca;border-color:#4338ca;color:#fff}
+body #mCal .m-cal-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+body #mCal .m-cal-sum div{display:flex;flex-direction:column;gap:2px;min-width:0;padding:8px 6px;border:1px solid var(--line);border-radius:12px;background:#fff}
+body #mCal .m-cal-sum small{font-size:11px;color:#6b7280}
+body #mCal .m-cal-sum b{font-size:12px;overflow-wrap:anywhere}
+body #mCal .inc{color:#1d4ed8}
+body #mCal .exp{color:#dc2626}
+body #mCal .move{color:#6b7280}
+body #mCal .m-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:4px;border:1px solid var(--line);border-radius:12px;background:#fff}
+body #mCal .m-cal-week{text-align:center;font-size:11px;color:#6b7280;padding:2px 0}
+body #mCal .m-cal-day{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;height:50px;padding:3px 0;border:1px solid transparent;border-radius:8px;background:none;overflow:hidden}
+body #mCal .m-cal-day em{font-style:normal;font-size:12px;font-weight:700;color:#111827}
+body #mCal .m-cal-day span{font-size:9px;line-height:1.25;white-space:nowrap;letter-spacing:-.3px}
+body #mCal .m-cal-day.on{border-color:#4338ca;background:#eef2ff}
+body #mCal .m-cal-daytitle{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:12px;padding:4px 2px}
+body #mCal .m-cal-daytitle strong{font-size:14px;white-space:nowrap}
+body #mCal .m-cal-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;background:#fff}
+body #mCal .m-cal-list li{display:flex;justify-content:space-between;gap:8px;padding:9px 10px;border-top:1px solid var(--line);font-size:12px}
+body #mCal .m-cal-list li:first-child{border-top:0}
+body #mCal .m-cal-list div{display:flex;flex-direction:column;gap:2px;min-width:0}
+body #mCal .m-cal-list small{color:#6b7280;overflow-wrap:anywhere}
+body #mCal .m-cal-list>li>span{white-space:nowrap;font-weight:700}
+body #mCal .m-cal-note{margin:0;font-size:11px;color:#6b7280}
+body.number-mask-enabled #mCal .m-money{filter:blur(6px);user-select:none}
 }
