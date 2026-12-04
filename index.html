@@ -17175,7 +17175,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
             const idx = (mt[it.id]?.rows[i]?.idx || []).filter(([si, k]) => pk.has(String(bsfState.base[si].sheet.rows[k][0] || '').slice(0, 7)));
             if (!idx.length) return;
             const rs = idx.map(([si, k]) => bsfState.base[si].sheet.rows[k]); const last = rs.slice().sort((x, y) => (stamp(y) > stamp(x) ? 1 : -1))[0];
-            const cnt = idx.length; const amount = Math.abs(rs.reduce((a, x) => a + Number(x[6] || 0), 0));
+            const cnt = idx.length; const amount = rs.reduce((a, x) => a + Math.abs(Number(x[6] || 0)), 0);
             rows.push({ ...r, count: cnt, amount, ld: String(last[0]), lt: String(last[1]), la: Number(last[6] || 0), ops: r.ops != null ? Math.min(r.ops, cnt) : undefined, _src: i });
           });
           if (!rows.length) return null;
@@ -17301,7 +17301,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
             const curCats = [...g.cats.entries()].sort((x, y) => y[1] - x[1]).map((e) => e[0]);
             const total = descTotal.get(g.m) || g.rows.length;
             const method = g.rows.length === total ? (g.rows.length > 1 ? '체크' : '1건만 변경') : '체크 안 함(건별)';
-            return { m: g.m, count: g.rows.length, amount: Math.abs(g.rows.reduce((a, r) => a + Number(r[6] || 0), 0)), ld: String(last[0]), lt: String(last[1]), la: Number(last[6] || 0),
+            return { m: g.m, count: g.rows.length, amount: g.rows.reduce((a, r) => a + Math.abs(Number(r[6] || 0)), 0), ld: String(last[0]), lt: String(last[1]), la: Number(last[6] || 0),
               cur: curCats.map((x) => `${rule.from} > ${x}`).join(', '), curs: curCats.map((x) => [rule.from, x]), method, ops: method === '체크' ? 1 : g.rows.length, fixed: g.idx };
           }).sort((x, y) => y.amount - x.amount);
           rows.forEach((r) => covered.add(src + '|' + r.m));
@@ -17328,7 +17328,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
           const u = unify.get(key); u.share.push(ranked[0][1] / total);
           const last = move.slice().sort((x, y) => (stamp(y.row) > stamp(x.row) ? 1 : -1))[0].row;
           const curCats = [...new Set(move.map((r) => r.cat))];
-          const amount = Math.abs(move.reduce((a, r) => a + Number(r.row[6] || 0), 0));
+          const amount = move.reduce((a, r) => a + Math.abs(Number(r.row[6] || 0)), 0);
           u.rows.push({ m: g.desc, count: move.length, amount, ld: String(last[0]), lt: String(last[1]), la: Number(last[6] || 0), cur: curCats.map((x) => `${g.type} > ${x}`).join(', '), curs: curCats.map((x) => [g.type, x]), method: '체크 안 함(건별)', ops: move.length, fixed: move.map((r) => [si, r.i]) });
           move.forEach((r) => claimed.add(si + ':' + r.i));
         });
@@ -17381,7 +17381,9 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const bsfFmt = (n) => Number(n || 0).toLocaleString('ko-KR');
     const bsfEsc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const bsfLedgers = () => ((dashboardData.rawData || {}).sheets || []).filter((sheet) => String(sheet?.name || '').trim() === '가계부 내역');
-    const bsfIsWork = () => bsfLedgers().some((sheet) => /박영균/.test(String(sheet?.source || '')));
+    // 작업서(BSF_DATA)는 10,185건짜리 영균_v1.xlsx 기준으로 쓴 것이라, 건수·금액이 그 파일에서만 맞는다. 다른 RAW DATA에는 쓰지 않고 연결된 데이터로 직접 계산(자동 탐지)한다.
+    const BSF_WORK_ROWS = 10185;
+    const bsfIsWork = () => bsfLedgers().some((sheet) => /박영균/.test(String(sheet?.source || '')) && ((sheet.rows || []).length - 1) === BSF_WORK_ROWS);
     const bsfSheets = () => (bsfIsWork() ? bsfLedgers().filter((sheet) => /박영균/.test(String(sheet?.source || ''))) : bsfLedgers());
     const bsfHasData = () => bsfSheets().length > 0;
     function bsfSave() { /* 승인 이력은 저장하지 않음: 접속할 때마다 엑셀 RAW DATA 원본 숫자로 시작하고, 이 화면에서 승인한 경우에만 이번 접속 동안 반영 */ }
@@ -17431,8 +17433,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
             idx = idx.filter(([si, i]) => { const row = bsfState.base[si].sheet.rows[i]; return !item.extra.some((e) => e.date === String(row[0]) && e.time === String(row[1]) && Number(row[6]) === e.amt); });
           }
           idx.forEach(([si, i]) => { const key = si + ':' + i; if (claimed.has(key)) overlaps.push([key, claimed.get(key), item.id]); else claimed.set(key, item.id); });
-          const sum = idx.reduce((acc, [si, i]) => acc + Number(bsfState.base[si].sheet.rows[i][6] || 0), 0);
-          return { idx, count: idx.length, amount: Math.abs(sum) };
+          const sum = idx.reduce((acc, [si, i]) => acc + Math.abs(Number(bsfState.base[si].sheet.rows[i][6] || 0)), 0);
+          return { idx, count: idx.length, amount: sum };
         });
         result[item.id] = { rows, count: rows.reduce((a, r) => a + r.count, 0), amount: rows.reduce((a, r) => a + r.amount, 0) };
       });
@@ -17735,7 +17737,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const titleNode = document.getElementById('rawDataPopupTitle'); const meta = document.getElementById('rawDataPopupMeta'); const popup = document.getElementById('rawDataPopup');
       if (!titleNode || !meta || !popup) return;
       titleNode.textContent = '';
-      const parts = [pk ? bsfPeriodLabel() : '전체 월', title, '수정 전 분류 기준', `${krw.format(rows.length)}건`, `합계 ${total.toLocaleString('ko-KR')}원`].filter(Boolean);
+      const parts = [pk ? bsfPeriodLabel() : '전체 월', title, '수정 전 분류 기준', `${krw.format(rows.length)}건`, `합계 ${rows.reduce((x, r) => x + Math.abs(r.amount), 0).toLocaleString('ko-KR')}원`].filter(Boolean);
       meta.innerHTML = parts.map((part, i) => `<button class="raw-data-popup-summary-chip${i === parts.length - 1 ? (total < 0 ? ' total-negative' : ' total-positive') : ''}" type="button" disabled>${bsfEsc(part)}</button>`).join(' ');
       renderRawDataPopupPage(); popup.hidden = false;
     }
