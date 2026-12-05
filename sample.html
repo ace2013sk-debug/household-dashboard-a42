@@ -4146,7 +4146,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 #view-value-report .vr-pop:hover{background:rgba(255,222,150,.28);border-radius:6px}
 #view-value-report circle.vr-pop:hover{opacity:.8;background:none}
     /* VR_TEXT_PARITY_V1: 넓은 화면에서 「부자 아빠」와 같은 글자 크기 기준(인쇄 영역에는 적용하지 않음) */
-    @media screen and (min-width:1100px){
+    @media screen {
       #view-value-report h2{font-size:19px}
       #view-value-report .vr-top-row{margin-bottom:5px}
       #view-value-report .vr-page{padding:9px 11px}
@@ -18339,7 +18339,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       if (panel.clientHeight < 200) return;
       pg.style.zoom = ''; pg.style.removeProperty('--vr-ph');
       const over = () => panel.scrollHeight > panel.clientHeight;
-      if (window.matchMedia('(min-width:1100px)').matches) {
+      if (panel.clientWidth >= 1100) {
         // VR_TEXT_PARITY_V1: 「부자 아빠」와 같은 배율을 쓰고, 넘치면 사진 높이부터 줄인다.
         const k = vrTargetZoom(panel); let photo = 120;
         pg.style.zoom = String(k); pg.style.setProperty('--vr-ph', photo + 'px');
