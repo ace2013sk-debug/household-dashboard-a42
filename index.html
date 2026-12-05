@@ -5430,7 +5430,7 @@ window.__TWO_RAW_DEFAULT_DATA = {"summary":{"period":"2025-08 ~ 2026-08","totalT
     function bsfStdRegroup(records) {
       records.forEach((row) => {
         if (row.type === '이체' && row.main_cat === '8. 카드 출금') Object.assign(row, { group: '카드대금정산', category: '카드대금', fixed: '비소비' });
-        else if (row.type === '지출' && /^생활소비/.test(row.group) && row.main_cat === '5. 사업' && /^(1\. 청소비|2\. 공과금|4\. 운영비)$/.test(row.sub_cat)) Object.assign(row, { group: '쉐하/부동산 비용', category: '쉐어하우스', fixed: '운영비' });
+        else if (row.type === '지출' && /^생활소비/.test(row.group) && row.main_cat === '5. 사업' && (/^(1\. 청소비|2\. 공과금)$/.test(row.sub_cat) || (row.sub_cat === '5.1.운영비' && !/성현/.test(`${row.sourceName} ${row.member}`)))) Object.assign(row, { group: '쉐하/부동산 비용', category: '쉐어하우스', fixed: '운영비' });
       });
     }
     // SALARY_EXCLUDE_TRANSFER_V1: 저장된 분류 중 이체가 급여로 잡힌 행을 같은 규칙으로 다시 분류한다(RAW DATA는 그대로).
@@ -17677,7 +17677,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     }
     // ===== 분류 체계 통일(성현 원본 기준): 성현 파일이 연결돼 있으면 모든 수정 결과를 성현의 대분류·소분류로 맞춤 =====
     // 성현 원본에 없어 사용자가 추가로 확정한 지출 분류
-    const BSF_STD_ADD = [['1. 생활비', '1.3. 지혜 용돈'], ['1. 생활비', '1.9. 통신비'], ['2. 부부', '5. 건강'], ['3. 봄이', '2. 식비'], ['3. 봄이', '5. 시터비'], ['3. 봄이', '6. 교육비'], ['4. 부부 외', '3. 가족 의료비'], ['5. 사업', '1. 청소비'], ['5. 사업', '2. 공과금'], ['5. 사업', '4. 운영비'], ['9. 윤가네', '1. 운영비']];
+    const BSF_STD_ADD = [['1. 생활비', '1.3. 지혜 용돈'], ['1. 생활비', '1.9. 통신비'], ['2. 부부', '5. 건강'], ['3. 봄이', '2. 식비'], ['3. 봄이', '5. 시터비'], ['3. 봄이', '6. 교육비'], ['4. 부부 외', '3. 가족 의료비'], ['5. 사업', '1. 청소비'], ['5. 사업', '2. 공과금'], ['9. 윤가네', '1. 운영비']];
     const BSF_STD_LIVING = { '1. 장보기': '1.1. 장보기', '2. 외식비': '1.2. 외식비', '3. 지혜 용돈': '1.3. 지혜 용돈', '6. 관리비': '1.6. 관리비', '7. 교통비': '1.7. 교통비', '8. 주유비': '1.8. 주유비', '9. 통신비': '1.9. 통신비' };
     const BSF_STD_FAMILY = [[/김성현/, '3. 성현', ''], [/윤지혜/, '2. 가족', '1. 아내'], [/윤지현/, '2. 가족', '3. 처제'], [/서정옥/, '2. 가족', '2. 어머니'], [/김영문/, '2. 가족', '3. 아버지'], [/김봄/, '2. 가족', '']];
     const bsfStdOn = () => bsfState.base.some((b) => /^성현/.test(String(b.sheet.source || '')));
@@ -17686,7 +17686,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const s = sub && sub !== '미분류' ? sub : '';
       if (type === '지출') {
         if (cat === '1. 생활비') return [cat, BSF_STD_LIVING[s] || s];
-        if (cat === '5. 쉐어하우스') return ['5. 사업', s];
+        if (cat === '5. 쉐어하우스' || cat === '5. 사업') return ['5. 사업', s === '4. 운영비' ? '5.1.운영비' : s];
         if (cat === '9. 윤가네') return [cat, s || '1. 운영비'];
       } else if (type === '수입') {
         if (cat === '급여') return ['1. 급여', s];
