@@ -14813,6 +14813,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       applyPageDefaultMonthSelection(nextView, dashboardData);
       renderTransactionSlicers(dashboardData);
       renderTransactionSummary(dashboardData);
+      if (nextView === 'overview') renderUnifiedPeriodKpis(dashboardData);
       if (nextView === 'bank-assets') {
         // BANK_ASSET_DEFAULT_COMBINED_V1: 자산 페이지 기본값은 업로드된 RAW DATA 전체다.
         const assetSourceEntries = visibleRawSheetEntries(dashboardData.rawData || {});
@@ -14900,12 +14901,14 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       const prev = document.getElementById('rawDataPopupPrev');
       const next = document.getElementById('rawDataPopupNext');
       if (!body || !pageText || !prev || !next || !rawPopupState) return;
+      const openRawButton = document.getElementById('rawDataPopupOpenRaw');
+      if (openRawButton) openRawButton.hidden = Boolean(rawPopupState.noRaw);
       const totalPages = Math.max(1, Math.ceil(rawPopupState.rows.length / rawPopupState.pageSize));
       rawPopupState.page = Math.min(Math.max(rawPopupState.page, 1), totalPages);
       const start = (rawPopupState.page - 1) * rawPopupState.pageSize;
       const displayRows = rawPopupState.rows.slice(start, start + rawPopupState.pageSize);
       body.innerHTML = displayRows.length
-        ? `<table class="raw-popup-table"><thead><tr>${rawPopupState.headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${displayRows.map((row) => `<tr class="raw-popup-row">${rawPopupState.values(row).map((value, index) => `<td class="${index === 6 ? 'num' : ''}">${escapeHtml(index === 6 ? (Number(String(value).replace(/,/g, '')) || 0).toLocaleString('ko-KR') : value)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+        ? `<table class="raw-popup-table"><thead><tr>${rawPopupState.headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${displayRows.map((row) => `<tr class="raw-popup-row">${rawPopupState.values(row).map((value, index) => `<td class="${(rawPopupState.numCols || [6]).includes(index) ? 'num' : ''}">${escapeHtml(!rawPopupState.numCols && index === 6 ? (Number(String(value).replace(/,/g, '')) || 0).toLocaleString('ko-KR') : value)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
         : '<div class="raw-popup-empty">조건에 맞는 RAW DATA가 없습니다.</div>';
       pageText.textContent = `${rawPopupState.page} / ${totalPages}쪽`;
       prev.disabled = rawPopupState.page <= 1;
@@ -19960,6 +19963,196 @@ body .sidebar .brand{flex-shrink:0}
     // 펼친 하위 메뉴가 화면 밖이면 보이는 위치까지만 이동
     if(!collapsed) btn.parentElement.scrollIntoView({block:'nearest'});
   }));
+})();
+</script>
+<style id="card-popup-css">
+/* CARD_POPUP_V1: 요약 카드의 숫자·항목을 누르면 근거 목록 팝업 */
+.kpi-row .kpi,.mini-kpi-row .mini-kpi,.loan-result-grid .loan-result,.scenario .result-grid .result{cursor:pointer}
+.kpi-row .kpi:hover,.mini-kpi-row .mini-kpi:hover,.loan-result-grid .loan-result:hover,.scenario .result-grid .result:hover{box-shadow:0 0 0 2px rgba(64,93,230,.35)}
+.kpi-row .kpi:focus-visible,.mini-kpi-row .mini-kpi:focus-visible,.loan-result-grid .loan-result:focus-visible,.scenario .result-grid .result:focus-visible{outline:2px solid #405de6;outline-offset:1px}
+.kpi-row .kpi>span:hover{text-decoration:underline}
+#view-rich-dad .bj-total,#view-rich-dad .bj-top,#view-rich-dad .bj-head>div,#view-rich-dad .bj-ico{cursor:pointer}
+#view-rich-dad .bj-total:hover,#view-rich-dad .bj-top:hover,#view-rich-dad .bj-head>div:hover b{text-decoration:underline}
+#rawDataPopup #rawDataPopupOpenRaw[hidden]{display:none!important}
+</style>
+<script id="card-popup-js">
+(()=>{
+  const CARDS='.kpi-row .kpi,.mini-kpi-row .mini-kpi,.loan-result-grid .loan-result,.scenario .result-grid .result';
+  const TX_HEADERS=['날짜','엑셀','타입','대분류','소분류','내용','금액','결제수단'];
+  const num=(v)=>Number(String(v??0).replace(/,/g,''))||0;
+  const won=(v)=>Math.round(num(v)).toLocaleString('ko-KR');
+  const sum=(list,f)=>list.reduce((a,x)=>a+f(x),0);
+  const keyOf=(r)=>r.monthKey||monthKeyFromParts(r.year,r.month);
+  const periodLabel=()=>{const k=[...selectedTransactionMonthKeys(dashboardData)].sort();return k.length===1?monthLabelFromKey(k[0]):`${monthLabelFromKey(k[0])} ~ ${monthLabelFromKey(k[k.length-1])} (${k.length}개월)`;};
+  const sourceLabel=()=>{const all=[...document.querySelectorAll('#globalRawSourceButtons button')];const on=all.filter((b)=>b.classList.contains('active'));return !on.length||on.length===all.length?'전체 파일':on.map((b)=>b.textContent.trim()).join('·');};
+
+  function show({parts,headers,rows,values,numCols,total}){
+    const popup=document.getElementById('rawDataPopup'),meta=document.getElementById('rawDataPopupMeta'),title=document.getElementById('rawDataPopupTitle');
+    if(!popup||!meta||!title)return;
+    const dir=total<0?'asc':'desc';
+    rawPopupState={rows,headers,values,page:1,pageSize:RAW_POPUP_PAGE_SIZE,monthKey:'',typeLabels:[],major:'',sub:'',amountSortDirection:dir,numCols,noRaw:Boolean(numCols)};
+    title.textContent='';
+    const list=parts.filter(Boolean);
+    meta.innerHTML=list.map((p,i)=>`<button class="raw-data-popup-summary-chip${i===list.length-1&&total!==undefined?(total<0?' total-negative':' total-positive'):''}" type="button" disabled>${escapeHtml(String(p))}</button>`).join(' ');
+    renderRawDataPopupPage();popup.hidden=false;
+  }
+  // 거래 목록: amountOf = 카드 숫자에 더해지는 값(합계가 카드와 같아지도록)
+  function showTx(name,records,amountOf,{period=periodLabel(),shown}={}){
+    const total=sum(records,amountOf);
+    const rows=records.slice().sort((a,b)=>total<0?amountOf(a)-amountOf(b):amountOf(b)-amountOf(a));
+    show({parts:[period,sourceLabel(),name,`${krw.format(rows.length)}건`,`합계 ${shown?shown(total):fmtMoney(total)}`],headers:TX_HEADERS,rows,total,
+      values:(r)=>[r.dateLabel||r.date||'-',r.member||ownerNameFromSource(r.sourceName)||'-',r.type||'-',r.mainCat||'-',r.subCat||'-',r.desc||r.payment||'-',amountOf(r),r.payment||'-']});
+  }
+  function showTable(parts,headers,data,numCols,total){
+    show({parts,headers,rows:data.map((cells)=>({cells})),values:(r)=>r.cells,numCols,total});
+  }
+
+  const txRows=(kind)=>{const sel=filteredTransactionRecords(dashboardData);return ['income','expense'].includes(kind)?sel.filter((r)=>normalize(r?.type||'')===typeDetailConfigs[kind].typeLabel):sel.filter((r)=>isTypeDetailRecord(r,kind));};
+  const amountFor=(kind)=>(r)=>typeRecordAmount(r,kind);
+  const netAmount=(r)=>normalize(r.type)==='수입'?typeRecordAmount(r,'income'):(expenseSignMode==='raw'?1:-1)*typeRecordAmount(r,'expense');
+  const netRows=()=>[...txRows('income'),...txRows('expense')];
+  const displayFor=(kind)=>(v)=>fmtMoney(kind==='expense'?expenseDisplayAmount(v):v);
+  const KIND_NAME={income:'수입',expense:'지출',transfer:'이체'};
+
+  // 핵심 요약 「연 평균 · 대비」: 카드와 같은 월별 계열의 평균
+  function showSeriesAverage(kind){
+    const d=buildTypeDetailData(kind,dashboardData);
+    const hidden=new Set(d.hiddenMajors||[]);
+    const series=d.showOnlyTotal===true?(d.majorMonthSeries||[]):(d.majorMonthSeries||[]).filter((s)=>!hidden.has(s.name));
+    const labels=d.monthLabels||[];
+    const byMonth=labels.map((l,i)=>[l,sum(series,(s)=>num(s.data?.[i]))]);
+    const avg=sum(byMonth,(x)=>x[1])/Math.max(1,labels.length);
+    const now=sum(txRows(kind),amountFor(kind));
+    const disp=displayFor(kind);
+    showTable([KIND_NAME[kind],`표시 ${labels.length}개월 월 합계의 평균`,`선택 기간 ${disp(now)}`,`대비 ${disp(now-avg)}`,`평균 ${disp(avg)}`],['월','월 합계(원)'],byMonth.map(([l,v])=>[l,won(v)]),[1],avg);
+  }
+  const selectedMonths=()=>{const m=ledgerCashflowData(dashboardData,'selected').months||[];return m.length?m:[...selectedTransactionMonthKeys(dashboardData)].sort();};
+  // 지출 금액 「월평균」
+  function showMonthly(kind){
+    const rows=txRows(kind),months=selectedMonths(),disp=displayFor(kind);
+    const data=months.map((m)=>{const r=rows.filter((x)=>keyOf(x)===m);return [monthLabelFromKey(m),krw.format(r.length),won(sum(r,amountFor(kind)))];});
+    const avg=sum(rows,amountFor(kind))/Math.max(1,months.length);
+    showTable([periodLabel(),sourceLabel(),KIND_NAME[kind],`${months.length}개월`,`월평균 ${disp(avg)}`],['월','건수','합계(원)'],data,[1,2],avg);
+  }
+  // 추정 저축액: 연도별 수입 − 지출
+  function showSavingYears(){
+    const inc=txRows('income'),exp=txRows('expense'),k=currentPeriodKpiData(dashboardData);
+    const years=[...new Set(selectedMonths().map((m)=>String(m).slice(0,4)))];
+    const data=years.map((y)=>{const i=sum(inc.filter((r)=>String(keyOf(r)).startsWith(y)),amountFor('income'));const e=sum(exp.filter((r)=>String(keyOf(r)).startsWith(y)),amountFor('expense'));return [`${y}년`,won(i),won(expenseDisplayAmount(e)),won(expenseSignMode==='raw'?i+e:i-e)];});
+    showTable([periodLabel(),sourceLabel(),'추정 저축액',`저축 비율 ${fmtPct(k.rate||0)}`,`연 평균 ${fmtMoney(annualAverageAmount(k.net,k.yearCount))}`],['연도','수입(원)','지출(원)','저축액(원)'],data,[1,2,3],k.net);
+  }
+  function showCategorySummary(kind,level){
+    const d=buildTypeDetailData(kind,dashboardData);
+    const rows=txRows(kind);
+    const base=level==='major'?rows:rows.filter((r)=>typeMajorName(r)===d.selectedMajor);
+    const nameOf=level==='major'?typeMajorName:typeSubName;
+    const items=orderByCategory(level==='major'?d.majorItems:d.subItems);
+    const data=items.map((it)=>[it.name,krw.format(base.filter((r)=>nameOf(r)===it.name).length),won(it.amount)]);
+    showTable([periodLabel(),sourceLabel(),level==='major'?`${KIND_NAME[kind]} 대분류`:`${d.selectedMajor||'-'} 소분류`,`${items.length}개`,`합계 ${fmtMoney(sum(items,(x)=>num(x.amount)))}`],[level==='major'?'대분류':'소분류','건수','금액(원)'],data,[1,2],sum(items,(x)=>num(x.amount)));
+  }
+  function detailCard(kind,id,inSub){
+    const d=buildTypeDetailData(kind,dashboardData);
+    const what=id.replace(`${kind}Detail`,'');
+    if(what==='Total'&&inSub)return showSeriesAverage(kind);
+    if(what==='Total'||what==='Count')return showTx(KIND_NAME[kind],txRows(kind),amountFor(kind));
+    const level=what==='MajorCount'?'major':'sub';
+    if(!inSub)return showCategorySummary(kind,level);
+    const rows=txRows(kind).filter((r)=>typeMajorName(r)===d.selectedMajor&&(level==='major'||typeSubName(r)===d.selectedSub));
+    return showTx(level==='major'?d.selectedMajor:`${d.selectedMajor} · ${d.selectedSub}`,rows,amountFor(kind));
+  }
+
+  // 자산
+  const assetOf=(card)=>(card.closest('#view-bank-assets')?(activeBankAssetData||dashboardData):dashboardData).asset||{};
+  const owner=(x)=>x.member||'-';
+  function assetPopup(asset,what,negative){
+    const A=asset.assetItemsAll||asset.assetItems||[],L=asset.liabilityItems||[],I=asset.investmentItemsAll||asset.investmentItems||[];
+    const src=asset.source||'자산 RAW DATA';
+    if(what==='asset'||what==='debt'||what==='net'){
+      const list=[...(what!=='debt'?A.map((x)=>['자산',x,num(x.amount)]):[]),...(what!=='asset'?L.map((x)=>['부채',x,what==='net'||negative?-num(x.amount):num(x.amount)]):[])];
+      const total=sum(list,(x)=>x[2]);
+      return showTable([src,{asset:'총자산',debt:'총부채',net:'순자산 (총자산 − 총부채)'}[what],`${list.length}개 항목`,`합계 ${fmtMoney(total)}`],['구분','소유자','분류','상품명','금액(원)'],list.map(([g,x,v])=>[g,owner(x),x.category||'-',x.name||'-',won(v)]),[4],total);
+    }
+    const principal=sum(I,(x)=>num(x.principal)),value=sum(I,(x)=>num(x.value));
+    const head={profit:`평가손익 ${fmtMoney(value-principal)}`,principal:`총 주식원금 ${fmtMoney(principal)}`,value:`총 평가금액 ${fmtMoney(value)}`,rate:`총 수익률 ${fmtPct(principal?(value-principal)/principal:0)}`,count:`보유상품 ${I.length}개`}[what];
+    showTable([src,'주식 보유상품',`${I.length}개`,head],['소유자','구분','금융기관','상품명','원금(원)','평가금액(원)','손익(원)','수익률'],I.map((x)=>[owner(x),x.kind||'-',x.institution||'-',x.name||'-',won(x.principal),won(x.value),won(num(x.value)-num(x.principal)),num(x.principal)?fmtPct((num(x.value)-num(x.principal))/num(x.principal)):'-']),[4,5,6,7],what==='profit'||what==='rate'?value-principal:(what==='principal'?principal:value));
+  }
+  function loanPopup(asset,label){
+    const list=asset.loanItems||[],s=asset.loanSummary||{};
+    const head={'총 대출원금':`총 대출원금 ${fmtMoney(s.principal||0)}`,'총 대출잔액':`총 대출잔액 ${fmtMoney(s.balance||0)}`,'평균 금리':`평균 금리 ${fmtPct(s.averageRate||0)} (잔액 가중)`,'대출상품':`대출상품 ${list.length}개`}[label];
+    showTable([asset.source||'자산 RAW DATA','대출 목록',head],['소유자','구분','금융기관','상품명','대출원금(원)','대출잔액(원)','금리'],list.map((x)=>[owner(x),x.kind||'-',x.institution||'-',x.name||'-',won(x.principal),won(x.balance),fmtPct(num(x.rate))]),[4,5,6]);
+  }
+  function insurancePopup(asset,label){
+    const all=asset.insuranceItems||[];const list=label==='정상 계약'?all.filter((x)=>x.status==='정상'):all;
+    const head=label==='총 납입금'?`총 납입금 ${fmtMoney(sum(list,(x)=>num(x.paid)))}`:`${label==='자료 기준'?'보험 계약':label} ${list.length}건`;
+    showTable([asset.source||'자산 RAW DATA','보험 목록',head],['소유자','금융기관','상품명','상태','납입금(원)','계약일','만기일'],list.map((x)=>[owner(x),x.institution||'-',x.name||'-',x.status||'-',won(x.paid),x.startDate||'-',x.maturityDate||'-']),[4]);
+  }
+
+  function scorePopup(label){
+    const s=(dashboardData.transactionRecords?.length?currentPeriodKpiData(dashboardData):dashboardData.summary)||{};
+    const info=scoreBreakdown(s);
+    if(label==='현재 등급')return showTable(['점수 등급',`현재 ${s.score}점 · ${s.grade}`],['등급','점수 구간','현재'],[['A','85점 이상'],['B+','75~84점'],['B','65~74점'],['C','55~64점'],['D','54점 이하']].map(([g,r])=>[g,r,g===s.grade?'● 현재':'']),[]);
+    if(label==='다음 개선 목표'&&info.usefulActions.length)return showTable(['개선 행동',`목표 ${info.improvedScore}점 · ${info.improvedGrade}`],['개선 행동','예상 가점','방법'],info.usefulActions.map((a)=>[a.label,`+${a.points}점`,a.detail||'-']),[1]);
+    showTable([s.period||periodLabel(),'점수 구성',`총 배점 100점`,`현재 ${s.score}점`],['항목','현재 지표','점수','배점','배점 기준'],info.components.map((c)=>[c.name,c.metric,c.score,c.max,c.rule]),[2,3]);
+  }
+
+  // 계산기: 입력값과 결과를 그대로 보여 줌
+  const fieldRows=(root)=>[...root.querySelectorAll('label.field')].map((f)=>{const unit=f.querySelector('.unit-toggle button.active')?.textContent.replace('단위:','').trim()||'';return ['입력',f.querySelector(':scope>span')?.textContent.trim()||'-',`${f.querySelector('input,select')?.value??''}${unit?' '+unit:''}`];});
+  function calculatorPopup(card){
+    const box=card.closest('.scenario')||card.closest('#view-loan .panel');
+    const results=[...box.querySelectorAll('.result,.loan-result')].map((r)=>['결과',r.querySelector('span').textContent.trim(),[r.querySelector('b')?.textContent.trim(),r.querySelector('em')?.textContent.trim()].filter(Boolean).join(' · ')]);
+    showTable([box.querySelector('h3,h2')?.textContent.trim()||'계산기','입력값과 계산 결과',card.querySelector('span').textContent.trim()+' '+card.querySelector('b').textContent.trim()],['구분','항목','값'],[...fieldRows(box),...results],[2]);
+  }
+
+  function openCard(card,target){
+    const inSub=Boolean(target.closest('span'))&&card.classList.contains('kpi');
+    const id=card.querySelector('strong')?.id||'';
+    const label=(card.querySelector(':scope>small')||card.querySelector(':scope>span'))?.textContent.trim()||'';
+    if(card.matches('.result,.loan-result'))return calculatorPopup(card);
+    if(card.matches('.mini-kpi')){
+      const asset=dashboardData.asset||{};
+      if(card.closest('#investmentStatusKpis'))return assetPopup(asset,{'총 주식원금':'principal','총 평가금액':'value','총 수익률':'rate','보유상품':'count'}[label]);
+      if(card.closest('#loanStatusKpis'))return loanPopup(asset,label);
+      return insurancePopup(asset,label);
+    }
+    const overview={kpiIncome:'income',kpiSpend:'expense',kpiTransfer:'transfer'},tx={txTotalIncome:'income',txTotalSpend:'expense',txTransferTotal:'transfer'};
+    if(overview[id]){const k=overview[id];return inSub?showSeriesAverage(k):showTx(KIND_NAME[k],txRows(k),amountFor(k),{shown:displayFor(k)});}
+    if(tx[id]){const k=tx[id];return inSub?showMonthly(k):showTx(KIND_NAME[k],txRows(k),amountFor(k),{shown:displayFor(k)});}
+    if(id==='kpiSavingRate'||id==='txNetBalance')return inSub?showSavingYears():showTx('추정 저축액 (수입 − 지출)',netRows(),netAmount);
+    const detail=id.match(/^(income|expense|transfer)Detail/);
+    if(detail)return detailCard(detail[1],id,inSub);
+    if(card.closest('#view-score'))return scorePopup(label);
+    const what={순자산:'net',총자산:'asset',총부채:'debt','주식 평가손익':'profit'}[label];
+    if(what)return assetPopup(assetOf(card),what,what==='debt'&&card.querySelector('strong')?.textContent.trim().startsWith('-'));
+  }
+
+  // 부자 아빠: 항목 제목·TOP 3 → 그 항목의 산정 근거(기존 팝업), 종합 점수 → 6개 항목 지표 표
+  document.addEventListener('click',(event)=>{
+    const t=event.target;
+    if(!t.closest?.('#view-rich-dad')||t.closest('[data-bjd],input,button,a,label'))return;
+    const cards=[...document.querySelectorAll('#view-rich-dad .bj-card')];
+    const openItem=(card)=>card?.querySelector('.bj-head [data-bjd]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    if(t.closest('.bj-head'))return openItem(t.closest('.bj-card'));
+    const top=t.closest('.bj-top');
+    if(top){const text=top.querySelector('b')?.textContent||'';return openItem(cards.find((c)=>text.includes((c.querySelector('.bj-head b')?.textContent||'#').replace(/^\d+\.\s*/,''))));}
+    const total=t.closest('.bj-total');
+    if(total){
+      const score=total.querySelector('svg')?.textContent.replace(/\/.*$/,'').trim()||'-';
+      const data=cards.flatMap((c)=>[...c.querySelectorAll('.bj-in')].map((r)=>[c.querySelector('.bj-head b').textContent,c.querySelector('.bj-head svg').textContent.replace(/\/.*$/,'').trim(),r.querySelector('.bj-in-n').textContent,r.querySelector('.bj-in-v').textContent,r.querySelector('.bj-in-s').textContent]));
+      showTable([document.querySelector('#view-rich-dad .bj-period')?.textContent||'',`종합 점수 ${score}점 · ${total.querySelector('.bj-grade')?.textContent||''}`],['실천 항목','항목 점수','지표','현재 값','지표 점수'],data,[1,4]);
+    }
+  });
+  document.addEventListener('click',(event)=>{
+    const card=event.target.closest?.(CARDS);
+    if(!card||event.target.closest('input,select,button,a'))return;
+    openCard(card,event.target);
+  });
+  document.addEventListener('keydown',(event)=>{
+    if((event.key!=='Enter'&&event.key!==' ')||!event.target.matches?.(CARDS))return;
+    event.preventDefault();openCard(event.target,event.target);
+  });
+  const decorate=()=>document.querySelectorAll(CARDS).forEach((c)=>{if(!c.hasAttribute('tabindex')){c.setAttribute('tabindex','0');c.setAttribute('role','button');c.title='누르면 상세 내역을 팝업으로 봅니다';}});
+  const start=()=>{decorate();let queued=0;new MutationObserver(()=>{if(queued)return;queued=requestAnimationFrame(()=>{queued=0;decorate();});}).observe(document.querySelector('main.content')||document.body,{childList:true,subtree:true});};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script>
 </body>
