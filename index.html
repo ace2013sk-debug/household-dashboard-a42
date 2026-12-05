@@ -4365,6 +4365,10 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
           <button class="nav-item" type="button" data-view="bank-assets"><i data-lucide="wallet" data-symbol="💼"></i><span class="nav-label">자산_뱅셀</span></button>
           <button class="nav-item" type="button" data-view="assets"><i data-lucide="landmark" data-symbol="🏦"></i><span class="nav-label">자산 현황</span></button>
 <button class="nav-item" type="button" data-view="invest-loan-status"><i data-lucide="trending-up" data-symbol="↗"></i><span class="nav-label">주식 및 대출</span></button>
+<button class="nav-item" type="button" data-view="a6-overview"><i data-lucide="bar-chart-3" data-symbol="📊"></i><span class="nav-label">요약·추이</span></button>
+<button class="nav-item" type="button" data-view="a6-mix"><i data-lucide="pie-chart" data-symbol="🥧"></i><span class="nav-label">자산·부채</span></button>
+<button class="nav-item" type="button" data-view="a6-inv"><i data-lucide="line-chart" data-symbol="💹"></i><span class="nav-label">투자 집중도</span></button>
+<button class="nav-item" type="button" data-view="a6-recon3"><i data-lucide="scale" data-symbol="⚖️"></i><span class="nav-label">3번 월별 차이</span></button>
         </div>
         <div class="menu-group menu-fold collapsed">
           <button type="button" class="menu-label menu-fold-btn" aria-expanded="false">도구</button>
@@ -4764,6 +4768,14 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
           <div class="detail-list" id="insuranceStatusList"></div>
         </article>
       </section>
+
+      <section class="view a6-view" id="view-a6-overview" data-a6="overview"></section>
+
+      <section class="view a6-view" id="view-a6-mix" data-a6="mix"></section>
+
+      <section class="view a6-view" id="view-a6-inv" data-a6="inv"></section>
+
+      <section class="view a6-view" id="view-a6-recon3" data-a6="recon3"></section>
 
       <section class="view invest-view" id="view-invest">
         <div class="scenario-grid" id="scenarioGrid"></div>
@@ -5644,6 +5656,10 @@ window.__TWO_RAW_DEFAULT_DATA = {"summary":{"period":"2025-08 ~ 2026-08","totalT
       transfer: { typeLabel: '이체', prefix: 'transferDetail', color: palette.purple, softColor: 'rgba(131, 58, 180, .76)', title: '이체' },
     };
     const viewCopy = {
+      'a6-overview': ['요약·추이', '월별 순자산 요약과 추이를 보여 줍니다.'],
+      'a6-mix': ['자산·부채', '자산·부채 구성과 대출·이자를 보여 줍니다.'],
+      'a6-inv': ['투자 집중도', '투자 종목별 비중을 보여 줍니다.'],
+      'a6-recon3': ['3번 월별 차이', '3번 엑셀 가계부와의 월별 차이를 보여 줍니다.'],
       bankdata: ['뱅셀 Data', '뱅셀현황 2.현금흐름현황을 가계부 내역 원장으로 계산해 금액과 거래 건수를 보여 줍니다.'],
       'value-report': ['가치 가계부', '선택한 월의 지출을 효율·성장·책임 가치로 묶어 1page 보고서로 보여 줍니다. 소감·사진·계획은 직접 입력할 수 있습니다.'],
       'rich-dad': ['부자 아빠', '『부자 아빠, 가난한 아빠』 실천 6가지를 이 에이전트의 실제 데이터로 채점하고, 점수를 올리는 방법을 알려 줍니다.'],
@@ -20087,7 +20103,7 @@ html body .sidebar .nav-item i[data-lucide]::before{font-family:"Segoe UI Emoji"
 </style>
 <script id="sidebar-icon-unify-js">
 (()=>{
-const MAP=[[/뱅셀 Data/,'🧮'],[/정보 입력/,'👤'],[/기획/,'💡'],[/순자산|자산 현황/,'🏦'],[/자산_뱅셀/,'💼'],[/항목별 추세/,'📈'],[/재무 리뷰/,'📒'],[/요약 보기/,'📋'],[/핵심 요약|투자 핵심/,'📊'],[/월별 차트/,'📅'],[/선택 항목 차트/,'🎯'],[/근로소득/,'💰'],[/사업소득/,'🏪'],[/투자소득_주식|주식 및 대출/,'💹'],[/투자소득_부동산/,'🏠'],[/수입 상세/,'💵'],[/지출 상세/,'🧾'],[/이체 상세/,'🔁'],[/지출 금액/,'💸'],[/RAW DATA|RAW 처리/,'🗂️'],[/분류 기준표/,'🏷️'],[/투자 계산기/,'🧮'],[/대출 계산기/,'🪙'],[/LLM/,'🤖'],[/영상 기준/,'🎬'],[/점수 기준/,'🏅'],[/매뉴얼/,'📖'],[/핵심 산출/,'⚙️'],[/미실현손익/,'🌱'],[/실현손익/,'✅'],[/관심 종목/,'⭐'],[/원금|장부원가/,'📚'],[/매도손익/,'🛒'],[/월별 손익/,'🗓️'],[/매매 타이밍/,'⏱️'],[/매매흐름/,'🌊'],[/포트폴리오/,'🥧'],[/배분 산출/,'⚖️'],[/위험 및 효율/,'🛡️'],[/위험지표/,'🚨'],[/벤치마크/,'🏆'],[/시장비교/,'🌐'],[/거래 원장/,'📜']];
+const MAP=[[/요약·추이/,'📊'],[/자산·부채/,'🥧'],[/투자 집중도/,'🎯'],[/3번 월별 차이/,'⚖️'],[/뱅셀 Data/,'🧮'],[/정보 입력/,'👤'],[/기획/,'💡'],[/순자산|자산 현황/,'🏦'],[/자산_뱅셀/,'💼'],[/항목별 추세/,'📈'],[/재무 리뷰/,'📒'],[/요약 보기/,'📋'],[/핵심 요약|투자 핵심/,'📊'],[/월별 차트/,'📅'],[/선택 항목 차트/,'🎯'],[/근로소득/,'💰'],[/사업소득/,'🏪'],[/투자소득_주식|주식 및 대출/,'💹'],[/투자소득_부동산/,'🏠'],[/수입 상세/,'💵'],[/지출 상세/,'🧾'],[/이체 상세/,'🔁'],[/지출 금액/,'💸'],[/RAW DATA|RAW 처리/,'🗂️'],[/분류 기준표/,'🏷️'],[/투자 계산기/,'🧮'],[/대출 계산기/,'🪙'],[/LLM/,'🤖'],[/영상 기준/,'🎬'],[/점수 기준/,'🏅'],[/매뉴얼/,'📖'],[/핵심 산출/,'⚙️'],[/미실현손익/,'🌱'],[/실현손익/,'✅'],[/관심 종목/,'⭐'],[/원금|장부원가/,'📚'],[/매도손익/,'🛒'],[/월별 손익/,'🗓️'],[/매매 타이밍/,'⏱️'],[/매매흐름/,'🌊'],[/포트폴리오/,'🥧'],[/배분 산출/,'⚖️'],[/위험 및 효율/,'🛡️'],[/위험지표/,'🚨'],[/벤치마크/,'🏆'],[/시장비교/,'🌐'],[/거래 원장/,'📜']];
 const pick=t=>{for(const [r,e] of MAP)if(r.test(t))return e;return '🔹'};
 function apply(){
  const items=document.querySelectorAll('.sidebar .nav-item');
@@ -20345,6 +20361,1698 @@ body .sidebar .brand{flex-shrink:0}
   const decorate=()=>document.querySelectorAll(CARDS).forEach((c)=>{if(!c.hasAttribute('tabindex')){c.setAttribute('tabindex','0');c.setAttribute('role','button');c.title='누르면 상세 내역을 팝업으로 봅니다';}});
   const start=()=>{decorate();let queued=0;new MutationObserver(()=>{if(queued)return;queued=requestAnimationFrame(()=>{queued=0;decorate();});}).observe(document.querySelector('main.content')||document.body,{childList:true,subtree:true});};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
+
+<!-- ASSET6_PORT_V1: 6. 자산·투자 현황 코드 전체 복사본. 데이터는 아래 원문 안의 const D 한 줄 -->
+<script type="text/x-asset6" id="asset6-source"><!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>6. 자산·투자 현황</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="6. 자산·투자 현황">
+<meta property="og:description" content="자산·부채·투자 대시보드 · 2026.11 기준">
+<meta property="og:image" content="https://ace2013sk-debug.github.io/asset-dashboard/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://ace2013sk-debug.github.io/asset-dashboard/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ace2013sk-debug.github.io/asset-dashboard/og.png">
+
+<style>
+@font-face{font-family:"EmojiOnly";src:local("Apple Color Emoji"),local("Segoe UI Emoji"),local("Noto Color Emoji");unicode-range:U+1F000-1FAFF,U+2600-27BF,U+2B50,U+2B06,U+FE0F,U+200D,U+2728,U+26A1}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",Arial,sans-serif;color:#182033;font-size:13px;line-height:1.5;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+#dashboardViewport{height:100vh}
+.app{display:flex;height:100vh}
+/* ===== 사이드바 (공통 기준: 165px) ===== */
+.sidebar{width:165px;flex:0 0 165px;display:flex;flex-direction:column;background:rgba(255,255,255,.82);backdrop-filter:blur(14px);border-right:1px solid rgba(64,93,230,.14);height:100vh}
+.brand{height:62px;padding:0 13px;display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,#e1306c,#833ab4,#405de6);color:#fff;font-size:14px;font-weight:800}
+.brand-mark{width:20px;height:20px;flex:0 0 20px}
+.brand b{display:block}
+.menu{display:grid;grid-auto-rows:max-content;gap:2px;flex:1 1 0%;min-height:0;overflow:hidden auto;padding:18px 14px;scrollbar-width:thin;scrollbar-color:rgba(225,48,108,.56) rgba(64,93,230,.08)}
+.menu::-webkit-scrollbar{width:8px}
+.menu::-webkit-scrollbar-track{background:rgba(64,93,230,.06);border-radius:999px}
+.menu::-webkit-scrollbar-thumb{border:2px solid rgba(255,255,255,.74);border-radius:999px;background:linear-gradient(rgba(225,48,108,.62),rgba(131,58,180,.45))}
+.menu-label{font-size:11px;font-weight:700;color:#a0a7b5;padding:8px 10px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:5px 11px;border:0;border-radius:16px;background:none;color:#4a5470;font-size:13px;font-weight:600;text-align:left;width:100%;line-height:1.25}
+.nav-item:hover{background:rgba(64,93,230,.06)}
+.nav-item.active{background:linear-gradient(135deg,rgba(225,48,108,.12),rgba(131,58,180,.09));color:#e1306c;font-weight:700;box-shadow:inset 0 0 0 1px rgba(225,48,108,.09)}
+.nav-icon{width:22px;height:22px;flex:0 0 22px;display:flex;align-items:center;justify-content:center;border-radius:9px;font-size:13px;box-shadow:inset 0 0 0 1px rgba(225,48,108,.18)}
+/* ===== 본문 ===== */
+.main{flex:1;min-width:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:14px 22px}
+.topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:1px 14px;min-height:45px;border-radius:18px;background:rgba(255,255,255,.9);border:1px solid #e1e6f2;box-shadow:0 12px 28px rgba(64,93,230,.07);backdrop-filter:blur(14px);flex:0 0 auto}
+.topbar .ttl{font-size:15px;font-weight:800;letter-spacing:-.3px}
+.topbar .sp{flex:1}
+.seg{display:inline-flex;background:#eef1fb;border-radius:12px;padding:2px}
+.seg button{border:0;background:none;padding:4px 12px;border-radius:10px;font-size:12px;font-weight:700;color:#6a7390}
+.seg button.on{background:#fff;color:#405de6;box-shadow:0 2px 8px rgba(64,93,230,.15)}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#4a5470}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(225,48,108,.1);color:#e1306c}
+.tag.blue{background:rgba(64,93,230,.1);color:#405de6}
+.tag.amber{background:rgba(252,175,69,.2);color:#b36b00}
+h1{font-size:24px;font-weight:700;letter-spacing:-.6px;margin:2px 2px 0}
+.sub{color:#6a7390;margin:0 2px 2px;font-size:12.5px}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:rgba(255,255,255,.96);border:1px solid rgba(64,93,230,.18);border-radius:24px;box-shadow:0 9px 28px rgba(42,53,92,.07);padding:16px 18px;min-width:0}
+.card h3{margin:0 0 4px;font-size:15px;font-weight:800;letter-spacing:-.3px}
+.card .note{color:#7a8399;font-size:11.5px;margin:0 0 8px}
+.kpi .lb{font-size:12px;color:#7a8399;font-weight:700}
+.kpi .vl{font-size:26px;font-weight:800;letter-spacing:-.8px;margin:2px 0}
+.kpi .sb{font-size:11.5px;color:#7a8399}
+.pos{color:#12915f}.neg{color:#e1306c}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{background:#f3f5fc;color:#5a6481;font-weight:800;text-align:right;padding:7px 10px;white-space:nowrap}
+td{padding:6px 10px;text-align:right;border-bottom:1px solid #edf0f8;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td.l,th.l{text-align:left;white-space:normal}
+tr.flag td{background:rgba(252,175,69,.12)}
+.ins{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.ins li{padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(64,93,230,.05),rgba(225,48,108,.04));border:1px solid rgba(64,93,230,.1)}
+.ins b{font-weight:800}
+.bar{display:flex;height:14px;border-radius:999px;overflow:hidden;background:#eef1fb}
+.bar i{display:block;height:100%}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:#5a6481;margin:6px 0}
+.lg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--c);margin-right:5px}
+svg text{font-family:inherit}
+#tip{position:fixed;z-index:50;pointer-events:none;background:#182033;color:#fff;padding:6px 10px;border-radius:10px;font-size:11.5px;display:none;white-space:pre-line;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.scroll{overflow:auto}
+/* 챗봇 */
+.chat{flex:0 0 auto;margin-top:auto;padding:12px 14px 16px;border-top:1px solid rgba(64,93,230,.14)}
+#cbFab{position:static;display:flex;width:100%;height:42px;border-radius:16px;border:0;background:linear-gradient(135deg,#e1306c,#833ab4,#405de6);color:#fff;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:800;padding:0 11px}
+#cbFab:hover{filter:brightness(1.06)}
+#cbFab .cb-ic{font-size:16px;line-height:1}
+#cbPanel{position:fixed;left:178px;bottom:16px;width:340px;max-height:70vh;display:none;flex-direction:column;background:#fff;border:1px solid rgba(64,93,230,.18);border-radius:24px;box-shadow:0 24px 60px rgba(42,53,92,.22);z-index:40;overflow:hidden}
+#cbPanel.open{display:flex}
+#cbPanel .hd{background:linear-gradient(135deg,#e1306c,#833ab4,#405de6);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:8px;font-weight:800}
+#cbPanel .hd button{margin-left:auto;border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:10px;padding:3px 9px;font-size:11px;font-weight:700}
+#cbLog{padding:12px 14px;overflow:auto;flex:1;display:grid;gap:8px;align-content:start;min-height:120px}
+.msg{padding:8px 12px;border-radius:14px;font-size:12.5px;max-width:92%}
+.msg.u{justify-self:end;background:rgba(64,93,230,.1)}
+.msg.a{background:#f5f6fb}
+#cbQs{padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid #edf0f8;max-height:130px;overflow:auto}
+#cbQs button{border:1px solid rgba(64,93,230,.25);background:#fff;border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700;color:#405de6}
+#cbIn{display:flex;gap:6px;padding:8px 12px 12px}
+#cbIn input{flex:1;border:1px solid #dfe4f2;border-radius:12px;padding:7px 10px;font-size:12.5px;font-family:inherit}
+#cbIn button{border:0;border-radius:12px;background:#405de6;color:#fff;padding:0 12px;font-weight:800}
+.warn{border-left:4px solid #fcaf45;background:rgba(252,175,69,.1);padding:8px 12px;border-radius:10px;font-size:12px;color:#7a5200}
+#modeBtn{display:flex;flex-direction:column;width:100%;height:46px;margin-top:8px;border-radius:16px;border:1.5px solid #833ab4;background:#fff;color:#833ab4;align-items:center;justify-content:center;gap:1px;font-size:13px;font-weight:800;padding:0 11px;cursor:pointer}#modeBtn small{font-size:10.5px;font-weight:700;color:#7a8399}#modeBtn:hover{background:#f6effb}
+</style>
+<style id="sidebar-font-bg-unify">
+/* 사이드바 글꼴 + 페이지 배경 통일 (1~4번 기준) */
+body .sidebar .brand,body .sidebar .brand div,body .sidebar .brand b,body .sidebar .brand span{font-family:HakgyoAllimjang,Pretendard,sans-serif!important;font-synthesis:weight}
+body .sidebar .brand b{font-size:14px!important;font-weight:800!important}
+body .sidebar .menu-label,body .sidebar .nav-item,body .sidebar .nav-item .nav-label{font-family:Pretendard,"Malgun Gothic",sans-serif!important}
+body .sidebar .nav-item .nav-icon,body .sidebar .nav-item i{font-family:Pretendard,"Segoe UI Emoji","Apple Color Emoji",sans-serif!important}
+html{background:none!important}
+body{background:radial-gradient(circle at 14% 10%,rgba(64,93,230,.13),rgba(0,0,0,0) 34%),radial-gradient(circle at 88% 18%,rgba(225,48,108,.1),rgba(0,0,0,0) 32%),linear-gradient(135deg,rgba(64,93,230,.08),rgba(252,175,69,.12),rgba(225,48,108,.08))!important}
+#dashboardViewport>:is(.app,#dashboardApp){background:linear-gradient(135deg,rgba(64,93,230,.05),rgba(252,175,69,.08),rgba(225,48,108,.05))!important}
+</style>
+<style id="sidebar-icon-unify">
+/* 제목 앞 아이콘: 2번(뱅셀) 이미지 아이콘 */
+html body .sidebar .brand .brand-mark{width:20px!important;height:20px!important;flex:0 0 20px!important;font-size:0!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;display:inline-flex!important}
+html body .sidebar .brand .brand-mark::before{content:""!important;display:block!important;width:20px!important;height:20px!important;background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAGCklEQVR4AeyaW0wcVRjHvzOwLRTaIjS2WFpaa1sJsUTBxmitFhNo13CNScGo0dT0wSaN+uBTiQafeKuJmhjTGmPAhy0BVpCCsPQC4baFFsv9TmlBKAgFoVx2j985uLgth+4Ou7M7sGzOf86Zw5lvvv9vZmfOziCBh38sAEgifpKTk0M8jQcHgMZfROM5ZrM5A2uPKhzA/Py8L3NNKeU1a3uKOABPMSvyuQ5ARMWT+tbPAE862iKv62eAiIor+5KSkoJwHhIsUkxMjJ/Subj1DIiPjz+Kc48Bk8l0VyRfX9/WuLi4TUpCcCsAjUYzgObqCCGNVurDtqUEe3t7++MYxYpbAWRnZ7fn5ua+gnqBCV2/iU6HUC4rbgVg7ZJdC/DrcBn7XkZVou6gRIX9cDuMX59jthQbGxsoCmDdpwoAVuajMDlmXoswprC9pKBpLXZWS5JksCUfH59fcOwj5fEVtwMQmcevw9jjiVrW0TQ/qtuDAyDy8D6hwg/ttgwPsjSWq90KQK55axMRL+2F02dPCHXyg6OAZ5D18GXbbgNgyzxeECfRxCzeBWZE2VNR5wr63ALAlnnmAx/OpODcIFqn042zdaXkcgD2mGdm9Xp9R35+PrsgslXF5FIA9ppXzK0gsMsAqNE84+ESAGo1bzcA+oNRQ8sa/WlZfQCvjUYN29geqdk8y/+RMwBvPYSW3QqhBuO7JoPxG7PBWGouM3bR/XSE0ulRSk3DvJ6AEfxbj9lw4wqO+26+tOYjWmrch7ctwoJapHbzLE8OIHTbDv67O3LPcyconevBe2wmOjmLA6KBwl4AshkA2FH35jUFth4KQN/AcZ9IRLpICWmjhhuNCCSdFlftXw3m0QtIbHH8UORxPHrgJUkbcd0LtYJCJSAQhkDSHszNNm/z39KIQRbn9k+a3uI4txWJ75lQPOi85fBi4uE0pOf96jU8Mb79wI6d8NPHn03lnEkLdjiwQgEWADgpODefmwWdQwPAzKclpMLWTX5vUS9znclQk0ZlXDydlJLNME4DIDLvt9HnvwSIDwEpnT4Aw9TvVap6AesUAE82D9afIz4bvatpcTW7Nlj3K9a2FdhhAPaan52fh5LGeihoqH0mt6G25P3U1C8SEhLOiIR3kAO2EnfW3x0CYK95lmxFexN8X1oAF64Wwc/lJVsnpqczcN7xrUh4RzrPtnGFVgxAjnlmZA7PAFaHBwXCyQP7hYoNxakFDkIAlosHrilbVgRArnlrC+GBQZBy8KBQsXtC7X6SYx3TkbZsAI6YdyRRpbaVBWCtmWdQZQEobDDySc5BnOGl4STn//s8C7U6JQtAdFgEvPfqMTi3RsyzQyYLwLbNWyA56jVYC0eemWeSBYBtsNZkE8DY1CROXErhwrUiGyqGtsG7q46PTQDlbU2QV1cJBTdrbagGLtWWrz0AJrOZmzoSGQKffhglVMrbYXwMvszg9Wpa2DwDLGZCd26F16N2CRXx/NNOncHh7wNi2a/Std0AlE7EOv72LQG78BGVSyCoEkCg/+bdcP16AKzgI3cTVQLAp8wamPNbfMkv15Sc8aoEsGDA7JJHZ+oFQMhTCyCUXaoWgAnM7B2Fsu4xumoBeBFpYQKCSSpZVAsAX8kJ/0vM2TDUC8AMw842K4qnUgDsVR3tFSXs7D5VApiZm5uEmaF+Z5sVxVMlgHtjoy1Eq50RJezsPlUC+Gfm4aSzjS4XT5UAlktWiX4OQAJeQf/ofciqvAKZlWWLqu/t5Pu91fIXZP3WJFRxRTcQQgBP3SXbW2LVdLXxOH+OjEBmS4tQhd09PA4h5NnExMSvRcK3Ru+wQJ2tA5CrqxKq9PJNHgfHhYhiYN9XWq2Wv4bizpvv9V/DnXID7KlOdm0FWNRwpxvjANxuuw/ZRa1ClVX18TGD43/zp0KWba3rut4OPqZ5dBQutXcI9UffQhwcyJI7h/USYZ7x2A9dHYNQmGcU6mrJbTaEQdiJjSUxsO/LDRs2nMJ64dB/npGuR7LJ+ETntCcIIZ7SaDTnFwFgg+bl5eXo9fofV5tWkm9OTs5FnU43ir7hXwAAAP//dspUKQAAAAZJREFUAwABfru94lDxEwAAAABJRU5ErkJggg==") center/contain no-repeat!important}
+html body .sidebar .nav-item .nav-icon,html body .sidebar .nav-item i{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif!important;font-size:13px!important;font-weight:400!important;color:inherit!important}
+</style>
+<style id="topbar-unify-a41">
+body main.main{padding:14px 22px!important;gap:10px!important}
+body main.main>header.topbar#dashboardHeader{box-sizing:border-box!important;margin:0!important;padding:1px 14px!important;min-height:45px!important;height:auto!important;border-radius:18px!important;background:rgba(255,255,255,.9)!important;border:1px solid rgb(225,230,242)!important;box-shadow:0 12px 28px rgba(64,93,230,.07)!important}
+</style>
+<style id="sidebar-chat-btn">
+body .sidebar .chat{flex:0 0 auto;margin-top:auto;padding:12px 14px 16px;border-top:1px solid rgba(64,93,230,.14)}
+body .sidebar #cbFab,body .sidebar #cbFab[hidden]{position:static!important;display:flex!important;width:100%!important;height:42px!important;border-radius:16px!important;border:0!important;box-shadow:none!important;transform:none!important;background:linear-gradient(135deg,#e1306c,#833ab4,#405de6)!important;color:#fff!important;align-items:center;justify-content:center;gap:8px;font-family:Pretendard,"Malgun Gothic",sans-serif!important;font-size:13px!important;font-weight:800!important;cursor:pointer;padding:0 11px}
+body .sidebar #cbFab:hover{filter:brightness(1.06)}
+body .sidebar #cbFab .cb-ic{font-size:16px;line-height:1}
+</style>
+</head>
+<body>
+<div id="dashboardViewport">
+<div class="app" id="dashboardApp">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark" aria-hidden="true"></div><div><b>6. 자산·투자 현황</b></div></div>
+    <nav class="menu" id="menu"></nav>
+    <div class="chat"><button id="cbFab" type="button"><span class="cb-ic">💬</span><span>챗봇</span></button><button id="modeBtn" type="button" title="클릭하면 샘플 데이터 화면으로 전환합니다" data-target="sample.html"><span>🔀 샘플/리얼</span><small>현재: 리얼</small></button></div>
+  </aside>
+  <main class="main">
+    <header class="topbar" id="dashboardHeader">
+      <span class="ttl" id="ttl">핵심 요약</span>
+      <span class="seg" id="segOwner"><button data-o="합산" class="on">합산</button><button data-o="성현">성현</button><button data-o="지혜">지혜</button></span>
+      <span class="sp"></span>
+      <span class="tag amber">기준 2026-11</span>
+      <span class="tag">🔒 개인정보 포함 · 공유 금지</span>
+    </header>
+    <div id="view"></div>
+  </main>
+</div>
+</div>
+<div id="tip"></div>
+<div id="cbPanel">
+  <div class="hd">💬 자산·투자 도우미 <button id="cbReset" type="button">대화 초기화</button><button id="cbClose" type="button">닫기</button></div>
+  <div id="cbLog"></div>
+  <div id="cbQs"></div>
+  <form id="cbIn"><input id="cbText" placeholder="예: 순자산, 집중도, 이자, 미분류" autocomplete="off"><button type="submit">전송</button></form>
+</div>
+<style id="qa-style">#cbLog .msg{white-space:pre-line}</style><script id="qa-engine">
+/* ===== 챗봇 데이터 계산 엔진(LedgerQA): 거래 내역을 직접 계산해 답변 ===== */
+var LedgerQA = (function () {
+  function won(n) { n = Math.round(n || 0); return (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('ko-KR') + '원'; }
+  function num(n) { return Math.round(n || 0).toLocaleString('ko-KR'); }
+  var PREFIX = /^(?:[A-Za-z]+-)*\d+(?:-\d+)*\.\s*|^[A-Za-z](?:-\d+)*\.\s*/;
+  function strip(v) { return String(v == null ? '' : v).replace(PREFIX, ''); }
+  function core(v) { return strip(v).replace(/\(주\)|㈜/g, '').replace(/[^가-힣A-Za-z0-9&]/g, ''); }
+  function pctText(a, b) { return b ? (a / b * 100).toFixed(1) + '%' : '-'; }
+  function jo(w, a, b) { w = String(w); var c = w.charCodeAt(w.length - 1), t;
+    if (c >= 0xAC00 && c <= 0xD7A3) t = (c - 0xAC00) % 28 !== 0; else if (c >= 48 && c <= 57) t = '0136780'.indexOf(w.charAt(w.length - 1)) > -1 && w.charAt(w.length - 1) !== '3' ? true : w.charAt(w.length - 1) === '3'; else return w + a + '(' + b + ')';
+    if (c >= 48 && c <= 57) t = { '0': 1, '1': 1, '2': 0, '3': 1, '4': 0, '5': 0, '6': 1, '7': 1, '8': 1, '9': 0 }[w.charAt(w.length - 1)] === 1;
+    return w + (t ? a : b); }
+  var DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  var HOWTO = /어디|어떻게|무슨\s*뜻|방법|바꾸|보나요|쓰나요|설명|뜻이|사용법|매뉴얼|옮기|크기|연동|갱신|동기화|오류|안\s*보|보려면|하려면|나눠|계산하|정해지|되나요|할\s*수\s*있|가능한가|시작하|올리|올려|확인하나요|뜻은|의미|기준은|무엇을\s*보/;
+var STRONG = /얼마|몇\s*(건|번|회|원|개|위)|건수|합계|총액|평균|top|상위|순위|랭킹|가장|제일|최대|최소|비교|대비|추이|월별|비중|비율|내역\s*(보여|알려)|증감/i;
+
+  /* ---- 답변 차트: 텍스트 답변에서 수치를 읽어 SVG 생성 ---- */
+  function pnum(x) { return Number(String(x).replace(/,/g, '').replace(/^\+/, '')); }
+  function short(v, unit) {
+    if (unit === '%') return (Math.round(v * 10) / 10) + '%';
+    var a = Math.abs(v), sg = v < 0 ? '-' : '';
+    if (a >= 1e8) return sg + (a / 1e8).toFixed(a >= 1e9 ? 1 : 2).replace(/\.?0+$/, '') + '억';
+    if (a >= 1e4) return sg + Math.round(a / 1e4).toLocaleString('ko-KR') + '만';
+    return sg + Math.round(a).toLocaleString('ko-KR');
+  }
+  function chartFromText(t) {
+    var L = String(t || '').split('\n'), i, m;
+    var title0 = (L[0] || '').replace(/\s*\(.*\)\s*$/, '');
+    // 1) 월별 추이 — 연속한 날짜 구간을 계열로 수집
+    var runs = [], cur = null;
+    for (i = 0; i < L.length; i++) {
+      m = /^(\d{4})-(\d{2})\s+(?:[^\s\d-][^\s]*\s+)?([+-]?[\d,]+)원\s*$/.exec(L[i]);
+      if (m) { if (!cur) { cur = { name: (L[i - 1] || '').replace(/\s*월별.*$/, '').replace(/\s*\(.*\)\s*$/, ''), pts: [] }; runs.push(cur); } cur.pts.push({ l: m[1] + '-' + m[2], v: pnum(m[3]) }); }
+      else cur = null;
+    }
+    if (runs.length && runs[0].pts.length >= 1) {
+      if (runs.length === 1) { var r0 = runs[0]; return { type: 'col', title: title0, labels: r0.pts.map(function (x) { return x.l; }), values: r0.pts.map(function (x) { return x.v; }), hi: r0.pts.length - 1, unit: '원' }; }
+      var lab = {}; runs.forEach(function (r) { r.pts.forEach(function (x) { lab[x.l] = 1; }); });
+      var labels = Object.keys(lab).sort();
+      return { type: 'line', title: '월별 추이', labels: labels, series: runs.map(function (r) { var mp = {}; r.pts.forEach(function (x) { mp[x.l] = x.v; }); return { name: r.name, values: labels.map(function (l) { return mp[l] == null ? null : mp[l]; }) }; }), unit: '원' };
+    }
+    // 2) 수입−지출 차액
+    for (i = 0; i < L.length; i++) {
+      m = /^(.+?):\s*수입(?:\([^)]*\))?\s+(-?[\d,]+)원\s*−\s*지출\s+(-?[\d,]+)원\s*=\s*(-?[\d,]+)원/.exec(L[i]);
+      if (m) return { type: 'bar', title: m[1] + ' 수입·지출·차액', labels: ['수입', '지출', '수입−지출'], values: [pnum(m[2]), pnum(m[3]), pnum(m[4])], unit: '원' };
+    }
+    // 3) 순위·목록 (1. 이름 값)
+    var rk = [], useP = /수익률/.test(L[0] || '');
+    for (i = 0; i < L.length; i++) {
+      m = /^(\d+)\.\s+(.+?)\s+([+-]?[\d,]+(?:\.\d+)?)(원|%)(?=\s|$|\()/.exec(L[i]);
+      if (m) {
+        var pm = useP && /\((-?[\d.]+)%\)\s*$/.exec(L[i]);
+        rk.push({ l: m[2].replace(/\s*\[.*$/, '').replace(/\s+(평가|잔액|평가금액)$/, ''), v: pm ? Number(pm[1]) : pnum(m[3]), u: pm ? '%' : m[4] });
+      } else if (rk.length) break;
+    }
+    if (rk.length >= 1) return { type: 'bar', title: title0, labels: rk.map(function (x) { return x.l; }), values: rk.map(function (x) { return x.v; }), unit: rk[0].u };
+    // 4) 두 기간 비교 (A 값 → B 값) — 여러 줄이면 묶음 막대
+    var cm = [];
+    for (i = 0; i < L.length; i++) {
+      m = /^(.+?)\s*(?:비교|)\s*:?\s*([^:→\s][^:→]*?)\s(-?[\d,]+)원\s*→\s*(.+?)\s(-?[\d,]+)원/.exec(L[i]);
+      var mm = /([^:→\s][^:→]*?)\s(-?[\d,]+)원\s*→\s*(.+?)\s(-?[\d,]+)원/.exec(L[i]);
+      if (mm) cm.push({ name: L[i].split(/\s*비교:|:/)[0].trim(), a: mm[1].trim(), av: pnum(mm[2]), b: mm[3].trim(), bv: pnum(mm[4]) });
+    }
+    if (cm.length === 1) return { type: 'bar', title: cm[0].name, labels: [cm[0].a, cm[0].b], values: [cm[0].av, cm[0].bv], unit: '원', hi: 1 };
+    if (cm.length > 1) return { type: 'gcol', title: '기간 비교', labels: cm.map(function (x) { return x.name.replace(/\s*순자산$/, ''); }), series: [{ name: cm[0].a, values: cm.map(function (x) { return x.av; }) }, { name: cm[0].b, values: cm.map(function (x) { return x.bv; }) }], unit: '원' };
+    // 5) 가장 큰/작은 달
+    var mx = [];
+    for (i = 0; i < L.length; i++) { m = /^(.+?)\s.*달:\s*(\d{4}-\d{2})\s+(-?[\d,]+)원/.exec(L[i]); if (m) mx.push({ l: m[1] + ' (' + m[2] + ')', v: pnum(m[3]) }); }
+    if (mx.length >= 2) return { type: 'bar', title: title0, labels: mx.map(function (x) { return x.l; }), values: mx.map(function (x) { return x.v; }), unit: '원' };
+    // 6) 소유자별 스냅샷 (2026-11 성현 부채 N원)
+    var sn = [];
+    for (i = 0; i < L.length; i++) { m = /^(\d{4}-\d{2})\s+(\S+)\s+(\S+)\s+(-?[\d,]+)원/.exec(L[i]); if (m) sn.push({ l: m[2], v: pnum(m[4]), k: m[3], d: m[1] }); }
+    if (sn.length >= 2) return { type: 'bar', title: sn[0].d + ' ' + sn[0].k, labels: sn.map(function (x) { return x.l; }), values: sn.map(function (x) { return x.v; }), unit: '원' };
+    // 7) 여러 기간 합계
+    var pr = [];
+    for (i = 0; i < L.length; i++) {
+      m = /^(\d{4})년\s*(\d{1,2})월:\s*\S+\s+(-?[\d,]+)원/.exec(L[i]);
+      if (m) pr.push({ l: m[1] + '-' + String(m[2]).padStart(2, '0'), v: pnum(m[3]) }); else if (pr.length) break;
+    }
+    if (pr.length >= 2) return { type: 'col', title: '기간별 비교', labels: pr.map(function (x) { return x.l; }), values: pr.map(function (x) { return x.v; }), hi: pr.length - 1, unit: '원' };
+    // 8) 요일별
+    var dw = [];
+    for (i = 0; i < L.length; i++) {
+      m = /^([일월화수목금토])요일\s+(?:.*?)(-?[\d,]+)원/.exec(L[i]);
+      if (m) dw.push({ l: m[1], v: pnum(m[2]) }); else if (dw.length) break;
+    }
+    if (dw.length >= 1) return { type: 'col', title: title0, labels: dw.map(function (x) { return x.l; }), values: dw.map(function (x) { return x.v; }), unit: '원' };
+    return null;
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+  function chartSVG(c) {
+    if (!c || !((c.values && c.values.length) || (c.series && c.series.length))) return '';
+    var n = c.values ? c.values.length : 0, V = c.values || [], unit = c.unit || '원', W = 320, svg = '', i;
+    var BAR = '#6b8afd', HI = '#f0657d', NEG = '#e5736f', TXT = 'currentColor';
+    var title = c.title ? '<text x="4" y="12" font-size="11" font-weight="700" fill="' + TXT + '">' + esc(clip(c.title, 34)) + '</text>' : '';
+    if (c.type === 'col') {
+      var H = 150, top = 28, bot = 22, pl = 6, pr = 6, ph = H - top - bot, pw = W - pl - pr;
+      var mx = Math.max.apply(null, V.concat([0])), mn = Math.min.apply(null, V.concat([0])), rg = (mx - mn) || 1;
+      var zy = top + ph * (mx / rg), bw = pw / n;
+      svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" style="display:block;max-width:360px;margin-top:8px">' + title;
+      svg += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + zy.toFixed(1) + '" y2="' + zy.toFixed(1) + '" stroke="' + TXT + '" stroke-opacity=".25"/>';
+      var maxI = V.indexOf(Math.max.apply(null, V)), minI = V.indexOf(Math.min.apply(null, V));
+      for (i = 0; i < n; i++) {
+        var h = Math.abs(V[i]) / rg * ph, x = pl + i * bw + bw * .15, y = V[i] >= 0 ? zy - h : zy, w = bw * .7;
+        var col = i === c.hi ? HI : (V[i] < 0 ? NEG : BAR);
+        svg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + Math.max(h, 1).toFixed(1) + '" rx="2" fill="' + col + '"><title>' + esc(c.labels[i]) + ' ' + short(V[i], unit) + '</title></rect>';
+        if (i === c.hi || i === maxI || i === minI || n <= 4) {
+          var ty = V[i] >= 0 ? y - 3 : y + h + 9;
+          svg += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + ty.toFixed(1) + '" font-size="9" text-anchor="middle" fill="' + TXT + '">' + short(V[i], unit) + '</text>';
+        }
+        var lb = String(c.labels[i]); lb = /^\d{4}-\d{2}$/.test(lb) ? (n > 8 ? String(+lb.slice(5)) : (+lb.slice(5)) + '월') : clip(lb, 5);
+        if (n <= 14 || i % 2 === 0) svg += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - 8) + '" font-size="9" text-anchor="middle" fill="' + TXT + '" fill-opacity=".7">' + esc(lb) + '</text>';
+      }
+      return svg + '</svg>';
+    }
+    var PAL = ['#6b8afd', '#f0657d', '#34b27b', '#e6a23c'];
+    function legend(names, y) { var x = 6, o = ''; names.forEach(function (nm, k) { o += '<rect x="' + x + '" y="' + (y - 7) + '" width="8" height="8" rx="2" fill="' + PAL[k % 4] + '"/><text x="' + (x + 11) + '" y="' + y + '" font-size="9" fill="currentColor">' + esc(clip(nm, 12)) + '</text>'; x += 22 + Math.min(String(nm).length, 12) * 8; }); return o; }
+    if (c.type === 'line' || c.type === 'gcol') {
+      var S = c.series, H3 = 170, t3 = 40, b3 = 22, pl3 = 8, pr3 = 8, ph3 = H3 - t3 - b3, pw3 = W - pl3 - pr3, all = [];
+      S.forEach(function (se) { se.values.forEach(function (v) { if (v != null) all.push(v); }); });
+      var mx3 = Math.max.apply(null, all.concat([0])), mn3 = Math.min.apply(null, all.concat(c.type === 'gcol' ? [0] : [])), rg3 = (mx3 - mn3) || 1, nl = c.labels.length;
+      function Y3(v) { return t3 + ph3 * (mx3 - v) / rg3; }
+      svg = '<svg viewBox="0 0 ' + W + ' ' + H3 + '" width="100%" role="img" style="display:block;max-width:360px;margin-top:8px">' + title + legend(S.map(function (x) { return x.name; }), 28);
+      svg += '<text x="' + (W - pr3) + '" y="' + (t3 - 4) + '" font-size="9" text-anchor="end" fill="currentColor" fill-opacity=".7">' + short(mx3, unit) + '</text><text x="' + (W - pr3) + '" y="' + (t3 + ph3 + 10) + '" font-size="9" text-anchor="end" fill="currentColor" fill-opacity=".7">' + short(mn3, unit) + '</text>';
+      if (c.type === 'line') {
+        S.forEach(function (se, k) {
+          var d = '', pen = false;
+          se.values.forEach(function (v, j) { if (v == null) { pen = false; return; } var x = pl3 + (nl > 1 ? j * pw3 / (nl - 1) : pw3 / 2); d += (pen ? 'L' : 'M') + x.toFixed(1) + ' ' + Y3(v).toFixed(1) + ' '; pen = true; });
+          svg += '<path d="' + d + '" fill="none" stroke="' + PAL[k % 4] + '" stroke-width="2" stroke-linejoin="round"/>';
+          for (var j = se.values.length - 1; j >= 0; j--) { if (se.values[j] != null) { svg += '<circle cx="' + (pl3 + (nl > 1 ? j * pw3 / (nl - 1) : pw3 / 2)).toFixed(1) + '" cy="' + Y3(se.values[j]).toFixed(1) + '" r="3" fill="' + PAL[k % 4] + '"/>'; break; } }
+        });
+        [0, Math.floor((nl - 1) / 2), nl - 1].forEach(function (j) { var lb = String(c.labels[j]); svg += '<text x="' + (pl3 + (nl > 1 ? j * pw3 / (nl - 1) : pw3 / 2)).toFixed(1) + '" y="' + (H3 - 8) + '" font-size="9" text-anchor="' + (j === 0 ? 'start' : (j === nl - 1 ? 'end' : 'middle')) + '" fill="currentColor" fill-opacity=".7">' + esc(lb) + '</text>'; });
+      } else {
+        var gw = pw3 / nl, ns = S.length, z = Y3(0);
+        svg += '<line x1="' + pl3 + '" x2="' + (W - pr3) + '" y1="' + z.toFixed(1) + '" y2="' + z.toFixed(1) + '" stroke="currentColor" stroke-opacity=".25"/>';
+        c.labels.forEach(function (lb, j) {
+          S.forEach(function (se, k) { var v = se.values[j] || 0, bw3 = gw * .8 / ns, x = pl3 + j * gw + gw * .1 + k * bw3, y0 = Y3(Math.max(v, 0)), h = Math.max(Math.abs(Y3(v) - z), 1); svg += '<rect x="' + x.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + (bw3 - 1).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + PAL[k % 4] + '"><title>' + esc(lb) + ' ' + esc(se.name) + ' ' + short(v, unit) + '</title></rect>'; });
+          svg += '<text x="' + (pl3 + j * gw + gw / 2).toFixed(1) + '" y="' + (H3 - 8) + '" font-size="9" text-anchor="middle" fill="currentColor" fill-opacity=".7">' + esc(clip(lb, 6)) + '</text>';
+        });
+      }
+      return svg + '</svg>';
+    }
+    // 가로 막대
+    var rh = 22, H2 = n * rh + 24, lw = 104, vw = 52, aw = W - lw - vw - 8;
+    var mx2 = Math.max.apply(null, V.map(Math.abs)) || 1;
+    svg = '<svg viewBox="0 0 ' + W + ' ' + H2 + '" width="100%" role="img" style="display:block;max-width:360px;margin-top:8px">' + title;
+    for (i = 0; i < n; i++) {
+      var yy = 22 + i * rh, bwid = Math.max(Math.abs(V[i]) / mx2 * aw, 1.5);
+      svg += '<text x="4" y="' + (yy + 12) + '" font-size="10" fill="' + TXT + '">' + esc(clip(c.labels[i], 10)) + '</text>';
+      svg += '<rect x="' + lw + '" y="' + (yy + 2) + '" width="' + bwid.toFixed(1) + '" height="14" rx="3" fill="' + (i === c.hi ? HI : (V[i] < 0 ? NEG : BAR)) + '"><title>' + esc(c.labels[i]) + ' ' + short(V[i], unit) + '</title></rect>';
+      svg += '<text x="' + (lw + bwid + 4).toFixed(1) + '" y="' + (yy + 13) + '" font-size="10" fill="' + TXT + '">' + short(V[i], unit) + '</text>';
+    }
+    return svg + '</svg>';
+  }
+  function attach(el, c) {
+    if (!el || !c) return; var h = chartSVG(c); if (!h) return;
+    var d = document.createElement('div'); d.className = 'qa-chart'; d.style.cssText = 'white-space:normal;margin-top:4px'; d.innerHTML = h; el.appendChild(d);
+  }
+  function monthSeries(rowsFn, endY, endM, count) {
+    var labels = [], keys = [], y = endY, m = endM, i;
+    for (i = 0; i < count; i++) { labels.unshift(y + '-' + String(m).padStart(2, '0')); keys.unshift(y * 100 + m); if (--m < 1) { m = 12; y--; } }
+    return { labels: labels, keys: keys };
+  }
+
+
+  /* ---- 자주 하는 질문: 실제 데이터 기반 질문·답변·차트로 치환 ---- */
+  var pendingChart = null;
+  function whereOf(oa) {
+    if (typeof oa !== 'string') return '';
+    var t = oa.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), m = /^(.{12,110}?[.!?])(\s|$)/.exec(t);
+    return m ? m[1] : t.slice(0, 100);
+  }
+  function faqify(arr, specs, o) {
+    o = o || {};
+    specs.forEach(function (sp) {
+      var it = arr[sp.i]; if (!it || it.__fq) return; it.__fq = 1;
+      var oq = it.q, oa = it.a;
+      var memo = null, memoT = 0;
+      function run() {
+        if (memo && Date.now() - memoT < 400) return memo.r;
+        var r = null;
+        try {
+          if (sp.custom) r = sp.custom();
+          else { var q = typeof sp.ask === 'function' ? sp.ask() : sp.ask, e = sp.eng(); if (q) { var t = e.answer(q); if (t && !/찾지 못|이해하지 못/.test(t.split('\n')[0]) && !/해당 데이터가 없습니다\.?\s*$/.test(t.split('\n')[0])) { var dq = null; try { dq = sp.disp && sp.disp(); } catch (e2) { dq = null; } r = { q: dq || q, t: t, c: e.lastChart }; } } }
+        } catch (err) { r = null; }
+        memo = { r: r }; memoT = Date.now(); return r;
+      }
+      function html(x) { return String(x).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }).replace(/\n/g, '<br>'); }
+      Object.defineProperty(it, 'q', { configurable: true, get: function () { var r = run(); return r ? r.q : oq; } });
+      Object.defineProperty(it, 'a', { configurable: true, get: function () {
+        var r = run(); if (!r) return oa; pendingChart = r.c || null;
+        var tail = sp.noTail ? '' : whereOf(oa), txt = r.t + (tail ? '\n\n▶ 화면 안내: ' + tail : '');
+        return o.html ? html(txt) : txt;
+      } });
+    });
+  }
+  function watch(el, sel) {
+    if (!el || el.__qaw || typeof MutationObserver === 'undefined') return; el.__qaw = 1;
+    new MutationObserver(function (ms) {
+      if (!pendingChart) return;
+      var last = null;
+      ms.forEach(function (m) { for (var i = 0; i < m.addedNodes.length; i++) { var n = m.addedNodes[i]; if (n.nodeType === 1 && !n.classList.contains('qa-chart') && (!sel || (n.matches && n.matches(sel)))) last = n; } });
+      if (last) { var c = pendingChart; pendingChart = null; attach(last, c); if (el.scrollTop != null) el.scrollTop = el.scrollHeight; }
+    }).observe(el, { childList: true });
+  }
+
+  var GENERIC = { '매수': 1, '매도': 1, '매매': 1, '미분류': 1, '기타': 1, '미기재': 1, '미지정': 1, '체크': 1, '카드': 1, '전체': 1, '이체': 1, '수입': 1, '지출': 1, '저축': 1, '잔액': 1, '합계': 1 };
+
+  /* ---- 공통 파서 ---- */
+  var STOPRE = /^(?:썼|쓴|쓸|총|몇|월|년|일|큰|줘|위|개|곳|건|원|돈|뭐|좀)$|얼마|요일별|요일|많은|지출|수입|소비|사용|결제|비용|합계|건수|거래|개수|횟수|가장|제일|많이|많은|적게|높은|낮은|작은|알려|보여|주세요|대비|비교|증감|차이|평균|추이|월별|연도|분류|카테고리|항목|결제수단|카드|계좌|증권사|종목별|금액|매수|매도|매매|가맹점|사용처|구성원|이번|지난|저번|최근|올해|작년|전월|당월|전체|전부|모두|비중|비율|퍼센트|순위|상위|내역|목록|리스트|저축|흑자|적자|잔액|예산|무지출|하루|매달|평균|어디|어느|어떤|무엇|입니까|인가요|인지|이야|이에요|해줘|해주|혹시|그럼|그리고|또는|에서|까지|부터|동안|정도|대한|관련|기준|현재|데이터|RAW|raw/;
+  function tokensOf(q) {
+    var t = q.replace(/(?:20)?\d{2}\s*년|(?<![가-힣A-Za-z_])\d{1,2}\s*(월(?!세|별|급|말|초)|일|개월|위|개|곳|건)|top\s*\d+/gi, ' ').split(/[^가-힣A-Za-z0-9&]+/).filter(Boolean), out = [];
+    t.forEach(function (w) {
+      if (/^\d+$/.test(w)) return;
+      var base = w.replace(/(으로|에서|에게|까지|부터|처럼|보다|이랑|랑|은|는|이|가|을|를|의|에|도|로|와|과|만)$/, '');
+      if (base.length < 2) base = w;
+      base = base.replace(/[^가-힣A-Za-z0-9&]/g, ''); if (base.length < 2 || STOPRE.test(base)) return;
+      if (out.indexOf(base) < 0) out.push(base);
+    });
+    return out.slice(0, 6);
+  }
+  function parse(q, ix) {
+    var p = {};
+    p.years = []; var ym, re = /(?:20)?(\d{2})\s*년/g;
+    while ((ym = re.exec(q))) { var yy = 2000 + Number(ym[1]); if (yy >= 2000 && yy <= 2099 && p.years.indexOf(yy) < 0) p.years.push(yy); }
+    if (/올해|금년|이번\s*해/.test(q) && p.years.indexOf(ix.maxY) < 0) p.years.push(ix.maxY);
+    if (/작년|지난해|전년/.test(q) && !/전년\s*(동월|대비)/.test(q) && p.years.indexOf(ix.maxY - 1) < 0) p.years.push(ix.maxY - 1);
+    var qm = q.replace(/(?:20)?\d{2}\s*년/g, ' ');
+    p.months = [];
+    var rg = /(?<![가-힣A-Za-z_])(\d{1,2})\s*월\s*(?:부터|에서|~|-|—)\s*(\d{1,2})\s*월(?!세|별|급|말|초)/.exec(qm);
+    if (rg) { for (var a = Number(rg[1]); a <= Number(rg[2]) && a <= 12; a++) if (a >= 1) p.months.push(a); p.range = true; }
+    else { var mre = /(?<![가-힣A-Za-z_])(\d{1,2})\s*월(?!세|별|급|말|초)/g, mm; while ((mm = mre.exec(qm))) { var v = Number(mm[1]); if (v >= 1 && v <= 12 && p.months.indexOf(v) < 0) p.months.push(v); } }
+    var rel = null;
+    if (/지난\s*달|전월|저번\s*달/.test(q)) rel = -1; else if (/이번\s*달|이달|최근\s*달|당월|이번달/.test(q)) rel = 0;
+    p.rel = rel;
+    var rc = /최근\s*(\d{1,2})\s*개월/.exec(q); p.recent = rc ? Number(rc[1]) : 0;
+    var dm = /(\d{1,2})\s*일(?!평균)/.exec(qm.replace(/(?<![가-힣A-Za-z_])(\d{1,2})\s*월(?!세|별|급|말|초)/g, ' ')); p.day = dm ? Number(dm[1]) : 0;
+    if (p.day > 31) p.day = 0;
+    return p;
+  }
+  function prevMonth(y, m) { return m > 1 ? [y, m - 1] : [y - 1, 12]; }
+
+  function periodsOf(p, ix, cmpHint) {
+    var out = [];
+    if (p.recent) {
+      var y = ix.maxY, m = ix.maxM, set = [];
+      for (var i = 0; i < p.recent; i++) { set.push(y * 100 + m); var pm = prevMonth(y, m); y = pm[0]; m = pm[1]; }
+      out.push({ label: '최근 ' + p.recent + '개월', test: function (r) { return set.indexOf(r.y * 100 + r.m) > -1; } });
+      return out;
+    }
+    if (p.rel !== null && !p.months.length) {
+      var ty = ix.maxY, tm = ix.maxM;
+      if (p.rel === -1) { var pm2 = prevMonth(ty, tm); ty = pm2[0]; tm = pm2[1]; }
+      out.push({ label: ty + '년 ' + tm + '월', y: ty, m: tm, test: function (r) { return r.y === ty && r.m === tm; } });
+      return out;
+    }
+    if (cmpHint && p.months.length === 2 && p.years.length <= 1) { var yy2 = p.years.length ? p.years[0] : ix.years.slice().reverse().filter(function (yy) { return p.months.every(function (mo) { return ix.ym[yy * 100 + mo]; }); })[0]; if (yy2) return p.months.map(function (mo) { return { label: yy2 + '년 ' + mo + '월', y: yy2, m: mo, test: function (r) { return r.y === yy2 && r.m === mo; } }; }); }
+    var years = p.years.length ? p.years : (p.months.length ? ix.years.filter(function (yy) { return p.months.some(function (mo) { return ix.ym[yy * 100 + mo]; }); }) : [0]);
+    years.forEach(function (yy) {
+      var ms = p.months.slice();
+      var lab = (yy ? yy + '년 ' : '전체 기간') + (ms.length ? (p.range ? ms[0] + '~' + ms[ms.length - 1] + '월' : ms.join('·') + '월') : '') + (p.day ? ' ' + p.day + '일' : '');
+      out.push({ label: lab.trim(), y: yy, m: ms.length === 1 ? ms[0] : 0, test: function (r) { return (!yy || r.y === yy) && (!ms.length || ms.indexOf(r.m) > -1) && (!p.day || r.d === p.day); } });
+    });
+    return out;
+  }
+
+  function create(cfg) {
+    var dn = Object.assign({ c1: '대분류', c2: '소분류', party: '내용', pay: '결제수단', owner: '구성원' }, cfg.dimNames || {});
+    var kn = Object.assign({ exp: '지출', inc: '수입', trf: '이체' }, cfg.kindNames || {});
+    var defKind = cfg.defaultKind || 'exp';
+    var idxKey = null, idx = null;
+
+    function getRows() { var r; try { r = cfg.rows() || []; } catch (e) { r = []; } return r; }
+    function buildIndex(R) {
+      if (idx && idxKey === R) return idx;
+      var ix = { owner: {}, c1: {}, c2: {}, party: {}, pay: {} }, maxY = 0, maxM = 0, years = {}, ym = {};
+      R.forEach(function (r) {
+        ['owner', 'c1', 'c2', 'party', 'pay'].forEach(function (k) { var v = r[k]; if (v) ix[k][v] = 1; });
+        if (r.y) { years[r.y] = 1; var key = r.y * 100 + r.m; ym[key] = 1; if (key > maxY * 100 + maxM) { maxY = r.y; maxM = r.m; } }
+      });
+      var list = [];
+      ['owner', 'c1', 'c2', 'party', 'pay'].forEach(function (k) {
+        Object.keys(ix[k]).forEach(function (v) {
+          var c = core(v);
+          if (c.length < 2 || (GENERIC[c] && k !== 'owner')) return;
+          list.push({ dim: k, value: v, key: c });
+        });
+      });
+      idx = { list: list, maxY: maxY, maxM: maxM, years: Object.keys(years).map(Number).sort(), ym: ym };
+      idxKey = R; return idx;
+    }
+    function entities(q, ix) {
+      var qq = q.replace(/(?:20)?\d{2}\s*년|(?<![가-힣A-Za-z_])\d{1,2}\s*(월(?!세|별|급|말|초)|일|개월|위|개|곳|건)|top\s*\d+/gi, ' ').replace(/[^가-힣A-Za-z0-9&]/g, ''), found = [];
+      ix.list.forEach(function (e) { if (!/^\d+$/.test(e.key) && qq.indexOf(e.key) > -1) found.push(e); });
+      found.sort(function (x, y) { return y.key.length - x.key.length; });
+      var taken = [], keep = [];
+      found.forEach(function (e) {
+        var pos = qq.indexOf(e.key), end = pos + e.key.length;
+        if (taken.some(function (t) { return pos < t[1] && end > t[0] && t[2] !== e.key; })) return;
+        taken.push([pos, end, e.key]); keep.push(e);
+      });
+      found = keep;
+      var byKey = {}, order = [];
+      found.forEach(function (e) { var o = byKey[e.key]; if (!o) { o = byKey[e.key] = { key: e.key, dims: [], label: strip(e.value) }; order.push(o); } if (o.dims.indexOf(e.dim) < 0) o.dims.push(e.dim); });
+      var ents = order.slice(0, 6).map(function (o) { return { dim: o.dims[0], value: o.key, label: o.label, test: function (r) { return o.dims.some(function (d) { return core(r[d]) === o.key; }); } }; });
+      var covered = found.map(function (e) { return e.key; }), miss = [];
+      tokensOf(q).forEach(function (tk) {
+        if (covered.some(function (c) { return c.indexOf(tk) > -1 || tk.indexOf(c) > -1; })) return;
+        var dims = {}, hit = false;
+        ix.list.forEach(function (e) { if (e.key.toLowerCase().indexOf(tk.toLowerCase()) > -1) { dims[e.dim] = 1; hit = true; } });
+        if (!hit) { miss.push(tk); return; }
+        var ds = Object.keys(dims);
+        ents.push({ dim: ds[0], value: tk, label: tk, test: function (r) { return ds.some(function (d) { return core(r[d]).toLowerCase().indexOf(tk.toLowerCase()) > -1; }); } });
+      });
+      ents.miss = miss;
+      return ents;
+    }
+    function amtOf(r, kind) { return kind === 'inc' ? r.amt : Math.abs(r.amt); }
+    function sumOf(rows, kind) { var s = 0; rows.forEach(function (r) { s += r.amt; }); return kind === 'exp' ? -s : (kind === 'inc' ? s : Math.abs(s)); }
+    function valOf(r) { return r.kind === 'inc' ? r.amt : -r.amt; } // 수입 +, 지출 − 로 통일하려면 사용 안 함
+    function groupBy(rows, keyFn, kind) {
+      var m = {};
+      rows.forEach(function (r) { var k = keyFn(r); if (k == null || k === '') k = '미분류'; var o = m[k] || (m[k] = { k: k, v: 0, n: 0 }); o.v += (kind === 'inc' ? r.amt : -r.amt); o.n++; });
+      return Object.keys(m).map(function (k) { return m[k]; });
+    }
+
+    function kindOf(q) {
+      if (cfg.kindOf) return cfg.kindOf(q);
+      var k = null;
+      if (/수입|급여|월급|벌었|번\s*돈|들어온/.test(q)) k = 'inc';
+      if (/지출|소비|썼|쓴|쓸|사용|결제|비용|얼마\s*나\s*나갔|나간/.test(q)) k = (k === 'inc' ? 'both' : 'exp');
+      if (/이체/.test(q) && cfg.hasTransfer !== false) k = 'trf';
+      return k;
+    }
+    function dimOf(q) {
+      if (/소분류|세부\s*(항목|분류)/.test(q)) return 'c2';
+      if (/가맹점|사용처|상호|어디서|어느\s*(곳|가게)|가게|내용별|상세\s*내역|곳|종목별|종목/.test(q)) return 'party';
+      if (/카드|결제\s*수단|계좌|결제수단|증권사/.test(q)) return 'pay';
+      if (/구성원|누가|누구|소유자|사람|멤버/.test(q)) return 'owner';
+      if (/요일/.test(q)) return 'dow';
+      if (/연도|해별|연별/.test(q)) return 'year';
+      if (/몇\s*월|어느\s*달|어떤\s*달|월별|달별|매달|달마다/.test(q)) return 'month';
+      if (/어느\s*날|몇\s*일|어떤\s*날|하루|일자|날짜|일별/.test(q)) return 'date';
+      if (/대분류|카테고리|분류|항목|종류/.test(q)) return 'c1';
+      return null;
+    }
+    function dimKey(dim) {
+      return { c1: function (r) { return r.c1; }, c2: function (r) { return r.c2; }, party: function (r) { return r.party; }, pay: function (r) { return r.pay; }, owner: function (r) { return r.owner; },
+        dow: function (r) { return r.dow >= 0 ? DOW[r.dow] + '요일' : '미상'; }, year: function (r) { return r.y + '년'; }, month: function (r) { return r.y + '년 ' + r.m + '월'; }, date: function (r) { return r.y + '-' + String(r.m).padStart(2, '0') + '-' + String(r.d).padStart(2, '0'); } }[dim];
+    }
+    function dimLabel(dim) { return { c1: dn.c1, c2: dn.c2, party: dn.party, pay: dn.pay, owner: dn.owner, dow: '요일', year: '연도', month: '월', date: '일자' }[dim]; }
+    function kindLabel(k) { return k === 'both' ? '수입·지출' : kn[k]; }
+
+    function footer(R, ix) {
+      var per = cfg.period ? cfg.period() : '';
+      return '(' + (cfg.basis || '현재 데이터') + ' 기준' + (per ? ' · 데이터 기간 ' + per : '') + ' · 거래 ' + num(R.length) + '건)';
+    }
+    function topLines(arr, n, total, unit) {
+      return arr.slice(0, n).map(function (g, i) { return (i + 1) + '. ' + g.k + ' ' + won(g.v) + ' (' + g.n + '건' + (total ? ', ' + pctText(g.v, total) : '') + ')'; }).join('\n');
+    }
+
+    var ctx = null;
+    function answerCore(raw) {
+      var q = String(raw || '').trim();
+      if (!q) return null;
+      var R = getRows();
+      if (!R.length) return null;
+      var ix = buildIndex(R);
+      if (/^(예시|도움말|help|뭘\s*물어|무엇을\s*물어|질문\s*예시|데이터\s*질문)/i.test(q) || /(어떤|무슨)\s*(질문|데이터).*(할\s*수|가능|답)/.test(q)) return helpText();
+      var p = parse(q, ix), ents = entities(q, ix), kind = kindOf(q), dim = dimOf(q);
+      var wantCount = /건수|몇\s*건|거래\s*(수|개수)|개수|횟수|몇\s*번|몇\s*회/.test(q);
+      var wantAvg = /평균/.test(q);
+      var wantShare = /비중|비율|퍼센트|%|차지|점유/.test(q);
+      var wantTrend = /월별|추이|추세|흐름|매달|달마다|달별/.test(q) && !/가장|제일|어느|어떤|몇\s*월/.test(q);
+      var wantCompare = /비교|대비|보다|증감|차이|늘었|줄었|늘|줄|vs|VS/.test(q);
+      var wantMax = /(가장|제일|젤|최고|최대|많이|높은|비싼|큰)/.test(q);
+      var wantMin = /(적게|작은|낮은|최소|적은|싼)/.test(q) && /(가장|제일|젤|최소)/.test(q);
+      var wantRank = (wantMax || wantMin || /top|상위|순위|랭킹|\d+\s*(위|개|곳)/i.test(q)) && (dim || /top|상위|순위|랭킹/i.test(q));
+      var wantBigTxn = (/(가장|제일|젤|최대)\s*(큰|비싼|많은|많이\s*쓴)?\s*(거래|결제|건|지출|금액|한\s*건)/.test(q) || /최대\s*(거래|금액|지출)|가장\s*큰/.test(q)) && !dim;
+      var wantLatest = /(가장\s*)?(최근|마지막)\s*(거래|결제|내역|지출)/.test(q) || /(내역|목록|리스트).*(보여|알려|줘)|(보여|알려).*(내역|목록|리스트)/.test(q);
+      var wantNoSpend = /무지출|지출\s*없는\s*날|지출\s*한\s*날|지출일|며칠\s*(썼|지출)/.test(q);
+      var wantBudget = /예산|사용률|소진/.test(q) && cfg.hasBudget;
+      var wantNet = /저축|흑자|적자|순수입|수지|남은|남았|잔액/.test(q) && cfg.hasIncome !== false;
+      var wantDaily = /일\s*평균|하루\s*평균|하루에/.test(q);
+      var wantPerTxn = /건당|거래당|1건당|한\s*건당/.test(q);
+      var hasPeriod = p.years.length || p.months.length || p.rel !== null || p.recent || p.day;
+      var signal = !!(kind || wantCount || wantAvg || wantShare || wantTrend || wantCompare || wantRank || wantBigTxn || wantLatest || wantNoSpend || wantBudget || wantNet || ents.length || (ents.miss && ents.miss.length && (kind || wantCount)) || (hasPeriod && /얼마|합계|총|전체|알려|보여|어때|어땠/.test(q)));
+      if (!signal) return null;
+      if (HOWTO.test(q) && !hasPeriod && !STRONG.test(q)) return null;
+      if (/^(안녕|고마워|감사|ㅎㅇ)/.test(q)) return null;
+      // 비교어가 단순 '늘/줄' 등 일상어와 충돌하는 경우를 줄이기 위해 기간·항목이 전혀 없으면 비교 무시
+      if (wantCompare && !hasPeriod && !ents.length && !kind && !wantRank) wantCompare = false;
+
+      if (ents.miss && ents.miss.length && !ents.length) {
+        var sampleC = {}; R.forEach(function (r) { if (r.c1) sampleC[r.c1] = (sampleC[r.c1] || 0) + 1; });
+        var topC = Object.keys(sampleC).sort(function (a, b) { return sampleC[b] - sampleC[a]; }).slice(0, 5).map(strip);
+        return ents.miss.map(function (t) { return "'" + t + "'"; }).join(', ') + '와(과) 일치하는 ' + dn.c1 + '·' + dn.party + '·' + dn.pay + '·' + dn.owner + ' 값을 데이터에서 찾지 못했습니다. 표기를 바꿔 다시 물어보시거나 ' + dn.c1 + ' 이름(예: ' + topC.join(', ') + ')으로 질문해 주십시오.\n' + footer(R, ix);
+      }
+      var periods = periodsOf(p, ix, wantCompare);
+      var eff = kind || (ents.length || wantRank || wantMax ? defKind : null);
+      var effK = eff === 'both' ? null : eff; // 'exp'|'inc'|'trf'|null
+      var scope = R.filter(function (r) {
+        for (var i = 0; i < ents.length; i++) { if (!ents[i].test(r)) return false; }
+        return true;
+      });
+      var entLabel = ents.length ? ents.map(function (e) { return e.label; }).filter(function (l, i, a) { return a.indexOf(l) === i; }).join(' · ') + ' ' : '';
+      var missNote = ents.miss && ents.miss.length ? '\n※ ' + ents.miss.map(function (t) { return "'" + t + "'"; }).join(', ') + '은(는) 데이터에서 찾지 못해 조건에서 제외했습니다.' : '';
+      var ftr = missNote + '\n' + footer(R, ix);
+      ctx = { scope: scope, k: effK || defKind, per: periods, ent: entLabel, net: wantNet };
+      var lines = [];
+
+      // 전월 대비 / 두 기간 비교
+      var cmpPeriods = null;
+      if (wantCompare) {
+        if (periods.length >= 2) cmpPeriods = periods.slice(0, 2);
+        else if (periods.length === 1 && periods[0].m && periods[0].y) {
+          var pm = prevMonth(periods[0].y, periods[0].m);
+          cmpPeriods = [{ label: pm[0] + '년 ' + pm[1] + '월', test: function (r) { return r.y === pm[0] && r.m === pm[1]; } }, periods[0]];
+        } else if (periods.length === 1 && p.years.length === 1 && /전년|작년/.test(q) && !p.months.length) {
+          var py = periods[0].y - 1; cmpPeriods = [{ label: py + '년', test: function (r) { return r.y === py; } }, periods[0]];
+        } else if (periods.length === 1 && !periods[0].y && !periods[0].m && !p.recent) {
+          // 기간 없이 '지난달 대비 이번달' 같은 표현
+          var ty = ix.maxY, tm = ix.maxM, pp = prevMonth(ty, tm);
+          cmpPeriods = [{ label: pp[0] + '년 ' + pp[1] + '월', test: function (r) { return r.y === pp[0] && r.m === pp[1]; } }, { label: ty + '년 ' + tm + '월', test: function (r) { return r.y === ty && r.m === tm; } }];
+        }
+      }
+
+      function head(per) { return per.label + (ents.length ? ' ' + entLabel.trim() : ''); }
+      function sliceOf(per, rows) { return rows.filter(per.test); }
+      function byKind(rows, k) { return rows.filter(function (r) { return r.kind === k; }); }
+      function totalFor(rows, k) { return sumOf(byKind(rows, k), k); }
+
+      // 1) 예산 대비
+      if (wantBudget) {
+        periods.forEach(function (per) {
+          var rs = byKind(sliceOf(per, scope), 'exp'), spent = sumOf(rs, 'exp'), bud = 0; rs.forEach(function (r) { bud += (r.bud || 0); });
+          lines.push(head(per) + ' 지출 ' + won(spent) + (bud ? ' / 예산 ' + won(bud) + ' (사용률 ' + pctText(spent, bud) + ', 잔여 ' + won(bud - spent) + ')' : ' (예산 데이터 없음)'));
+        });
+        return lines.join('\n') + ftr;
+      }
+      // 2) 비교
+      if (cmpPeriods) {
+        var ks = effK ? [effK] : (cfg.hasIncome === false ? ['exp'] : ['inc', 'exp']);
+        ks.forEach(function (k) {
+          var a = sliceOf(cmpPeriods[0], scope), b = sliceOf(cmpPeriods[1], scope);
+          var va = totalFor(a, k), vb = totalFor(b, k), d = vb - va;
+          lines.push(entLabel + kn[k] + ' 비교: ' + cmpPeriods[0].label + ' ' + won(va) + ' → ' + cmpPeriods[1].label + ' ' + won(vb) + ' (' + (d >= 0 ? '+' : '') + won(d) + (va ? ', ' + (d >= 0 ? '+' : '') + (d / va * 100).toFixed(1) + '%' : '') + ')');
+          if (!ents.length && (dim === 'c1' || !dim)) {
+            var ga = {}, gb = {};
+            groupBy(byKind(a, k), function (r) { return r.c1; }, k).forEach(function (g) { ga[g.k] = g.v; });
+            groupBy(byKind(b, k), function (r) { return r.c1; }, k).forEach(function (g) { gb[g.k] = g.v; });
+            var diffs = Object.keys(Object.assign({}, ga, gb)).map(function (c) { return { k: c, d: (gb[c] || 0) - (ga[c] || 0) }; }).sort(function (x, y) { return Math.abs(y.d) - Math.abs(x.d); }).slice(0, 3);
+            if (diffs.length && diffs[0].d) lines.push('  변동이 큰 ' + dn.c1 + ': ' + diffs.map(function (x) { return x.k + ' ' + (x.d >= 0 ? '+' : '') + won(x.d); }).join(' / '));
+          }
+        });
+        return lines.join('\n') + ftr;
+      }
+      // 3) 무지출일
+      if (wantNoSpend) {
+        periods.forEach(function (per) {
+          var rs = byKind(sliceOf(per, scope), 'exp').filter(function (r) { return r.d; });
+          var days = {}; rs.forEach(function (r) { days[r.y * 10000 + r.m * 100 + r.d] = 1; });
+          var all = sliceOf(per, R).filter(function (r) { return r.d; }), ad = {}; all.forEach(function (r) { ad[r.y * 10000 + r.m * 100 + r.d] = 1; });
+          var total = 0;
+          if (per.y && per.m) total = new Date(per.y, per.m, 0).getDate(); else total = Object.keys(ad).length;
+          var sd = Object.keys(days).length;
+          lines.push(per.label + ': 지출한 날 ' + sd + '일' + (total ? ' / 무지출 ' + Math.max(0, total - sd) + '일 (' + (per.y && per.m ? '달력 ' : '거래 기록 ') + total + '일 기준)' : ''));
+        });
+        return lines.join('\n') + ftr;
+      }
+      // 4) 추이(월별)
+      if (wantTrend) {
+        var ks2 = effK ? [effK] : (cfg.hasIncome === false ? ['exp'] : ['inc', 'exp']);
+        var sc2 = scope.filter(function (r) { return periods.some(function (per) { return per.test(r); }); });
+        var months = {};
+        sc2.forEach(function (r) { var key = r.y * 100 + r.m; var o = months[key] || (months[key] = { inc: 0, exp: 0, trf: 0, n: 0 }); o[r.kind] += r.amt; o.n++; });
+        var keys = Object.keys(months).map(Number).sort();
+        if (!keys.length) return (entLabel || '') + '해당 기간 데이터가 없습니다.' + ftr;
+        var shown = keys.slice(-14);
+        lines.push(entLabel + '월별 ' + ks2.map(function (k) { return kn[k]; }).join('·') + ' (' + (shown.length < keys.length ? '최근 ' : '') + shown.length + '개월)');
+        shown.forEach(function (key) {
+          var o = months[key];
+          lines.push(Math.floor(key / 100) + '-' + String(key % 100).padStart(2, '0') + ' ' + ks2.map(function (k) { return kn[k] + ' ' + won(k === 'exp' ? -o[k] : Math.abs(o[k])); }).join(' · '));
+        });
+        return lines.join('\n') + ftr;
+      }
+      // 5) 가장 큰 거래 / 최근 거래 / 내역
+      if (wantBigTxn || wantLatest) {
+        periods.forEach(function (per) {
+          var rs = sliceOf(per, scope); if (effK) rs = byKind(rs, effK); else if (wantBigTxn) rs = byKind(rs, 'exp').length ? byKind(rs, 'exp') : rs;
+          if (!rs.length) { lines.push(per.label + ': 해당 거래가 없습니다.'); return; }
+          var arr = rs.slice();
+          if (wantBigTxn) arr.sort(function (a, b) { return wantMin ? Math.abs(a.amt) - Math.abs(b.amt) : Math.abs(b.amt) - Math.abs(a.amt); });
+          else arr.sort(function (a, b) { return (b.y * 10000 + b.m * 100 + b.d) - (a.y * 10000 + a.m * 100 + a.d); });
+          lines.push(head(per) + ' ' + (wantBigTxn ? (wantMin ? '가장 작은' : '가장 큰') + ' 거래 ' : '최근 거래 ') + '(총 ' + rs.length + '건)');
+          arr.slice(0, 3).forEach(function (r, i) { lines.push((i + 1) + '. ' + r.y + '-' + String(r.m).padStart(2, '0') + (r.d ? '-' + String(r.d).padStart(2, '0') : '') + ' ' + (r.party || r.c2 || r.c1 || '-') + ' ' + won(Math.abs(r.amt)) + ' [' + (r.c1 || '-') + (r.owner ? ' · ' + r.owner : '') + ']'); });
+        });
+        return lines.join('\n') + ftr;
+      }
+      // 6) 순위(그룹별)
+      if (wantRank) {
+        var d2 = dim || 'c1', kk = effK || defKind;
+        periods.forEach(function (per) {
+          var rs = byKind(sliceOf(per, scope), kk);
+          var g = groupBy(rs, dimKey(d2), kk).filter(function (x) { return wantMin ? x.v > 0 : true; }).sort(function (a, b) { return wantMin ? a.v - b.v : b.v - a.v; });
+          var nn = Number((/(\d+)\s*(?:개|위|곳|건)/.exec(q) || /top\s*(\d+)/i.exec(q) || [0, 0])[1]) || 5;
+          if (!g.length) { lines.push(per.label + ': 해당 데이터가 없습니다.'); return; }
+          var tot = sumOf(rs, kk);
+          lines.push(head(per) + ' ' + kn[kk] + ' ' + (wantMin ? '적은' : '많은') + ' ' + dimLabel(d2) + ' 상위 ' + Math.min(nn, g.length) + ' (총 ' + won(tot) + ')');
+          lines.push(topLines(g, nn, tot));
+        });
+        return lines.join('\n') + ftr;
+      }
+      // 7) 그룹별 분해(비중·~별)
+      if (wantShare || (dim && !wantMax && !wantMin)) {
+        var d3 = dim || 'c1', k3 = effK || defKind;
+        periods.forEach(function (per) {
+          var rs = byKind(sliceOf(per, scope), k3), tot = sumOf(rs, k3);
+          var g = groupBy(rs, dimKey(d3), k3).sort(function (a, b) { return b.v - a.v; });
+          if (!g.length) { lines.push(per.label + ': 해당 데이터가 없습니다.'); return; }
+          if (wantShare && ents.length && !dim) {
+            var all = byKind(sliceOf(per, R), k3), at = sumOf(all, k3);
+            lines.push(head(per) + ' ' + kn[k3] + ' ' + won(tot) + ' = 전체 ' + kn[k3] + ' ' + won(at) + '의 ' + pctText(tot, at));
+          } else {
+            lines.push(head(per) + ' ' + kn[k3] + ' ' + dimLabel(d3) + '별 (총 ' + won(tot) + ')');
+            lines.push(topLines(g, d3 === 'month' || d3 === 'date' ? 12 : 8, tot));
+          }
+        });
+        return lines.join('\n') + ftr;
+      }
+      // 8) 합계·건수·평균·순수입(기본)
+      periods.forEach(function (per) {
+        var rs = sliceOf(per, scope), parts = [];
+        var ex = byKind(rs, 'exp'), inc = byKind(rs, 'inc'), tr = byKind(rs, 'trf');
+        var monthsN = {}; rs.forEach(function (r) { monthsN[r.y * 100 + r.m] = 1; }); var mN = Math.max(1, Object.keys(monthsN).length);
+        var daysN = {}; rs.forEach(function (r) { if (r.d) daysN[r.y * 10000 + r.m * 100 + r.d] = 1; });
+        var showK = effK ? [effK] : null;
+        if (wantAvg || wantDaily || wantPerTxn) {
+          var kk2 = effK || defKind, arr = byKind(rs, kk2), tt = sumOf(arr, kk2);
+          if (wantPerTxn) parts.push(kn[kk2] + ' 건당 평균 ' + won(arr.length ? tt / arr.length : 0) + ' (' + arr.length + '건, 합계 ' + won(tt) + ')');
+          else if (wantDaily) { var dn2 = per.y && per.m ? new Date(per.y, per.m, 0).getDate() : Math.max(1, Object.keys(daysN).length); parts.push(kn[kk2] + ' 일평균 ' + won(tt / dn2) + ' (합계 ' + won(tt) + ' ÷ ' + dn2 + '일)'); }
+          else parts.push(kn[kk2] + ' ' + (mN > 1 ? '월평균 ' + won(tt / mN) + ' (합계 ' + won(tt) + ' ÷ ' + mN + '개월)' : '합계 ' + won(tt) + ' (1개월)'));
+        } else if (wantCount) {
+          if (showK) { var kr = byKind(rs, showK[0]); parts.push(kn[showK[0]] + ' ' + num(kr.length) + '건 (합계 ' + won(sumOf(kr, showK[0])) + ')'); }
+          else parts.push('총 거래 ' + num(rs.length) + '건' + (cfg.hasIncome === false ? '' : ' (' + kn.inc + ' ' + num(inc.length) + ' · ' + kn.exp + ' ' + num(ex.length) + (cfg.hasTransfer === false ? '' : ' · ' + kn.trf + ' ' + num(tr.length)) + ')'));
+        } else if (wantNet) {
+          parts.push(kn.inc + ' ' + won(sumOf(inc, 'inc')) + ' − ' + kn.exp + ' ' + won(sumOf(ex, 'exp')) + ' = ' + won(sumOf(inc, 'inc') - sumOf(ex, 'exp')));
+        } else if (kind === 'both' || (!kind && !ents.length)) {
+          if (cfg.hasIncome !== false) parts.push(kn.inc + ' ' + won(sumOf(inc, 'inc')) + ' (' + inc.length + '건)');
+          parts.push(kn.exp + ' ' + won(sumOf(ex, 'exp')) + ' (' + ex.length + '건)');
+          if (cfg.hasTransfer !== false && tr.length) parts.push(kn.trf + ' ' + won(sumOf(tr, 'trf')) + ' (' + tr.length + '건)');
+          if (cfg.hasIncome !== false) parts.push('수입−지출 ' + won(sumOf(inc, 'inc') - sumOf(ex, 'exp')));
+        } else {
+          var k4 = effK || defKind, a4 = byKind(rs, k4);
+          parts.push(kn[k4] + ' ' + won(sumOf(a4, k4)) + ' (' + a4.length + '건)');
+        }
+        lines.push(head(per) + ': ' + parts.join(', '));
+      });
+      return lines.join('\n') + ftr;
+    }
+
+    var namedMap = {};
+    function autoExamples() {
+      var R = getRows(); if (!R.length) return null;
+      var ix = buildIndex(R), Y = ix.maxY, M = ix.maxM, pm = prevMonth(Y, M), K = defKind, kname = kn[K] || '지출', out = [], nm = {};
+      function P(k, q) { out.push(q); nm[k] = q; }
+      function tops(dim) {
+        var s = {}; R.forEach(function (r) { if (r.kind !== K || r.y !== Y) return; var v = r[dim]; if (!v) return; s[v] = (s[v] || 0) + Math.abs(r.amt); });
+        return Object.keys(s).filter(function (v) { var c = core(v); return c.length >= 2 && !GENERIC[c] && !/^\d+$/.test(c); }).sort(function (a, b) { return s[b] - s[a]; });
+      }
+      var c1 = tops('c1'), pt = tops('party'), pay = tops('pay'), ow = tops('owner');
+      var ymA = pm[0] !== Y ? pm[0] + '년 ' + pm[1] + '월' : Y + '년 ' + pm[1] + '월';
+      P('month', Y + '년 ' + M + '월 ' + kname + '은 얼마인가요?');
+      P('cmp', ymA + ' 대비 ' + M + '월 ' + kname + ' 증감은?');
+      P('trend', Y + '년 월별 ' + kname + ' 추이');
+      P('top', Y + '년 ' + kname + ' 많은 ' + dn.c1 + ' TOP 5');
+      if (c1[0]) P('c1month', Y + '년 ' + M + '월 ' + strip(c1[0]) + ' ' + kname + '은?');
+      if (c1[1]) P('c1trend', strip(c1[1]) + ' ' + Y + '년 월별 추이');
+      if (R.some(function (r) { return r.kind === K && r.y === Y - 1 && r.m === M; })) P('cmpyy', (Y - 1) + '년 ' + M + '월 대비 ' + Y + '년 ' + M + '월 ' + kname + ' 증감은?');
+      if (M > 2) P('cmp2', Y + '년 ' + (M - 2) + '월 대비 ' + M + '월 ' + kname + ' 증감은?');
+      if (c1[0]) P('cmpc1', ymA + ' 대비 ' + M + '월 ' + strip(c1[0]) + ' ' + kname + ' 증감은?');
+      if (c1[1]) P('cmpc2', ymA + ' 대비 ' + M + '월 ' + strip(c1[1]) + ' ' + kname + ' 증감은?');
+      if (c1[0] && ix.years.indexOf(Y - 1) > -1) P('cmpyc1', (Y - 1) + '년 대비 ' + Y + '년 ' + strip(c1[0]) + ' ' + kname + ' 증감은?');
+      if (pt[0]) P('party', strip(pt[0]) + ' ' + Y + '년 ' + kname + ' 내역 보여줘');
+      if (pay[0]) P('pay', Y + '년 ' + (/카드/.test(dn.pay) ? '카드' : (/결제수단/.test(dn.pay) ? '결제수단' : (/증권사/.test(dn.pay) ? '증권사' : dn.pay))) + '별 ' + kname + ' 비중');
+      if (ow.length > 1) P('owner', Y + '년 ' + strip(ow[0]) + ' ' + kname + ' 합계는?');
+      P('big', Y + '년 ' + M + '월 가장 큰 거래는?');
+      P('avg', Y + '년 ' + M + '월 일평균 ' + kname + '은?');
+      if (cfg.hasIncome !== false) P('save', Y + '년 ' + M + '월 저축은 얼마인가요?');
+      if (ix.years.indexOf(Y - 1) > -1) P('yoy', (Y - 1) + '년과 ' + Y + '년 ' + kname + ' 비교');
+      P('dow', Y + '년 요일별 ' + kname);
+      P('cnt', Y + '년 ' + M + '월 ' + kname + ' 건수는?');
+      P('yearsum', Y + '년 ' + kname + ' 합계는?');
+      P('mavg', Y + '년 월평균 ' + kname + '은?');
+      namedMap = nm;
+      return out;
+    }
+    function helpText() {
+      var ex = autoExamples() || cfg.examples || [];
+      return '현재 불러온 데이터로 직접 계산해 답변합니다. 이렇게 물어보세요.\n' + ex.map(function (e) { return '· ' + e; }).join('\n');
+    }
+    function buildChart(t, R) {
+      var c = chartFromText(t); if (c) return c;
+      if (!ctx || /^(?:\s*)$/.test(t) || ctx.net) return null;
+      if (!/원 \(\d+건\)|일평균|월평균|건당|건 \(합계/.test(t.split('\n')[0])) return null;
+      var ix = buildIndex(R), per = ctx.per && ctx.per[0] || {}, endY = ix.maxY, endM = ix.maxM, cnt = 12, hi = -1;
+      if (per.y && per.m) { endY = per.y; endM = per.m; }
+      else if (per.y && !per.m) { endY = per.y; endM = per.y === ix.maxY ? ix.maxM : 12; cnt = endM; }
+      var ms = monthSeries(null, endY, endM, cnt), vals = ms.keys.map(function () { return 0; }), pos = {};
+      ms.keys.forEach(function (k, i) { pos[k] = i; });
+      ctx.scope.forEach(function (r) { if (r.kind !== ctx.k) return; var k = r.y * 100 + r.m; if (pos[k] != null) vals[pos[k]] += (ctx.k === 'exp' ? -r.amt : r.amt); });
+      if (per.y && per.m) hi = vals.length - 1;
+      return { type: 'col', title: (ctx.ent || '') + (kn[ctx.k] || '') + ' 월별 (' + ms.labels[0] + '~' + ms.labels[ms.labels.length - 1] + ')', labels: ms.labels, values: vals, hi: hi, unit: '원' };
+    }
+    function answer(raw) {
+      ctx = null; self.lastChart = null;
+      var t = answerCore(raw);
+      if (t) { try { self.lastChart = buildChart(t, getRows()); } catch (e) { self.lastChart = null; } }
+      return t;
+    }
+    var self = { answer: answer, helpText: helpText, named: function () { autoExamples(); return namedMap; }, examples: function () { return autoExamples() || cfg.examples || []; }, lastChart: null };
+    return self;
+  }
+
+  /* ===== 항목×월 시트(재무 리뷰) 계산 엔진 ===== */
+  function createReview(cfg) {
+    var cache = null;
+    function load() {
+      if (cache) return cache;
+      var d = cfg.load(); // { months:[{y,m}], last:index, items:[{name, vals:[...], leaf:bool}] }
+      var ym = {}, years = {}, maxY = 0, maxM = 0;
+      d.months.forEach(function (mo, i) { if (i <= d.last) { ym[mo.y * 100 + mo.m] = i; years[mo.y] = 1; maxY = mo.y; maxM = mo.m; } });
+      d.items.forEach(function (it) { it.keys = (it.keys || [it.name]).map(core).filter(function (k) { return k.length >= 2; }); if (it.id == null) it.id = it.name; });
+      d.ix = { maxY: maxY, maxM: maxM, years: Object.keys(years).map(Number).sort(), ym: ym };
+      cache = d; return d;
+    }
+    function monthIdx(d, per) { var out = []; for (var i = 0; i <= d.last; i++) { var mo = d.months[i]; if (per.test({ y: mo.y, m: mo.m, d: 0 })) out.push(i); } return out; }
+    function sumIdx(it, idx) { var t = 0; idx.forEach(function (i) { t += Number(it.vals[i]) || 0; }); return t; }
+    function ym2(d, i) { var mo = d.months[i]; return mo.y + '-' + String(mo.m).padStart(2, '0'); }
+    var rctx = null;
+    function answerCore(raw) {
+      var q = String(raw || '').trim(); if (!q) return null;
+      var d = load(); if (!d.items.length) return null;
+      var ix = d.ix, qq = q.replace(/[^가-힣A-Za-z0-9&]/g, '');
+      if (/^(예시|도움말|help|질문\s*예시|데이터\s*질문)/i.test(q)) return helpText();
+      var p = parse(q, ix);
+      var wantAvg = /평균/.test(q), wantTrend = /월별|추이|추세|흐름|매달|달마다/.test(q) && !/가장|제일|어느|어떤|몇\s*월/.test(q);
+      var wantCompare = /비교|대비|보다|증감|차이|늘었|줄었|vs|VS/.test(q);
+      var wantMaxMonth = /(가장|제일|최대|최고|최소|적게|많이).*(달|월|때)|몇\s*월|어느\s*달|언제/.test(q);
+      var wantMin = /(적게|작은|낮은|최소|적은)/.test(q) && /(가장|제일|최소)/.test(q);
+      var wantRank = /(가장|제일|top|상위|순위|랭킹|많이|\d+\s*(위|개|곳))/i.test(q) && /(항목|지출|수입|소득|비용|쓴|벌|곳|분야)/.test(q);
+      var wantCum = /누적|누계|합계|총|전체\s*기간/.test(q);
+      var hasPeriod = p.years.length || p.months.length || p.rel !== null || p.recent;
+      // 항목 매칭
+      var found = [];
+      d.items.forEach(function (it) { it.keys.forEach(function (k) { var pos = qq.indexOf(k); if (pos > -1) found.push({ it: it, pos: pos, len: k.length, k: k }); }); });
+      found.sort(function (a, b) { return b.len - a.len; });
+      var taken = [], keep = [];
+      found.forEach(function (e) { var end = e.pos + e.len; if (taken.some(function (t) { return e.pos < t[1] && end > t[0] && t[2] !== e.k; })) return; taken.push([e.pos, end, e.k]); if (keep.indexOf(e.it) < 0) keep.push(e.it); });
+      var items = keep;
+      if (!items.length) {
+        tokensOf(q).forEach(function (tk) {
+          d.items.forEach(function (it) { if (it.keys.some(function (k) { return k.toLowerCase().indexOf(tk.toLowerCase()) > -1; }) && items.indexOf(it) < 0) items.push(it); });
+        });
+      }
+      var seenId = {}; items = items.filter(function (it) { if (seenId[it.id]) return false; seenId[it.id] = 1; return true; });
+      if (!items.length && !wantRank && cfg.defaultIds && (wantCompare || hasPeriod) && !HOWTO.test(q)) items = d.items.filter(function (it) { return cfg.defaultIds.indexOf(it.id) > -1; }).slice(0, 1);
+      var signal = items.length || wantRank || (hasPeriod && /얼마|합계|총|알려|보여|어때|어땠/.test(q));
+      if (!signal) return null;
+      if (HOWTO.test(q) && !hasPeriod && !STRONG.test(q)) return null;
+      if (!items.length && !wantRank) return null;
+      var per = periodsOf(p, ix, wantCompare);
+      if (p.months.length && !p.years.length && per.length > 4) per = per.slice(-4);
+      if (wantAvg && !hasPeriod) per = [{ label: ix.maxY + '년(1월~' + ix.maxM + '월)', y: ix.maxY, m: 0, test: function (r) { return r.y === ix.maxY; } }];
+      else if (!hasPeriod && !wantTrend && !wantMaxMonth && !wantRank && !wantCompare) per = [{ label: ix.maxY + '년 ' + ix.maxM + '월(최근 월)', y: ix.maxY, m: ix.maxM, test: function (r) { return r.y === ix.maxY && r.m === ix.maxM; } }].concat(wantCum || wantAvg ? [] : []);
+      if (wantCum && !hasPeriod) per = [{ label: '전체 기간', y: 0, m: 0, test: function () { return true; } }];
+      var ftr = '\n(' + (cfg.basis || '현재 데이터') + ' 기준 · ' + ym2(d, 0) + ' ~ ' + ym2(d, d.last) + ' · +수입/−지출)';
+      var lines = [];
+      function fmt(v) { return won(v); }
+      // 순위
+      if (!items.length && wantRank) {
+        var kindExp = !/수입|소득|벌|급여/.test(q) || /지출|쓴|비용/.test(q);
+        var nn = Number((/(\d+)\s*(?:개|위|곳)/.exec(q) || /top\s*(\d+)/i.exec(q) || [0, 5])[1]) || 5;
+        per.forEach(function (pr) {
+          var idx = monthIdx(d, pr);
+          var rk = d.items.filter(function (it) { return it.leaf; }).map(function (it) { return { n: it.name, v: sumIdx(it, idx) }; }).filter(function (x) { return kindExp ? x.v < 0 : x.v > 0; }).sort(function (a, b) { return kindExp ? (wantMin ? b.v - a.v : a.v - b.v) : (wantMin ? a.v - b.v : b.v - a.v); });
+          lines.push(pr.label + ' ' + (kindExp ? '지출' : '수입') + ' ' + (wantMin ? '적은' : '큰') + ' 항목 상위 ' + Math.min(nn, rk.length));
+          rk.slice(0, nn).forEach(function (x, i) { lines.push((i + 1) + '. ' + x.n + ' ' + fmt(x.v)); });
+          if (!rk.length) lines.push('해당 항목이 없습니다.');
+        });
+        return lines.join('\n') + ftr;
+      }
+      var show = items.slice(0, 4);
+      rctx = { items: show, per: per };
+      var more = items.length > 4 ? '\n※ 일치 항목이 ' + items.length + '개여서 4개만 표시했습니다. 항목명을 더 구체적으로 입력해 주십시오.' : '';
+      // 비교
+      if (wantCompare) {
+        var cp = null;
+        if (per.length >= 2) cp = per.slice(0, 2);
+        else if (per.length === 1 && per[0].y && per[0].m) { var pm = prevMonth(per[0].y, per[0].m); cp = [{ label: pm[0] + '년 ' + pm[1] + '월', test: function (r) { return r.y === pm[0] && r.m === pm[1]; } }, per[0]]; }
+        else if (per.length === 1 && !per[0].y && !per[0].m) { var tp = prevMonth(ix.maxY, ix.maxM); cp = [{ label: tp[0] + '년 ' + tp[1] + '월', test: function (r) { return r.y === tp[0] && r.m === tp[1]; } }, { label: ix.maxY + '년 ' + ix.maxM + '월', test: function (r) { return r.y === ix.maxY && r.m === ix.maxM; } }]; }
+        if (cp) {
+          show.forEach(function (it) {
+            var a = sumIdx(it, monthIdx(d, cp[0])), b = sumIdx(it, monthIdx(d, cp[1])), df = b - a;
+            lines.push(it.name + ' 비교: ' + cp[0].label + ' ' + fmt(a) + ' → ' + cp[1].label + ' ' + fmt(b) + ' (' + (df >= 0 ? '+' : '') + fmt(df) + (a ? ', ' + (df >= 0 ? '+' : '') + (df / Math.abs(a) * 100).toFixed(1) + '%' : '') + ')');
+          });
+          return lines.join('\n') + more + ftr;
+        }
+      }
+      if (wantTrend) {
+        show.slice(0, 2).forEach(function (it) {
+          var idx = []; per.forEach(function (pr) { monthIdx(d, pr).forEach(function (i) { if (idx.indexOf(i) < 0) idx.push(i); }); });
+          idx.sort(function (a, b) { return a - b; }); var shown = idx.slice(-12);
+          lines.push(it.name + ' 월별 (' + (shown.length < idx.length ? '최근 ' : '') + shown.length + '개월)');
+          shown.forEach(function (i) { lines.push(ym2(d, i) + ' ' + fmt(it.vals[i] || 0)); });
+        });
+        return lines.join('\n') + more + ftr;
+      }
+      if (wantMaxMonth) {
+        show.forEach(function (it) {
+          var idx = []; per.forEach(function (pr) { monthIdx(d, pr).forEach(function (i) { if (idx.indexOf(i) < 0) idx.push(i); }); });
+          if (!idx.length) return;
+          var neg = idx.reduce(function (s, i) { return s + Math.min(0, it.vals[i] || 0); }, 0) < 0 && idx.reduce(function (s, i) { return s + Math.max(0, it.vals[i] || 0); }, 0) === 0;
+          var best = idx.slice().sort(function (a, b) { var va = it.vals[a] || 0, vb = it.vals[b] || 0; if (neg) return wantMin ? vb - va : va - vb; return wantMin ? va - vb : vb - va; })[0];
+          lines.push(it.name + ' ' + (wantMin ? '가장 작은' : '가장 큰') + ' 달: ' + ym2(d, best) + ' ' + fmt(it.vals[best] || 0));
+        });
+        return lines.join('\n') + more + ftr;
+      }
+      per.forEach(function (pr) {
+        var idx = monthIdx(d, pr);
+        if (!idx.length) { lines.push(pr.label + ': 해당 기간 데이터가 없습니다.'); return; }
+        show.forEach(function (it) {
+          var t = sumIdx(it, idx);
+          if (wantAvg) lines.push(pr.label + ' ' + it.name + ' 월평균 ' + fmt(t / idx.length) + ' (합계 ' + fmt(t) + ' ÷ ' + idx.length + '개월)');
+          else lines.push(pr.label + ' ' + it.name + ': ' + fmt(t) + (idx.length > 1 ? ' (' + idx.length + '개월 합계)' : ''));
+        });
+      });
+      return lines.join('\n') + more + ftr;
+    }
+    function helpText() { var ex = autoExamplesR() || cfg.examples || []; return '현재 불러온 시트 데이터로 직접 계산해 답변합니다. 이렇게 물어보세요.\n' + ex.map(function (e) { return '· ' + e; }).join('\n'); }
+    function autoExamplesR() {
+      var d; try { d = load(); } catch (e) { return null; } if (!d.items.length) return null;
+      var Y = d.ix.maxY, M = d.ix.maxM, pm = prevMonth(Y, M), last = d.last, out = [];
+      if (cfg.examplesFn) return cfg.examplesFn({ Y: Y, M: M, pm: pm, d: d });
+      var leafs = d.items.filter(function (x) { return x.leaf && x.keys.length; });
+      function tot(x, n) { var t = 0; for (var i = Math.max(0, last - n + 1); i <= last; i++) t += Math.abs(x.vals[i] || 0); return t; }
+      function sum12(x) { var t = 0; for (var i = Math.max(0, last - 11); i <= last; i++) t += (x.vals[i] || 0); return t; }
+      var big = leafs.slice().sort(function (a, b) { return tot(b, 12) - tot(a, 12); });
+      var inc = big.filter(function (x) { return sum12(x) > 0; });
+      var spend = big.filter(function (x) { return sum12(x) < 0; });
+      var def = (cfg.defaultIds && d.items.filter(function (x) { return cfg.defaultIds.indexOf(x.id) > -1; })[0]);
+      function N(x) { return strip(x.name); }
+      if (def) out.push(Y + '년 ' + M + '월 ' + jo(N(def), '은', '는') + '?');
+      if (spend[0]) out.push(Y + '년 ' + M + '월 ' + N(spend[0]) + ' 지출은?');
+      if (spend[0]) out.push(Y + '년 ' + N(spend[0]) + ' 월별 추이');
+      if (spend[1]) out.push(Y + '년 ' + pm[1] + '월 대비 ' + M + '월 ' + N(spend[1]) + ' 증감은?');
+      if (inc[0]) out.push(Y + '년 ' + N(inc[0]) + ' 합계는?');
+      if (spend[2]) out.push(Y + '년 ' + N(spend[2]) + ' 월평균은?');
+      if (spend[0]) out.push(N(spend[0]) + ' 지출이 가장 컸던 달은?');
+      out.push(Y + '년 지출이 큰 항목 TOP 5');
+      return out;
+    }
+    function matches(raw, minLen) {
+      var d; try { d = load(); } catch (e) { return false; } var qq = String(raw || '').replace(/[^가-힣A-Za-z0-9&]/g, '');
+      return d.items.some(function (it) { return it.keys.some(function (k) { return k.length >= (minLen || 2) && qq.indexOf(k) > -1; }); });
+    }
+    var rself = { answer: null, helpText: helpText, matches: matches, lastChart: null };
+    function buildChartR(t) {
+      var c = chartFromText(t); if (c) return c;
+      if (!rctx || !rctx.items || !rctx.items.length) return null;
+      var d = load(), it = rctx.items[0], from = Math.max(0, d.last - 11), labels = [], vals = [], i;
+      for (i = from; i <= d.last; i++) { labels.push(ym2(d, i)); vals.push(it.vals[i] || 0); }
+      return { type: 'col', title: it.name + ' 월별 (' + labels[0] + '~' + labels[labels.length - 1] + ')', labels: labels, values: vals, hi: vals.length - 1, unit: '원' };
+    }
+    rself.answer = function (raw) {
+      rctx = null; rself.lastChart = null;
+      var t = answerCore(raw);
+      if (t) { try { rself.lastChart = buildChartR(t); } catch (e) { rself.lastChart = null; } }
+      return t;
+    };
+    return rself;
+  }
+  return { create: create, createReview: createReview, won: won, chartFromText: chartFromText, chartSVG: chartSVG, attach: attach, faqify: faqify, watch: watch, setPending: function (c) { pendingChart = c || null; }, short: short, util: { jo: jo, parse: parse, periodsOf: periodsOf, prevMonth: prevMonth, tokensOf: tokensOf, core: core, strip: strip, HOWTO: HOWTO, STRONG: STRONG } };
+})();
+
+/* ===== 6번 자산·투자 현황 전용 계산 엔진(AssetQA) ===== */
+var AssetQA = (function () {
+  var U = LedgerQA.util, won = LedgerQA.won;
+  function eok(v) { return (v / 1e8).toFixed(2) + '억'; }
+  function money(v) { return won(v) + (Math.abs(v) >= 1e7 ? ' (약 ' + eok(v) + ')' : ''); }
+  function pct(a, b) { return b ? (a / b * 100).toFixed(1) + '%' : '-'; }
+  function create(D) {
+    var OWN = (D.nw && Object.keys(D.nw).length >= 2) ? Object.keys(D.nw).slice(0, 2) : ['성현', '지혜'];
+    var keys = {}; OWN.forEach(function (o) { keys[o] = Object.keys(D.nw[o] || {}).sort(); });
+    var allKeys = {}; OWN.forEach(function (o) { keys[o].forEach(function (k) { allKeys[k] = 1; }); });
+    var months = Object.keys(allKeys).sort();
+    var ym = {}, years = {}; months.forEach(function (k) { var y = +k.slice(0, 4), m = +k.slice(5, 7); ym[y * 100 + m] = 1; years[y] = 1; });
+    var lastKey = D.last || months[months.length - 1];
+    var ix = { maxY: +lastKey.slice(0, 4), maxM: +lastKey.slice(5, 7), years: Object.keys(years).map(Number).sort(), ym: ym };
+    var CF = { income: '수입', expense: '지출', salary: '급여', living: '생활비', bomi: '김봄(봄이)', couple: '부부', unclass: '미분류 지출' };
+    var CFW = [[/미분류/, 'unclass'], [/급여|월급/, 'salary'], [/생활비/, 'living'], [/봄이|김봄/, 'bomi'], [/부부/, 'couple'], [/지출|소비|쓴|썼|비용/, 'expense'], [/수입|소득|벌/, 'income']];
+    var CATS = Object.keys(D.basis[OWN[0]].cats).filter(function (c) { return c.indexOf('부채') < 0; });
+    function ownersOf(q) { var o = OWN.filter(function (n) { return q.indexOf(n) > -1; }); return o.length ? o : OWN.slice(); }
+    function keyOf(y, m) { return y + '-' + String(m).padStart(2, '0'); }
+    function pm(k) { var y = +k.slice(0, 4), m = +k.slice(5, 7); var r = U.prevMonth(y, m); return keyOf(r[0], r[1]); }
+    function nwOf(o, k) { return (D.nw[o] || {})[k] || null; }
+    function both(k) { var a = nwOf(OWN[0], k), b = nwOf(OWN[1], k); return a && b ? { net: a.net + b.net, asset: a.asset + b.asset, debt: a.debt + b.debt } : null; }
+    function ftrNw() { return '\n(자산·투자 현황 데이터 ' + months[0] + ' ~ ' + lastKey + ' 기준 · 합산은 두 사람 데이터가 모두 있는 달만 계산)'; }
+    function ftrBasis() { return '\n(' + D.basis[OWN[0]].date + ' 기준 자산·투자 현황)'; }
+    function periodKeys(per) { return months.filter(function (k) { return per.test({ y: +k.slice(0, 4), m: +k.slice(5, 7), d: 0 }); }); }
+    function invRows(os) { var out = []; os.forEach(function (o) { (D.basis[o].inv || []).forEach(function (r) { out.push(Object.assign({ owner: o }, r)); }); }); return out; }
+    function loanRows(os) { var out = []; os.forEach(function (o) { (D.basis[o].loan || []).forEach(function (r) { out.push(Object.assign({ owner: o }, r)); }); }); return out; }
+
+    var cfCtx = null;
+    function answerCore(raw) {
+      var q = String(raw || '').trim(); if (!q) return null;
+      if (/^(예시|도움말|help|질문\s*예시|데이터\s*질문)/i.test(q)) return help();
+      var p = U.parse(q, ix), os = ownersOf(q), hasPeriod = p.years.length || p.months.length || p.rel !== null || p.recent;
+      var qq = q.replace(/[^가-힣A-Za-z0-9&]/g, '');
+      var wantTrend = /월별|추이|추세|흐름|매달|달마다/.test(q) && !/가장|제일|어느|어떤|몇\s*월/.test(q);
+      var wantCompare = /비교|대비|보다|증감|차이|늘었|줄었|증가|감소|변화|vs|VS/.test(q);
+      var wantMax = /(가장|제일|최고|최대|많이|높은|큰)/.test(q), wantMin = /(가장|제일|최소|적게|낮은|작은)/.test(q) && /(최소|적게|낮은|작은|적은)/.test(q);
+      var wantAvg = /평균/.test(q), wantRank = /(가장|제일|top|상위|순위|랭킹|\d+\s*(위|개|곳|종목))/i.test(q);
+      var nn = Number((/(\d+)\s*(?:개|위|곳|종목)/.exec(q) || /top\s*(\d+)/i.exec(q) || [0, 5])[1]) || 5;
+      var strong = U.STRONG.test(q);
+      if (U.HOWTO.test(q) && !hasPeriod && !strong) return null;
+      var lines = [];
+      // 종목명 매칭
+      var invAll = invRows(OWN), names = {}; invAll.forEach(function (r) { names[r.name] = 1; });
+      var hitNames = Object.keys(names).filter(function (n) { var c = U.core(n); return c.length >= 2 && qq.toLowerCase().indexOf(c.toLowerCase()) > -1; });
+      var ASTOP = /^(종목|투자|주식|수익률|수익|손익|손실|평가|평가금액|금리|이자|대출|자산|순자산|부채|구성|비중|현금|흐름|합산|성현|지혜|낮은|높은|순서|이상|부동산|연금|급여|생활|보유|현황|잔액|상환|전세|보증금)/;
+      if (!hitNames.length) U.tokensOf(q).filter(function (t) { return !ASTOP.test(t); }).forEach(function (tk) { Object.keys(names).forEach(function (n) { if (U.core(n).toLowerCase().indexOf(tk.toLowerCase()) > -1 && hitNames.indexOf(n) < 0) hitNames.push(n); }); });
+      var isInv = /투자|종목|주식|평가|수익률|손익|손실|매입|ETF|etf|증권|브로커|수익/.test(q) || hitNames.length;
+      var isLoan = /대출|이자|금리|상환|전세|보증금|만기|원금/.test(q);
+      var catHit = CATS.filter(function (c) { return qq.indexOf(U.core(c).replace(/자산$/, '')) > -1 && U.core(c).replace(/자산$/, '').length >= 2; });
+      catHit = catHit.filter(function (c) { var k = U.core(c).replace(/자산$/, ''); return !catHit.some(function (d) { var k2 = U.core(d).replace(/자산$/, ''); return d !== c && k2.length > k.length && k2.indexOf(k) > -1; }); });
+      var cfKey = null; CFW.some(function (w) { if (w[0].test(q)) { cfKey = w[1]; return true; } return false; });
+      var isCf = !!cfKey && !isInv && !isLoan && !/순자산|자산|부채/.test(q.replace(/미분류|부채/g, ''));
+      if (/이상치|급락|이상\s*월|튀는/.test(q)) { var fl = D.flag || []; if (!fl.length) return '크게 감소한 뒤 회복한 월이 없습니다.' + ftrNw(); fl.forEach(function (f) { var r = nwOf(f[0], f[1]); lines.push(f[0] + ' ' + f[1] + (r ? ' 순자산 ' + won(r.net) : '')); }); return '순자산이 크게 감소한 뒤 회복한 월 (원본 값)\n' + lines.join('\n') + ftrNw(); }
+      // 1) 투자 종목
+      if (isInv && !isLoan) {
+        var rows = invRows(os); if (hitNames.length) rows = rows.filter(function (r) { return hitNames.indexOf(r.name) > -1; });
+        if (!rows.length) return '해당 조건의 투자 종목을 찾지 못했습니다.' + ftrBasis();
+        var tv = 0, tc = 0; rows.forEach(function (r) { tv += r.value; tc += r.cost; });
+        if (wantRank && !hitNames.length) {
+          var by = {}; rows.forEach(function (r) { var o = by[r.name] || (by[r.name] = { n: r.name, v: 0, c: 0 }); o.v += r.value; o.c += r.cost; });
+          var arr = Object.keys(by).map(function (k) { return by[k]; });
+          var byRet = /수익률/.test(q), byPl = /손익|손실|이익|수익(?!률)/.test(q) && !byRet, lossOnly = /손실|마이너스/.test(q);
+          var metric = function (x) { return byRet ? (x.c ? (x.v - x.c) / x.c * 100 : 0) : (byPl ? x.v - x.c : x.v); };
+          arr.sort(function (a, b) { return wantMin || lossOnly ? metric(a) - metric(b) : metric(b) - metric(a); });
+          lines.push(os.join('·') + ' 투자 종목 ' + (byRet ? '수익률' : byPl ? '손익' : '평가금액') + ' ' + (wantMin || lossOnly ? '낮은' : '높은') + ' 순 상위 ' + Math.min(nn, arr.length) + ' (동일 종목 합산)');
+          arr.slice(0, nn).forEach(function (x, i) { lines.push((i + 1) + '. ' + x.n + ' 평가 ' + won(x.v) + ' · 손익 ' + won(x.v - x.c) + ' (' + (x.c ? ((x.v - x.c) / x.c * 100).toFixed(1) : '-') + '%)'); });
+          return lines.join('\n') + ftrBasis();
+        }
+        lines.push(os.join('·') + (hitNames.length ? ' ' + hitNames.join(', ') : ' 투자현황') + ': 평가금액 ' + won(tv) + ' · 매입원금 ' + won(tc) + ' · 손익 ' + won(tv - tc) + ' (수익률 ' + (tc ? ((tv - tc) / tc * 100).toFixed(1) : '-') + '%)');
+        if (hitNames.length || rows.length <= 8) rows.slice().sort(function (a, b) { return b.value - a.value; }).slice(0, 8).forEach(function (r) { lines.push('· ' + r.owner + ' ' + r.broker + ' ' + r.name + ' 평가 ' + won(r.value) + ' (' + r.ret.toFixed(1) + '%)'); });
+        if (!hitNames.length) { var inv0 = invRows(OWN), tv0 = 0; inv0.forEach(function (r) { tv0 += r.value; }); }
+        return lines.join('\n') + ftrBasis();
+      }
+      // 2) 대출·이자
+      if (isLoan) {
+        var ls = loanRows(os), tb = 0, ti = 0; ls.forEach(function (l) { tb += l.balance; if (l.rate != null) ti += l.balance * l.rate / 100; });
+        lines.push(os.join('·') + ' 대출 잔액 ' + won(tb) + ' (' + ls.filter(function (l) { return l.balance > 0; }).length + '건) · 금리 표기 대출 기준 연 이자 추정 ' + won(ti) + ' (월 ' + won(ti / 12) + ')');
+        var rateQ = /금리|이자/.test(q), rateRank = /금리/.test(q) && /(높|낮|순서|순위|가장|top)/i.test(q), low = /낮/.test(q);
+        var rk = ls.filter(function (l) { return l.balance > 0 && (!rateQ || l.rate != null); }).slice().sort(function (a, b) { return rateRank ? (low ? (a.rate || 0) - (b.rate || 0) : (b.rate || 0) - (a.rate || 0)) : b.balance - a.balance; });
+        rk.slice(0, nn).forEach(function (l, i) { lines.push((i + 1) + '. ' + l.owner + ' ' + l.bank + ' ' + l.name + ' 잔액 ' + won(l.balance) + (l.rate != null ? ' · 금리 ' + l.rate + '% · 연 이자 추정 ' + won(l.balance * l.rate / 100) : ' · 금리 미표기') + (l.end ? ' · 만기 ' + l.end : '')); });
+        return lines.join('\n') + ftrBasis() + '\n※ 연 이자는 잔액×금리 단순 추정이며, 금리가 없는 항목(전세 보증금 등)은 제외했습니다.';
+      }
+      // 3) 현금흐름(수입·지출 등)
+      if (isCf && (hasPeriod || strong || wantTrend || wantAvg || wantCompare || cfKey)) {
+        var cm = D.cf.months;
+        cfCtx = { os: os, key: cfKey };
+        function cfSum(o, key, ks) { var t = 0; ks.forEach(function (k) { var i = cm.indexOf(k); if (i > -1) t += (D.cf.o[o][key][i] || 0); }); return t; }
+        var pers = U.periodsOf(p, { maxY: +cm[cm.length - 1].slice(0, 4), maxM: +cm[cm.length - 1].slice(5, 7), years: ix.years, ym: ym }, wantCompare);
+        if (!hasPeriod && !wantTrend) pers = [{ label: '조회 기간 전체(' + cm[0] + ' ~ ' + cm[cm.length - 1] + ')', test: function () { return true; } }];
+        var cmKeys = function (per) { return cm.filter(function (k) { return per.test({ y: +k.slice(0, 4), m: +k.slice(5, 7), d: 0 }); }); };
+        if (wantTrend) { os.forEach(function (o) { lines.push(o + ' ' + CF[cfKey] + ' 월별'); cm.forEach(function (k, i) { lines.push(k + ' ' + won(D.cf.o[o][cfKey][i] || 0)); }); }); return lines.join('\n') + '\n(현금흐름 ' + cm[0] + ' ~ ' + cm[cm.length - 1] + ' 기준)'; }
+        if (wantCompare && pers.length === 1 && pers[0].test && cmKeys(pers[0]).length === 1) { var k1 = cmKeys(pers[0])[0], k0 = pm(k1); pers = [{ label: k0, test: function (r) { return keyOf(r.y, r.m) === k0; } }, pers[0]]; }
+        if (wantCompare && pers.length >= 2) { os.forEach(function (o) { var a = cfSum(o, cfKey, cmKeys(pers[0])), b = cfSum(o, cfKey, cmKeys(pers[1])); lines.push(o + ' ' + CF[cfKey] + ' 비교: ' + pers[0].label + ' ' + won(a) + ' → ' + pers[1].label + ' ' + won(b) + ' (' + (b - a >= 0 ? '+' : '') + won(b - a) + (a ? ', ' + (b - a >= 0 ? '+' : '') + ((b - a) / a * 100).toFixed(1) + '%' : '') + ')'); }); return lines.join('\n') + '\n(현금흐름 ' + cm[0] + ' ~ ' + cm[cm.length - 1] + ' 기준)'; }
+        if (wantRank && (wantMax || wantMin) && /달|월/.test(q)) { os.forEach(function (o) { var arr = cm.map(function (k, i) { return { k: k, v: D.cf.o[o][cfKey][i] || 0 }; }).sort(function (a, b) { return wantMin ? a.v - b.v : b.v - a.v; }); lines.push(o + ' ' + CF[cfKey] + ' ' + (wantMin ? '가장 적은' : '가장 많은') + ' 달: ' + arr[0].k + ' ' + won(arr[0].v)); }); return lines.join('\n') + '\n(현금흐름 ' + cm[0] + ' ~ ' + cm[cm.length - 1] + ' 기준)'; }
+        pers.forEach(function (per) { var ks = cmKeys(per); if (!ks.length) { lines.push(per.label + ': 해당 기간 데이터가 없습니다.'); return; } os.forEach(function (o) { var t = cfSum(o, cfKey, ks); lines.push(per.label + ' ' + o + ' ' + CF[cfKey] + ' ' + (wantAvg ? '월평균 ' + won(t / ks.length) + ' (합계 ' + won(t) + ' ÷ ' + ks.length + '개월)' : '합계 ' + won(t) + (ks.length > 1 ? ' (' + ks.length + '개월)' : ''))); }); if (cfKey === 'unclass' || /비중|비율/.test(q)) os.forEach(function (o) { var u = cfSum(o, 'unclass', ks), e = cfSum(o, 'expense', ks); lines.push('  ' + o + ' 미분류 비중 ' + pct(u, e) + ' (지출 ' + won(e) + ' 중 ' + won(u) + ')'); }); });
+        return lines.join('\n') + '\n(현금흐름 ' + cm[0] + ' ~ ' + cm[cm.length - 1] + ' 기준)';
+      }
+      // 4) 자산 구성
+      if (catHit.length || /구성|비중|비율/.test(q) && /자산/.test(q)) {
+        var tot = 0, parts = [];
+        os.forEach(function (o) { CATS.forEach(function (c) { tot += D.basis[o].cats[c] || 0; }); });
+        CATS.forEach(function (c) { var v = 0; os.forEach(function (o) { v += D.basis[o].cats[c] || 0; }); parts.push({ c: c, v: v }); });
+        parts = parts.filter(function (x) { return x.v; }).sort(function (a, b) { return b.v - a.v; });
+        if (catHit.length) { catHit.forEach(function (c) { var x = parts.filter(function (y) { return y.c === c; })[0]; lines.push(os.join('·') + ' ' + c + ' ' + (x ? won(x.v) + ' (총자산의 ' + pct(x.v, tot) + ')' : '0원')); }); }
+        else { lines.push(os.join('·') + ' 자산 구성 (총자산 ' + won(tot) + ')'); parts.forEach(function (x, i) { lines.push((i + 1) + '. ' + x.c + ' ' + won(x.v) + ' (' + pct(x.v, tot) + ')'); }); }
+        return lines.join('\n') + ftrBasis();
+      }
+      // 5) 순자산·자산·부채 (월말 스냅샷)
+      var isNw = /순자산|자산|부채|재산|net/i.test(q) || (hasPeriod && /얼마|알려|보여/.test(q));
+      if (!isNw) return null;
+      var field = /부채/.test(q) && !/순자산/.test(q) ? 'debt' : (/순자산|net/i.test(q) ? 'net' : (/자산/.test(q) ? 'asset' : 'net'));
+      var fname = { net: '순자산', asset: '총자산', debt: '부채' }[field];
+      function val(o, k) { if (o === '합산') { var b = both(k); return b ? b[field] : null; } var r = nwOf(o, k); return r ? r[field] : null; }
+      var owners2 = /합산|합계|부부|전체|둘|가족|함께/.test(q) ? ['합산'] : (os.length === 2 ? [OWN[0], OWN[1], '합산'] : os);
+      var pers2 = U.periodsOf(p, ix, wantCompare);
+      if (wantTrend) { owners2.forEach(function (o) { lines.push(o + ' ' + fname + ' 월별'); months.forEach(function (k) { var v = val(o, k); if (v != null) lines.push(k + ' ' + won(v)); }); }); return lines.join('\n') + ftrNw(); }
+      if (wantRank && (wantMax || wantMin) && /달|월|때/.test(q)) { owners2.forEach(function (o) { var arr = months.map(function (k) { return { k: k, v: val(o, k) }; }).filter(function (x) { return x.v != null; }).sort(function (a, b) { return wantMin ? a.v - b.v : b.v - a.v; }); if (arr.length) lines.push(o + ' ' + fname + ' ' + (wantMin ? '가장 낮은' : '가장 높은') + ' 달: ' + arr[0].k + ' ' + money(arr[0].v)); }); return lines.join('\n') + ftrNw(); }
+      if (wantCompare) {
+        if (pers2.length === 1 && !hasPeriod) { var lk = lastKey; pers2 = [{ label: pm(lk), test: function (r) { return keyOf(r.y, r.m) === pm(lk); } }, { label: lk, test: function (r) { return keyOf(r.y, r.m) === lk; } }]; }
+        else if (pers2.length === 1) { var kk = periodKeys(pers2[0]); var endK = kk[kk.length - 1], begK = kk.length > 1 ? kk[0] : pm(endK); if (endK) { pers2 = [{ label: begK, test: function (r) { return keyOf(r.y, r.m) === begK; } }, { label: endK, test: function (r) { return keyOf(r.y, r.m) === endK; } }]; } }
+        if (pers2.length >= 2) { owners2.forEach(function (o) { var a = periodKeys(pers2[0]), b = periodKeys(pers2[1]); var va = a.length ? val(o, a[a.length - 1]) : null, vb = b.length ? val(o, b[b.length - 1]) : null; if (va == null || vb == null) { lines.push(o + ' ' + fname + ' 비교: 해당 월 데이터가 없습니다.'); return; } lines.push(o + ' ' + fname + ' 비교: ' + a[a.length - 1] + ' ' + won(va) + ' → ' + b[b.length - 1] + ' ' + won(vb) + ' (' + (vb - va >= 0 ? '+' : '') + won(vb - va) + (va ? ', ' + (vb - va >= 0 ? '+' : '') + ((vb - va) / va * 100).toFixed(1) + '%' : '') + ')'); }); return lines.join('\n') + ftrNw(); }
+      }
+      if (!hasPeriod) pers2 = [{ label: lastKey, test: function (r) { return keyOf(r.y, r.m) === lastKey; } }];
+      pers2.forEach(function (per) {
+        var ks = periodKeys(per); if (!ks.length) { lines.push(per.label + ': 해당 기간 데이터가 없습니다.'); return; }
+        var k = ks[ks.length - 1];
+        owners2.forEach(function (o) {
+          var v = val(o, k); if (v == null) { lines.push(k + ' ' + o + ' ' + fname + ': 데이터 없음'); return; }
+          var extra = '';
+          if (field === 'net') { var a = o === '합산' ? both(k) : nwOf(o, k); extra = ' (자산 ' + won(a.asset) + ' − 부채 ' + won(a.debt) + ')'; }
+          if (wantAvg && ks.length > 1) { var vs = ks.map(function (x) { return val(o, x); }).filter(function (x) { return x != null; }); lines.push(per.label + ' ' + o + ' ' + fname + ' 월말 평균 ' + money(vs.reduce(function (s, x) { return s + x; }, 0) / vs.length) + ' (' + vs.length + '개월)'); }
+          else lines.push(k + ' ' + o + ' ' + fname + ' ' + money(v) + extra);
+        });
+      });
+      return lines.join('\n') + ftrNw();
+    }
+    var namedAsset = {};
+    function examples() {
+      var lk = ix.maxY, lm = ix.maxM, pmv = U.prevMonth(lk, lm), out = [], o0 = OWN[0], o1 = OWN[1];
+      var inv = invRows(OWN).slice().sort(function (a, b) { return (b.value || 0) - (a.value || 0); });
+      var invN = []; inv.forEach(function (r) { if (r.name && invN.indexOf(r.name) < 0) invN.push(r.name); });
+      var ln = loanRows(OWN).filter(function (r) { return r.rate && r.balance; }).sort(function (a, b) { return b.balance - a.balance; });
+      var cats = CATS.map(function (c) { var t = 0; OWN.forEach(function (o) { t += D.basis[o].cats[c] || 0; }); return { c: c, v: t }; }).sort(function (a, b) { return b.v - a.v; });
+      var nmm = {}; function P(k, q) { out.push(q); nmm[k] = q; }
+      P('net0', lk + '년 ' + lm + '월 ' + o0 + ' 순자산은?');
+      P('trend', lk + '년 월별 합산 순자산 추이');
+      P('cmp', pmv[1] + '월 대비 ' + lm + '월 합산 순자산 증감은?');
+      function pad(n) { return (n < 10 ? '0' : '') + n; }
+      var nwk = D.nw[o0] || {};
+      if (nwk[(lk - 1) + '-' + pad(lm)]) P('cmpy', (lk - 1) + '년 ' + lm + '월 대비 ' + lk + '년 ' + lm + '월 합산 순자산 증감은?');
+      P('cmpdebt', pmv[1] + '월 대비 ' + lm + '월 합산 부채 증감은?');
+      P('cmpo', pmv[1] + '월 대비 ' + lm + '월 ' + o1 + ' 순자산 증감은?');
+      P('cmpo0', pmv[1] + '월 대비 ' + lm + '월 ' + o0 + ' 순자산 증감은?');
+      var m6y = lm > 6 ? lk : lk - 1, m6m = lm > 6 ? lm - 6 : lm + 6;
+      if (nwk[m6y + '-' + pad(m6m)]) P('cmp6', m6y + '년 ' + m6m + '월 대비 ' + lk + '년 ' + lm + '월 합산 순자산 증감은?');
+      P('max1', o1 + ' 순자산이 가장 높았던 달은?');
+      P('debt', lk + '년 ' + lm + '월 합산 부채는 얼마인가요?');
+      P('low', '투자 종목 수익률 낮은 TOP 3');
+      if (invN[0]) P('inv', invN[0] + ' 평가금액과 수익률');
+      P('loanrank', '대출 금리 높은 순서');
+      if (ln[0]) P('loan', ln[0].name + ' 잔액과 연 이자 추정은?');
+      P('cats', '자산 구성 비중');
+      if (cats[0]) P('cat0', cats[0].c + '은 총자산의 몇 %인가요?');
+      P('spend1', lk + '년 ' + lm + '월 ' + o1 + ' 지출은?');
+      P('sal', '최근 3개월 ' + o0 + ' 급여 평균');
+      P('net0t', o0 + ' 순자산 월별 추이');
+      P('invtop', '투자 종목 평가금액 큰 TOP 5');
+      P('loanbal', '대출 잔액 큰 순서');
+      P('net', lk + '년 ' + lm + '월 합산 순자산은?');
+      namedAsset = nmm;
+      return out;
+    }
+    function help() { return '현재 불러온 자산·투자 데이터로 직접 계산해 답변합니다. 이렇게 물어보세요.\n' + examples().map(function (e) { return '· ' + e; }).join('\n'); }
+    function snapChart(t) {
+      var mx = /^(\S+)\s+(순자산|자산|부채)\s+가장\s+\S+\s+달:\s+(\d{4}-\d{2})/.exec(t.split('\n')[0]), m;
+      if (mx && t.split('\n').filter(function (l) { return /달:\s+\d{4}-\d{2}/.test(l); }).length === 1) m = [0, months[months.length - 1], mx[1], mx[2]];
+      else { m = /^(\d{4}-\d{2})\s+(\S+)\s+(순자산|자산|부채)\s/.exec(t.split('\n')[0]); if (!m || /\n\d{4}-\d{2}\s/.test(t)) return null; }
+      var ks = months.filter(function (k) { return k <= m[1]; }).slice(-12), vals = [], mt = { '순자산': 'net', '자산': 'asset', '부채': 'debt' }[m[3]];
+      ks.forEach(function (k) { var r = m[2] === '합산' ? both(k) : nwOf(m[2], k); vals.push(r ? r[mt] : null); });
+      var lab = [], vv = []; ks.forEach(function (k, i) { if (vals[i] != null) { lab.push(k); vv.push(vals[i]); } });
+      if (vv.length < 2) return null;
+      return { type: 'col', title: m[2] + ' ' + m[3] + ' 월별 (' + lab[0] + '~' + lab[lab.length - 1] + ')', labels: lab, values: vv, hi: mx ? lab.indexOf(mx[3]) : vv.length - 1, unit: '원' };
+    }
+    function cfChart(t) {
+      if (!cfCtx || !cfCtx.key || !cfCtx.os.length) return null;
+      var o = cfCtx.os[0], key = cfCtx.key, cm = D.cf.months, from = Math.max(0, cm.length - 12), lab = [], vals = [];
+      for (var i = from; i < cm.length; i++) { lab.push(cm[i]); vals.push(D.cf.o[o][key][i] || 0); }
+      return { type: 'col', title: o + ' ' + CF[key] + ' 월별 (' + lab[0] + '~' + lab[lab.length - 1] + ')', labels: lab, values: vals, hi: vals.length - 1, unit: '원' };
+    }
+    function extraChart(t) {
+      var L = t.split('\n'), m, i, bars = [];
+      for (i = 0; i < L.length; i++) { m = /^·\s+(\S+)\s+(\S+).*?평가\s+(-?[\d,]+)원/.exec(L[i]); if (m) bars.push({ l: m[1] + ' ' + m[2], v: Number(m[3].replace(/,/g, '')) }); }
+      if (bars.length >= 2) return { type: 'bar', title: '계좌별 평가금액', labels: bars.map(function (x) { return x.l; }), values: bars.map(function (x) { return x.v; }), unit: '원' };
+      m = /평가금액\s+(-?[\d,]+)원\s*·\s*매입원금\s+(-?[\d,]+)원/.exec(t);
+      if (m) return { type: 'bar', title: '매입원금 vs 평가금액', labels: ['매입원금', '평가금액'], values: [Number(m[2].replace(/,/g, '')), Number(m[1].replace(/,/g, ''))], unit: '원', hi: 1 };
+      m = /^(.+?)\s(-?[\d,]+)원\s*\(총자산의\s*(-?[\d.]+)%\)/m.exec(t);
+      if (m) { var v = Number(m[2].replace(/,/g, '')), pc = Number(m[3]), tot = pc ? v / pc * 100 : 0; if (tot) return { type: 'bar', title: '총자산 중 비중', labels: [m[1].replace(/^\S+·\S+\s/, ''), '그 외'], values: [v, tot - v], unit: '원', hi: 0 }; }
+      return null;
+    }
+    var self = { answer: null, helpText: help, examples: examples, named: function () { examples(); return namedAsset; }, lastChart: null };
+    self.answer = function (raw) {
+      self.lastChart = null; cfCtx = null; var t = answerCore(raw);
+      if (t) { try { self.lastChart = LedgerQA.chartFromText(t) || snapChart(t) || cfChart(t) || extraChart(t); } catch (e) { self.lastChart = null; } }
+      return t;
+    };
+    return self;
+  }
+  return { create: create };
+})();
+
+</§script>
+<script>
+const D={"months":["2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11"],"nw":{"성현":{"2025-09":{"date":"2025-09-30","net":890343289.0144,"asset":3387343289.0144,"debt":2497000000.0},"2025-10":{"date":"2025-10-31","net":888337969.4660001,"asset":3385337969.466,"debt":2497000000.0},"2025-11":{"date":"2025-11-30","net":877998469.7038002,"asset":3374998469.7038,"debt":2497000000.0},"2025-12":{"date":"2025-12-31","net":920391395.1606998,"asset":3417391395.1607,"debt":2497000000.0},"2026-01":{"date":"2026-01-31","net":916365000.5121002,"asset":3413365000.5121,"debt":2497000000.0},"2026-02":{"date":"2026-02-28","net":941819851.4421,"asset":3438819851.4421,"debt":2497000000.0},"2026-03":{"date":"2026-03-31","net":913093743.6493998,"asset":3410093743.6493998,"debt":2497000000.0},"2026-04":{"date":"2026-04-30","net":856713673.0576,"asset":2523713673.0576,"debt":1667000000.0},"2026-05":{"date":"2026-05-31","net":1092299620.7215,"asset":2759299620.7215,"debt":1667000000.0},"2026-06":{"date":"2026-06-30","net":1044199210.0349998,"asset":2990199210.035,"debt":1946000000.0},"2026-07":{"date":"2026-07-31","net":933026483.1800003,"asset":2878711660.1800003,"debt":1945685177.0},"2026-08":{"date":"2026-08-31","net":1013406793.0096002,"asset":2958775990.0096,"debt":1945369197.0},"2026-09":{"date":"2026-09-30","net":1240515170.2322001,"asset":2960591918.2322,"debt":1720076748.0},"2026-10":{"date":"2026-10-31","net":1225074340.7068,"asset":2964861170.7068,"debt":1739786830.0},"2026-11":{"date":"2026-11-30","net":1147477859.8249998,"asset":2887264689.825,"debt":1739786830.0}},"지혜":{"2025-04":{"date":"2025-04-30","net":217465389.3705,"asset":258465389.3705,"debt":41000000.0},"2025-05":{"date":"2025-05-31","net":244445648.5686,"asset":285445648.5686,"debt":41000000.0},"2025-06":{"date":"2025-06-30","net":327259017.392,"asset":368259017.392,"debt":41000000.0},"2025-07":{"date":"2025-07-31","net":364476789.0,"asset":405476789.0,"debt":41000000.0},"2025-08":{"date":"2025-08-31","net":471716752.16719997,"asset":512716752.16719997,"debt":41000000.0},"2025-09":{"date":"2025-09-30","net":490634678.73,"asset":531634678.73,"debt":41000000.0},"2025-10":{"date":"2025-10-31","net":550315235.4,"asset":591315235.4,"debt":41000000.0},"2025-11":{"date":"2025-11-30","net":584931960.0,"asset":625931960.0,"debt":41000000.0},"2025-12":{"date":"2025-12-31","net":591571005.01,"asset":632571005.01,"debt":41000000.0},"2026-01":{"date":"2026-01-31","net":645239374.5,"asset":686239374.5,"debt":41000000.0},"2026-02":{"date":"2026-02-28","net":470963992.38,"asset":551596981.38,"debt":80632989.0},"2026-03":{"date":"2026-03-31","net":629459715.1724,"asset":670459715.1724,"debt":41000000.0},"2026-04":{"date":"2026-04-30","net":713885740.8,"asset":754885740.8,"debt":41000000.0},"2026-05":{"date":"2026-05-31","net":414057484.798,"asset":517963469.798,"debt":103905985.0},"2026-06":{"date":"2026-06-30","net":267066788.144,"asset":371219157.144,"debt":104152369.0},"2026-07":{"date":"2026-07-31","net":614030377.8304,"asset":655030377.8304,"debt":41000000.0},"2026-08":{"date":"2026-08-31","net":627245839.372,"asset":668245839.372,"debt":41000000.0},"2026-09":{"date":"2026-09-30","net":627658377.0,"asset":668658377.0,"debt":41000000.0},"2026-10":{"date":"2026-10-31","net":495902540.0,"asset":536902540.0,"debt":41000000.0},"2026-11":{"date":"2026-11-30","net":185728979.0,"asset":280675936.0,"debt":94946957.0}}},"flag":[["지혜","2026-02"],["지혜","2026-05"],["지혜","2026-06"]],"basis":{"성현":{"date":"2026-11-30","cats":{"자유입출금 자산":22214957.0,"신탁 자산":0.0,"현금 자산":0.0,"저축성 자산":1520000.0,"전자금융 자산":10000.0,"투자성 자산":405802204.825,"부동산":1407500000.0,"동산":10750000.0,"기타 실물 자산":953000000.0,"보험 자산":0.0,"연금 자산":86467528.0,"부채:장기대출":-1739786830.0,"부채:총부채":-1739786830.0},"net":1147477859.8249998,"asset":2887264689.825,"debt":1739786830.0,"inv":[{"broker":"신한투자증권","name":"SK하이닉스","cost":321820499.0,"value":251049000.0,"ret":-21.99098541575501},{"broker":"신한투자증권","name":"DIREXION SEMICONDUCTOR DAILY 3X","cost":151526093.0,"value":52824750.0,"ret":-65.13818250431628},{"broker":"신한투자증권","name":"KODEX 삼성전자단일종목레버리지","cost":31699999.0,"value":6325000.0,"ret":-80.04731798256523},{"broker":"NH투자증권","name":"SK하이닉스","cost":89618805.0,"value":70509000.0,"ret":-21.32343206317022},{"broker":"NH투자증권","name":"1Q K반도체TOP2+","cost":14335649.0,"value":10412850.0,"ret":-27.36394424835597},{"broker":"NH투자증권","name":"TIGER 미국나스닥100","cost":2972600.0,"value":6354800.0,"ret":113.7791832066205},{"broker":"NH투자증권","name":"TIGER 골드선물(H)","cost":792860.0,"value":1238010.0,"ret":56.14484272128749},{"broker":"NH투자증권","name":"KODEX 미국달러선물","cost":796385.0,"value":1145815.0,"ret":43.87701928087546}],"loan":[{"type":"은행 대출","bank":"기타은행","name":"삼부 전세 보증금","principal":0.0,"balance":650000000.0,"rate":null,"start":null,"end":null},{"type":"은행 대출","bank":"기타은행","name":"춘천 파밀리에 전세 보증금","principal":0.0,"balance":320000000.0,"rate":null,"start":null,"end":null},{"type":"은행 대출","bank":"기타은행","name":"세종 이편한세상. 지현 대출","principal":0.0,"balance":300000000.0,"rate":null,"start":null,"end":null},{"type":"은행 대출","bank":"기타은행","name":"아버지 신용대출","principal":0.0,"balance":20000000.0,"rate":null,"start":null,"end":null},{"type":"은행 대출","bank":"SC제일은행","name":"퍼스트홈론","principal":351000000.0,"balance":349786830.0,"rate":4.61,"start":"2026-06-30","end":"2063-06-30"},{"type":"은행 대출","bank":"국민은행","name":"본부승인집단신용대출","principal":100000000.0,"balance":100000000.0,"rate":4.68,"start":"2020-08-28","end":"2027-08-28"}]},"지혜":{"date":"2026-11-30","cats":{"자유입출금 자산":-49199585.0,"신탁 자산":0.0,"현금 자산":0.0,"저축성 자산":0.0,"전자금융 자산":0.0,"투자성 자산":329875521.0,"부동산":0.0,"동산":0.0,"기타 실물 자산":0.0,"보험 자산":0.0,"연금 자산":0.0,"부채:장기대출":-94946957.0,"부채:총부채":-94946957.0},"net":185728979.0,"asset":280675936.0,"debt":94946957.0,"inv":[{"broker":"메리츠증권","name":"DIREXION SEMICONDUCTOR DAILY 3X","cost":219388964.0,"value":110839501.0,"ret":-49.47808723869993},{"broker":"메리츠증권","name":"DIREXION SEMICONDUCTOR DAILY 3X","cost":163366672.0,"value":76508682.0,"ret":-53.16750897637188},{"broker":"메리츠증권","name":"DIREXION SEMICONDUCTOR DAILY 3X","cost":75056538.0,"value":23933485.0,"ret":-68.11272457037653},{"broker":"메리츠증권","name":"PROSHARES QQQ 3X","cost":9740542.0,"value":8516655.0,"ret":-12.5648757533205},{"broker":"메리츠증권","name":"PROSHARES QQQ 3X","cost":6494813.0,"value":6551273.0,"ret":0.8693090932718155},{"broker":"메리츠증권","name":"DIREXION SEMICONDUCTOR DAILY 3X","cost":3043224.0,"value":2942641.0,"ret":-3.305146121350252},{"broker":"NH투자증권","name":"TIGER 미국나스닥100","cost":4962550.0,"value":6354800.0,"ret":28.05513294576377},{"broker":"NH투자증권","name":"TIGER 미국S&P500","cost":4933250.0,"value":6046250.0,"ret":22.56119191202554},{"broker":"NH투자증권","name":"KODEX 미국AI테크TOP10","cost":4754199.0,"value":6016000.0,"ret":26.54076953867518},{"broker":"NH투자증권","name":"TIGER 단기채권액티브","cost":1108200.0,"value":1126100.0,"ret":1.615231907597906}],"loan":[{"type":"은행 대출","bank":"농협은행","name":"농협은행 마이너스 통장","principal":66000000.0,"balance":53946957.0,"rate":5.03,"start":"2024-01-10","end":"2027-01-10"},{"type":"은행 대출","bank":"카카오뱅크","name":"신용대출","principal":41000000.0,"balance":41000000.0,"rate":5.79,"start":"2024-04-04","end":"2027-04-04"}]}},"cf":{"months":["2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"o":{"성현":{"income":[5261911.0,4803372.0,8274866.0,29370899.0,4998950.0,5590350.0,5482294.0,5766067.0,5050217.0,5572578.0,4283990.0,5651079.0],"expense":[871339.0,2918685.0,2000127.0,9660510.0,4792680.0,3642045.0,5211516.0,4080240.0,3006540.0,3913590.0,3240517.0,2277954.0],"unclass":[42325.0,827205.0,112530.0,1241870.0,39400.0,0,27900.0,37800.0,0,400.0,182657.0,11594.0],"salary":[4811911.0,4803372.0,8274866.0,29370899.0,4998950.0,5590350.0,5482247.0,5766067.0,5050217.0,4852578.0,4283990.0,4298079.0],"living":[749014.0,2076480.0,1887597.0,1309640.0,4740380.0,2089745.0,2152976.0,3032440.0,2305760.0,2072220.0,2362650.0,749360.0],"bomi":[0,0,0,0,12900.0,0,2906140.0,0,700780.0,1321290.0,14300.0,0],"couple":[80000.0,15000.0,0,7109000.0,0,868100.0,124500.0,0,0,519680.0,0,345000.0]},"지혜":{"income":[1187048.0,900680.0,166003.0,698137.0,1291905.0,2683092.0,2129113.0,16001911.0,769022.0,785987.0,64287.0,150576774.0],"expense":[2610826.0,9143035.0,8098864.0,5395523.0,10908821.0,9965312.0,14697297.0,29171011.0,17778586.0,11486204.0,19231555.0,146011328.0],"unclass":[1587180.0,6173532.0,4316453.0,3471665.0,8786262.0,7463417.0,11504319.0,26651347.0,15712665.0,9443163.0,18244528.0,143966792.0],"salary":[946000.0,270000.0,0,30000.0,0,1612530.0,0,0,0,0,0,150057100.0],"living":[292346.0,1607491.0,602423.0,631988.0,385099.0,471501.0,483168.0,498774.0,561991.0,1002408.0,190087.0,490675.0],"bomi":[630000.0,1082000.0,1999885.0,1127770.0,1446110.0,1735094.0,2494410.0,1849190.0,1373180.0,955860.0,675360.0,1243340.0],"couple":[0,51600.0,950300.0,51000.0,0,0,51000.0,77000.0,0,0,0,51000.0]}}},"cf_month_labels_all":{"성현":["2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08"],"지혜":["2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09"]},"jihye_0930":{"net":627658377.0},"recon":{"manual_0412":1057226317,"bangsel_0412":{"성현":852420075,"지혜":702761420}},"recon3":{"months":["2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11"],"l3":[1223009085,1243731727,1391981411,1381669375,1449211085,1501737068,1522137928,1495200932,1520985190,1532638739,1503700347,1274548418],"l6":[1511962400.1706998,1561604375.0121002,1412783843.8221002,1542553458.8217998,1570599413.8576,1506357105.5194998,1311265998.179,1547056861.0104003,1640652632.3816001,1868173547.2322001,1720976880.7068,1333206838.8249998,1333206838.8249998],"l6a":[1511962400.1706998,1561604375.0121002,1579169396.2783,1542553458.8217998,1570599413.8576,1772900240.5316334,1691514708.8552666,1547056861.0104003,1640652632.3816001,1868173547.2322001,1720976880.7068,1333206838.8249998,1333206838.8249998],"comp":{"투자":[683722031.1707,737830463.0121,619310704.8221,773640130.8218,844307041.8576,936515500.5195,731609287.1789999,1077266074.0104,1094451017.3816,1145054690.2322001,1033494392.7068,735677725.825,735677725.825],"현금":[67677469.0,67693912.0,76856128.0,12493328.0,38702372.0,-54662410.0,234229080.0,40725964.0,31421512.0,10780354.0,22091053.0,-26984628.0,-26984628.0],"부동산·실물":[3292000000.0,3287000000.0,3287000000.0,3287000000.0,2388000000.0,2388000000.0,2388000000.0,2408000000.0,2493000000.0,2328000000.0,2325500000.0,2360500000.0,2360500000.0],"부채":[2538000000.0,2538000000.0,2577632989.0,2538000000.0,1708000000.0,1770905985.0,2050152369.0,1986685177.0,1986369197.0,1761076748.0,1780786830.0,1834733787.0,1834733787.0]},"pl":[668488.8496000059,-3439654.1239999924,-7454909.177900005,-47179484.17819998,7909160.823599998,10763221.421999993,21567163.990000002,-41321523.56960001,-16026555.203200005,15504626.0,-314201204.0,-457717230.0,-457717230.0],"st3":[48988824,26977046,-9741030,62831820,55214197,38112520,-28561352,26241978,12609872,-34759670,-225998681],"cfexp":314570220.0,"cfinc":255207521.0,"adjM":["2026-02","2026-05","2026-06"]},"last":"2026-11"};
+/* ===== 글꼴·아이콘 보강: 4번 대시보드에서 학교안심 알림장체를 가져옴(실패 시 기본 글꼴) ===== */
+(function(){
+  const K='d6-font-v1';
+  const inject=css=>{const s=document.createElement('style');s.id='hakgyo-font';s.textContent=css;document.head.appendChild(s)};
+  try{const c=localStorage.getItem(K);if(c){inject(c);return}}catch(e){}
+  fetch('https://ace2013sk-debug.github.io/stock-dashboard/').then(r=>r.text()).then(t=>{
+    const m=t.match(/@font-face\s*\{[^}]*HakgyoAllimjang[^}]*\}/);
+    if(m){inject(m[0]);try{localStorage.setItem(K,m[0])}catch(e){}}
+  }).catch(()=>{});
+})();
+document.getElementById('modeBtn').addEventListener('click',function(){location.href=this.dataset.target});
+/* ===== 유틸 ===== */
+const $=s=>document.querySelector(s);
+const E=1e8;
+const fE=v=>(v/E).toFixed(2)+'억';
+const fW=v=>Math.round(v).toLocaleString('ko-KR');
+const fM=v=>Math.round(v/1e4).toLocaleString('ko-KR');
+const pct=(a,b)=>b?(a/b*100):0;
+const OWN=['성현','지혜'];
+const COL={'성현':'#405de6','지혜':'#e1306c','합산':'#833ab4'};
+const st={view:'overview',owner:'합산'};
+const owners=()=>st.owner==='합산'?OWN:[st.owner];
+const sum=a=>a.reduce((x,y)=>x+y,0);
+/* ===== 순자산 계열 ===== */
+function nwSeries(){
+  const out={};
+  for(const o of OWN){out[o]=D.months.map(m=>{const r=D.nw[o][m];if(!r)return null;return r.net})}
+  out['합산']=D.months.map((m,i)=>{const a=D.nw['성현'][m],b=D.nw['지혜'][m];if(!a||!b)return null;return a.net+b.net});
+  return out;
+}
+/* ===== 기준 시점 구성 ===== */
+const B=D.basis;
+const CATS=['자유입출금 자산','저축성 자산','전자금융 자산','투자성 자산','부동산','기타 실물 자산','연금 자산'];
+const CCOL=['#9fb2f5','#7c93f0','#b9a2e4','#833ab4','#e1306c','#fcaf45','#12a37a'];
+function catSum(o){return CATS.map(c=>(B[o].cats[c]||0))}
+function loanSplit(o){
+  const dep=B[o].loan.filter(l=>l.rate==null||l.rate===undefined).reduce((a,l)=>a+(l.balance||0),0);
+  const fin=B[o].loan.filter(l=>l.rate!=null).reduce((a,l)=>a+(l.balance||0),0);
+  return {dep,fin};
+}
+function allLoans(){const r=[];for(const o of owners())for(const l of B[o].loan)r.push({...l,o});return r}
+function interest(loans){return sum(loans.filter(l=>l.rate!=null&&l.balance>0).map(l=>l.balance*l.rate/100))}
+/* 투자 종목 합산 */
+function holdings(){
+  const m={};
+  for(const o of owners())for(const h of B[o].inv){
+    const key=o+'|'+h.name;
+    if(!m[key])m[key]={o,name:h.name,cost:0,value:0};
+    m[key].cost+=h.cost;m[key].value+=h.value;
+  }
+  return Object.values(m).sort((a,b)=>b.value-a.value);
+}
+const isLev=n=>/레버리지|3배|3X/i.test(n)?'레버리지 표기':'';
+/* ===== 현금흐름 ===== */
+function cfAgg(){
+  const n=D.cf.months.length,z=()=>Array(n).fill(0);
+  const a={income:z(),expense:z(),unclass:z(),salary:z(),living:z(),bomi:z(),couple:z()};
+  for(const o of owners())for(const k in a)D.cf.o[o][k].forEach((v,i)=>a[k][i]+=v);
+  return a;
+}
+/* ===== 차트 ===== */
+function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v||1)));const f=v/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
+function lineChart(labels,series,opt={}){
+  const W=780,H=300,L=52,R=14,T=14,Bm=34,iw=W-L-R,ih=H-T-Bm;
+  const vals=series.flatMap(s=>s.vals.filter(v=>v!=null));
+  let mn=Math.min(0,...vals),mx=Math.max(...vals);
+  const rng=mx-mn||1;mx=mn+niceMax(rng);
+  const x=i=>L+(labels.length<2?iw/2:i*iw/(labels.length-1));
+  const y=v=>T+ih-(v-mn)/(mx-mn)*ih;
+  let g='';
+  for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e8ecf7"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="10.5" fill="#7a8399">${(v/E).toFixed(1)}</text>`}
+  const step=Math.ceil(labels.length/12);
+  labels.forEach((l,i)=>{if(i%step===0||i===labels.length-1)g+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="10.5" fill="#7a8399">${l.slice(2)}</text>`});
+  let p='';
+  series.forEach(s=>{
+    let d='',open=false;
+    s.vals.forEach((v,i)=>{if(v==null){return}d+=(d?'L':'M')+x(i)+','+y(v)});
+    p+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s.vals.forEach((v,i)=>{if(v==null)return;p+=`<circle cx="${x(i)}" cy="${y(v)}" r="3.4" fill="${s.color}" stroke="${s.color}" stroke-width="2" data-tip="${s.name} ${labels[i]}\n${fE(v)}"/>`});
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}${p}</svg>`+legend(series.map(s=>[s.name,s.color]));
+}
+function legend(items){return `<div class="lg">${items.map(i=>`<span style="--c:${i[1]}">${i[0]}</span>`).join('')}</div>`}
+function stackBars(labels,groups,opt={}){
+  // groups: [{name, parts:[{name,color,vals}]}] 각 월에 막대 쌍
+  const W=780,H=300,L=52,R=14,T=14,Bm=34,iw=W-L-R,ih=H-T-Bm;
+  let mx=0;groups.forEach(g=>labels.forEach((_,i)=>{mx=Math.max(mx,sum(g.parts.map(p=>p.vals[i])))}));mx=niceMax(mx);
+  const y=v=>T+ih-v/mx*ih;const bw=iw/labels.length;
+  let s='';
+  for(let k=0;k<=4;k++){const v=mx*k/4;s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e8ecf7"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="10.5" fill="#7a8399">${fM(v)}</text>`}
+  labels.forEach((l,i)=>{
+    const x0=L+i*bw+bw*.12,w=bw*.34;
+    s+=`<text x="${L+i*bw+bw/2}" y="${H-10}" text-anchor="middle" font-size="10.5" fill="#7a8399">${l.slice(2)}</text>`;
+    groups.forEach((g,gi)=>{let acc=0;const xx=x0+gi*(w+bw*.06);
+      g.parts.forEach(p=>{const v=p.vals[i];if(!v)return;const h=v/mx*ih;
+        s+=`<rect x="${xx}" y="${y(acc+v)}" width="${w}" height="${h}" fill="${p.color}" rx="2" data-tip="${l} ${g.name}·${p.name}\n${fM(v)}만 원"/>`;acc+=v});
+    });
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>`;
+}
+function hbars(items,fmt){
+  const mx=Math.max(...items.map(i=>i.v))||1;
+  return items.map(i=>`<div style="display:grid;grid-template-columns:150px 1fr 150px;gap:10px;align-items:center;margin:6px 0"><div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${i.l}">${i.l}</div><div class="bar"><i style="width:${i.v/mx*100}%;background:${i.c}" data-tip="${i.l}\n${fmt(i.v)}"></i></div><div style="text-align:right;font-weight:700">${i.t||fmt(i.v)}</div></div>`).join('');
+}
+/* ===== 뷰 ===== */
+const VIEWS={};
+const MENU=[
+ ['요약',[['overview','핵심 요약','📊 '],['nw','순자산 추이','🏦']]],
+ ['자산·부채',[['mix','자산·부채 구성','🥧'],['loan','대출·이자','🪙']]],
+ ['투자',[['inv','투자 집중도','💹']]],
+ ['3번 대사',[['recon3','3번 월별 차이','⚖️']]],
+ ['점검',[['dq','데이터 품질','🏷️'],['man','매뉴얼','📖']]]
+];
+const TITLES={overview:'핵심 요약',recon3:'3번 월별 차이',nw:'순자산 추이',mix:'자산·부채 구성',loan:'대출·이자',inv:'투자 집중도',cf:'월별 현금흐름',dq:'데이터 품질',man:'매뉴얼'};
+function tot(o){return {net:B[o].net,asset:B[o].asset,debt:B[o].debt}}
+function totals(){const t={net:0,asset:0,debt:0};owners().forEach(o=>{const x=tot(o);t.net+=x.net;t.asset+=x.asset;t.debt+=x.debt});return t}
+VIEWS.overview=()=>{
+  const t=totals(),os=owners();
+  const ls=os.reduce((a,o)=>{const s=loanSplit(o);a.dep+=s.dep;a.fin+=s.fin;return a},{dep:0,fin:0});
+  const hs=holdings(),hv=sum(hs.map(h=>h.value)),hc=sum(hs.map(h=>h.cost));
+  const j0=D.nw['지혜']['2025-04'].net,j1=B['지혜'].net;
+  // 집중도(종목명 단위, 소유자별 합산)
+  const top=[hs[0].o+' '+hs[0].name,hs[0].value];
+  const cf=cfAgg(),unc=pct(sum(cf.unclass),sum(cf.expense));
+  const ser=nwSeries()[st.owner];
+  const labs=D.months;
+  return `<h1>핵심 요약</h1><p class="sub">${st.owner} 기준 · 성현 ${B['성현'].date} · 지혜 ${B['지혜'].date} 스냅샷</p>
+  <div class="grid g4">
+    <div class="card kpi"><div class="lb">순자산</div><div class="vl">${fE(t.net)}</div><div class="sb">총자산 ${fE(t.asset)} − 총부채 ${fE(t.debt)}</div></div>
+    <div class="card kpi"><div class="lb">총자산</div><div class="vl">${fE(t.asset)}</div><div class="sb">투자성 자산 ${fE(sum(os.map(o=>B[o].cats['투자성 자산'])))}</div></div>
+    <div class="card kpi"><div class="lb">총부채</div><div class="vl">${fE(t.debt)}</div><div class="sb">금융 대출 ${fE(ls.fin)} · 보증금 항목 ${fE(ls.dep)}</div></div>
+    <div class="card kpi"><div class="lb">투자현황 평가금액</div><div class="vl">${fE(hv)}</div><div class="sb">원금 ${fE(hc)} · 수익률 <span class="${hv>=hc?'pos':'neg'}">${(pct(hv-hc,hc)).toFixed(1)}%</span></div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>순자산 추이</h3><p class="note">월말 기준 마지막 스냅샷 · 단위 억 원</p>${lineChart(labs,[{name:st.owner,color:COL[st.owner],vals:ser}])}</div>
+    <div class="card"><h3>핵심 인사이트</h3><p class="note">자동 계산 값 · 판단은 사용자 몫이며 투자 권고가 아닙니다</p>
+      <ul class="ins">
+        <li>${st.owner==='합산'?`합산 순자산은 <b>${fE(t.net)}</b>이며 성현 <b>${pct(B['성현'].net,B['성현'].net+B['지혜'].net).toFixed(0)}%</b>, 지혜 <b>${pct(B['지혜'].net,B['성현'].net+B['지혜'].net).toFixed(0)}%</b>입니다`:`${st.owner} 순자산은 <b>${fE(t.net)}</b>이며 합산 <b>${fE(B['성현'].net+B['지혜'].net)}</b>의 <b>${pct(t.net,B['성현'].net+B['지혜'].net).toFixed(0)}%</b>입니다`} (${D.last} 기준).</li>
+        ${st.owner==='성현'?'':`<li>지혜 순자산은 2025-04 <b>${fE(j0)}</b>에서 ${D.last} <b>${fE(j1)}</b>으로 <b class="pos">+${fE(j1-j0)}</b> (+${pct(j1-j0,j0).toFixed(0)}%) 늘었습니다.</li>`}
+        <li>투자현황 최대 종목은 <b>${top[0]}</b>이며 ${st.owner} 평가금액의 <b>${pct(top[1],hv).toFixed(0)}%</b>입니다.</li>
+        <li>총부채 중 <b>보증금 항목 ${fE(ls.dep)}</b>은 금리가 없는 '전세 보증금' 행입니다. 금융 대출은 <b>${fE(ls.fin)}</b>입니다 <span class="tag amber">성격 확인 필요</span></li>
+        <li>지출의 <b>${unc.toFixed(0)}%</b>가 '미분류'입니다 (최근 ${D.cf.months.length}개월). 지출 분석은 참고용입니다.</li>
+      </ul></div>
+  </div>`};
+VIEWS.nw=()=>{
+  const S=nwSeries(),labs=D.months;
+  const sel=st.owner==='합산'?['성현','지혜','합산']:[st.owner];
+  const series=sel.map(o=>({name:o,color:COL[o],vals:S[o]}));
+  const rows=labs.map((m,i)=>{
+    const a=D.nw['성현'][m],b=D.nw['지혜'][m];
+    return `<tr><td>${m}</td><td>${a?fE(a.net):'-'}</td><td>${b?fE(b.net):'-'}</td><td>${a&&b?fE(a.net+b.net):'-'}</td></tr>`}).join('');
+  return `<h1>순자산 추이</h1><p class="sub">월별 마지막 스냅샷 기준 · 합산은 두 사람 스냅샷이 모두 있는 달만 표시합니다 (2025-09 ~ 2026-11)</p>
+  <div class="card"><h3>순자산 (억 원)</h3>${lineChart(labs,series)}</div>
+  <div class="card scroll"><h3>월별 값</h3><table><thead><tr><th>월</th><th>성현</th><th>지혜</th><th>합산</th></tr></thead><tbody>${rows}</tbody></table></div>`};
+VIEWS.mix=()=>{
+  const os=owners();
+  const rows=CATS.map((c,i)=>{const v=sum(os.map(o=>B[o].cats[c]||0));return {l:c,v,c:CCOL[i]}}).filter(r=>r.v>0);
+  const A=sum(rows.map(r=>r.v));
+  const parts=rows.map(r=>`<i style="width:${r.v/A*100}%;background:${r.c}" data-tip="${r.l}\n${fE(r.v)} (${(r.v/A*100).toFixed(1)}%)"></i>`).join('');
+  const ls=os.reduce((a,o)=>{const s=loanSplit(o);a.dep+=s.dep;a.fin+=s.fin;return a},{dep:0,fin:0});
+  const dbt=[{l:'보증금 항목(금리 없음)',v:ls.dep,c:'#fcaf45'},{l:'금융 대출',v:ls.fin,c:'#e1306c'}].filter(x=>x.v>0);
+  const tbl=rows.map(r=>`<tr><td>${r.l}</td><td>${fE(r.v)}</td><td>${(r.v/A*100).toFixed(1)}%</td>${os.length>1?OWN.map(o=>`<td>${fE(B[o].cats[CATS[CCOL.indexOf(r.c)]]||0)}</td>`).join(''):''}</tr>`).join('');
+  return `<h1>자산·부채 구성</h1><p class="sub">${st.owner} · 성현 ${B['성현'].date} / 지혜 ${B['지혜'].date}</p>
+  <div class="card"><h3>총자산 ${fE(A)} 구성</h3><div class="bar" style="height:22px">${parts}</div>${legend(rows.map(r=>[r.l+' '+(r.v/A*100).toFixed(0)+'%',r.c]))}</div>
+  <div class="grid g2"><div class="card scroll"><h3>자산 항목</h3><table><thead><tr><th>구분</th><th>금액</th><th>비중</th>${os.length>1?'<th>성현</th><th>지혜</th>':''}</tr></thead><tbody>${tbl}</tbody></table></div>
+  <div class="card"><h3>부채 구성</h3><p class="note">'전세 보증금' 행은 금리·원금 정보가 없는 항목입니다. 성격은 원본 확인이 필요합니다.</p>${hbars(dbt,fE)}<p style="margin:8px 0 0">총부채 <b>${fE(ls.dep+ls.fin)}</b></p></div></div>`};
+VIEWS.loan=()=>{
+  const L=allLoans().filter(l=>l.rate!=null);
+  const bal=sum(L.map(l=>l.balance)),ie=interest(L);
+  const wr=bal?ie/bal*100:0;
+  const hs=holdings(),hv=sum(hs.map(h=>h.value)),hc=sum(hs.map(h=>h.cost));
+  const rows=L.map(l=>`<tr><td class="l">${l.o} · ${l.name}</td><td class="l">${l.bank}</td><td>${fW(l.balance)}</td><td>${l.rate.toFixed(2)}%</td><td>${fW(l.balance*l.rate/100)}</td><td>${l.end||'-'}</td></tr>`).join('');
+  return `<h1>대출·이자</h1><p class="sub">금리가 있는 금융 대출만 포함 · 연 이자는 잔액×금리의 단순 추정입니다</p>
+  <div class="grid g4">
+    <div class="card kpi"><div class="lb">금융 대출 잔액</div><div class="vl">${fE(bal)}</div><div class="sb">${L.length}건 (잔액 0 포함)</div></div>
+    <div class="card kpi"><div class="lb">가중평균 금리</div><div class="vl">${wr.toFixed(2)}%</div><div class="sb">잔액 가중</div></div>
+    <div class="card kpi"><div class="lb">연 이자 추정</div><div class="vl">${fM(ie)}만</div><div class="sb">월 ${fM(ie/12)}만 원</div></div>
+    <div class="card kpi"><div class="lb">비교 지표: 투자 수익률</div><div class="vl">${pct(hv-hc,hc).toFixed(1)}%</div><div class="sb">투자현황 총 평가/원금 (참고용)</div></div>
+  </div>
+  <div class="card scroll"><h3>대출 목록</h3><table><thead><tr><th class="l">대출</th><th class="l">금융사</th><th>잔액(원)</th><th>금리</th><th>연 이자 추정(원)</th><th>만기일</th></tr></thead><tbody>${rows}</tbody></table></div>`};
+VIEWS.inv=()=>{
+  const hs=holdings(),hv=sum(hs.map(h=>h.value)),hc=sum(hs.map(h=>h.cost));
+  const g={};hs.forEach(h=>{const k=h.o+'|'+h.name;g[k]=(g[k]||0)+h.value});
+  const topv=Math.max(...Object.values(g));
+  const lev=sum(hs.filter(h=>isLev(h.name)).map(h=>h.value));
+  const items=hs.map((h,i)=>({l:h.o+' · '+h.name,v:h.value,c:isLev(h.name)?'#fcaf45':COL[h.o],t:fE(h.value)+' ('+pct(h.value,hv).toFixed(1)+'%)'}));
+  const rows=hs.map(h=>`<tr><td class="l">${h.o}</td><td class="l">${h.name}</td><td>${fW(h.cost)}</td><td>${fW(h.value)}</td><td class="${h.value>=h.cost?'pos':'neg'}">${pct(h.value-h.cost,h.cost).toFixed(1)}%</td><td>${pct(h.value,hv).toFixed(1)}%</td><td class="l">${isLev(h.name)?`<span class="tag">${isLev(h.name)}</span>`:''}</td></tr>`).join('');
+  const extra=owners().includes('지혜')?`<div class="warn">지혜 투자성 자산 ${fE(B['지혜'].cats['투자성 자산'])} 중 투자현황 표에 잡힌 금액은 ${fE(sum(B['지혜'].inv.map(i=>i.value)))}입니다. 차이(${fE(B['지혜'].cats['투자성 자산']-sum(B['지혜'].inv.map(i=>i.value)))})는 Super365 계좌로 원본에 표기되어 있으며, 현금성 여부는 확인이 필요합니다.</div>`:'';
+  return `<h1>투자 집중도</h1><p class="sub">${st.owner} · 투자현황 표 기준 (원본 '5.투자현황')</p>
+  <div class="grid g4">
+    <div class="card kpi"><div class="lb">평가금액</div><div class="vl">${fE(hv)}</div><div class="sb">원금 ${fE(hc)}</div></div>
+    <div class="card kpi"><div class="lb">총 수익률</div><div class="vl ${hv>=hc?'pos':'neg'}">${pct(hv-hc,hc).toFixed(1)}%</div><div class="sb">평가손익 ${fE(hv-hc)}</div></div>
+    <div class="card kpi"><div class="lb">최대 종목 비중</div><div class="vl">${pct(topv,hv).toFixed(0)}%</div><div class="sb">소유자별 동일 종목은 합산</div></div>
+    <div class="card kpi"><div class="lb">레버리지 표기 종목</div><div class="vl">${pct(lev,hv).toFixed(0)}%</div><div class="sb">${fE(lev)} · 종목명 기준 판정</div></div>
+  </div>
+  <div class="card"><h3>종목별 평가금액</h3>${hbars(items,fE)}${legend([['성현',COL['성현']],['지혜',COL['지혜']],['레버리지 표기 종목','#fcaf45']])}</div>
+  ${extra}
+  <div class="card scroll"><h3>종목 상세</h3><table><thead><tr><th class="l">소유자</th><th class="l">종목</th><th>원금</th><th>평가금액</th><th>수익률</th><th>비중</th><th class="l">표기</th></tr></thead><tbody>${rows}</tbody></table></div>`};
+VIEWS.cf=()=>{
+  const a=cfAgg(),L=D.cf.months;
+  const labelExp=a.expense.map((v,i)=>v-a.unclass[i]);
+  const rows=L.map((m,i)=>`<tr><td>${m}</td><td>${fM(a.income[i])}</td><td>${fM(a.salary[i])}</td><td>${fM(labelExp[i])}</td><td>${fM(a.unclass[i])}</td><td>${fM(a.expense[i])}</td><td class="${a.unclass[i]/(a.expense[i]||1)>.5?'neg':''}">${pct(a.unclass[i],a.expense[i]).toFixed(0)}%</td></tr>`).join('');
+  return `<h1>월별 현금흐름</h1><p class="sub">${st.owner} · ${L[0]} ~ ${L[L.length-1]} (두 사람 모두 마감된 ${L.length}개월) · 단위 만 원</p>
+  <div class="grid g4">
+    <div class="card kpi"><div class="lb">수입 합계</div><div class="vl">${fE(sum(a.income))}</div><div class="sb">급여·성과급 ${fE(sum(a.salary))}</div></div>
+    <div class="card kpi"><div class="lb">지출 합계</div><div class="vl">${fE(sum(a.expense))}</div><div class="sb">분류 지출 ${fE(sum(labelExp))}</div></div>
+    <div class="card kpi"><div class="lb">미분류 지출 비중</div><div class="vl ${pct(sum(a.unclass),sum(a.expense))>50?'neg':''}">${pct(sum(a.unclass),sum(a.expense)).toFixed(0)}%</div><div class="sb">${fE(sum(a.unclass))}</div></div>
+    <div class="card kpi"><div class="lb">생활비 월평균</div><div class="vl">${fM(sum(a.living)/L.length)}만</div><div class="sb">봄이 ${fM(sum(a.bomi)/L.length)}만 · 부부 ${fM(sum(a.couple)/L.length)}만</div></div>
+  </div>
+  <div class="card"><h3>월별 수입 · 지출</h3><p class="note">왼쪽 막대 수입, 오른쪽 막대 지출(분류·미분류)</p>${stackBars(L,[{name:'수입',parts:[{name:'수입',color:'#405de6',vals:a.income}]},{name:'지출',parts:[{name:'분류 지출',color:'#e1306c',vals:labelExp},{name:'미분류 지출',color:'#fcaf45',vals:a.unclass}]}])}${legend([['수입','#405de6'],['분류 지출','#e1306c'],['미분류 지출','#fcaf45']])}</div>
+  <div class="card scroll"><h3>월별 표</h3><table><thead><tr><th>월</th><th>수입</th><th>급여·성과급</th><th>분류 지출</th><th>미분류 지출</th><th>지출 합계</th><th>미분류 비중</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="warn">미분류 지출에는 투자 이체·계좌 간 이동이 포함될 수 있어, 수입−지출을 저축액으로 해석하지 않습니다.</div>`};
+VIEWS.dq=()=>{
+  const cfJ=D.cf.o['지혜'],cfS=D.cf.o['성현'];
+  const uJ=pct(sum(cfJ.unclass),sum(cfJ.expense)),uS=pct(sum(cfS.unclass),sum(cfS.expense));
+  const debts=D.months.filter(m=>D.nw['성현'][m]).map(m=>`<tr><td>${m}</td><td>${fE(D.nw['성현'][m].debt)}</td><td>${fE(D.nw['성현'][m].asset)}</td><td>${fE(D.nw['성현'][m].net)}</td></tr>`).join('');
+  const r=D.recon,b0412=r.bangsel_0412['성현']+r.bangsel_0412['지혜'];
+  return `<h1>데이터 품질</h1><p class="sub">대시보드 수치를 해석할 때 알아야 할 원본의 특성과 점검 항목입니다</p>
+  <div class="card scroll"><h3>점검 결과</h3><table><thead><tr><th class="l">번호</th><th class="l">항목</th><th class="l">내용</th><th class="l">처리</th></tr></thead><tbody>
+  <tr><td class="l">1</td><td class="l">지출 미분류</td><td class="l">지혜 ${uJ.toFixed(0)}%, 성현 ${uS.toFixed(0)}% (최근 ${D.cf.months.length}개월)</td><td class="l">지혜 지출 분석은 참고용</td></tr>
+  <tr><td class="l">2</td><td class="l">부채 정의 변화</td><td class="l">성현 총부채가 달에 따라 크게 달라집니다 (아래 표). 2026-09에는 부동산 −585 · 기타 실물 +420 · 부채 −225 · 연금 +127백만이 함께 움직여 재분류로 보입니다.</td><td class="l">추이는 순자산 기준으로 비교 <span class="tag amber">확인 필요</span></td></tr>
+  <tr><td class="l">3</td><td class="l">시점 불일치</td><td class="l">성현 ${B['성현'].date}, 지혜 ${B['지혜'].date} (시점 일치)</td><td class="l">합산은 같은 월 기준</td></tr>
+  <tr><td class="l">4</td><td class="l">투자 범위</td><td class="l">지혜 Super365(투자성 자산 내)는 투자현황 표에 없음</td><td class="l">현금성 여부 <span class="tag amber">확인 필요</span></td></tr>
+  <tr><td class="l">5</td><td class="l">순자산 정본</td><td class="l">2026-04-12 기준 뱅셀 합산 ${fE(b0412)} vs 수기 정리표 ${fE(r.manual_0412)} (차이 ${fE(b0412-r.manual_0412)})</td><td class="l">정본 기준 결정 필요</td></tr>
+  <tr><td class="l">6</td><td class="l">3번 대시보드 대사</td><td class="l">3번 순자산 15.3억(기준월 미확인) vs 본 화면 합산 ${fE(B['성현'].net+B['지혜'].net)} (${D.last}). 성현 급여 2026-01은 3번이 35만 원 적음</td><td class="l"><span class="tag amber">확인 필요</span></td></tr>
+  <tr><td class="l">7</td><td class="l">스냅샷 교체</td><td class="l">성현 2026-08은 08-16 → 08-31 파일로 교체되어 순자산 9.83억 → 10.13억 (+30.4백만). 현금흐름 기간은 2025-11 ~ 2026-10이며 일부 월 지출은 뱅셀 재분류로 이전 값과 다릅니다 (성현 2025-11·12, 2026-02·03)</td><td class="l">최신 파일 기준 <span class="tag amber">확인 필요</span></td></tr>
+  <tr><td class="l">8</td><td class="l">지혜 2026-10 감소</td><td class="l">순자산 6.28억 → 4.96억 (−21.0%). 투자성 자산 662.4 → 527.6백만, 투자현황 원금 15.8 → 689.4백만 · 평가 22.1 → 488.8백만으로 표 구성이 크게 바뀜</td><td class="l"><span class="tag amber">확인 필요</span></td></tr>
+  </tbody></table></div>
+  <div class="card scroll"><h3>성현 자산·부채 추이 (월말 마지막 스냅샷)</h3><table><thead><tr><th>월</th><th>총부채</th><th>총자산</th><th>순자산</th></tr></thead><tbody>${debts}</tbody></table></div>`};
+VIEWS.man=()=>`<h1>매뉴얼</h1><p class="sub">데이터 출처와 화면 해석 방법</p>
+  <div class="card"><h3>데이터 출처</h3><ul class="ins"><li>뱅크샐러드 재무 리뷰 내보내기 엑셀 (시트명 <b>소유자_YY.MM.DD</b>, 성현 24개·지혜 21개). 2026-08-31(성현·지혜), 2026-09-30(성현·지혜), 2026-10-31(성현·지혜) RAW 6개는 '뱅샐현황' 시트로 추가 반영했습니다</li><li>숨김 시트와 수기 정리표(<b>지혜_순자산 정리</b>)는 추이에서 제외하고 대사에만 사용합니다.</li><li>월별 갱신: 성현·지혜 RAW 2개('00. 뱅셀_RAW DATA/26년/N월/RAW')의 '뱅샐현황' 시트로 월말 스냅샷을 추가하며, 같은 월 중복·월 건너뜀은 중단합니다. '가계부 내역'(거래)은 아직 반영하지 않았습니다.</li><li>거래 내역은 포함되어 있지 않아 소비 분석은 2번 뱅셀 가계부, 소득·지출 흐름은 3번 엑셀 가계부를 참고하십시오.</li></ul></div>
+  <div class="card"><h3>화면 해석</h3><ul class="ins"><li><b>월별 값</b>: 같은 달 스냅샷이 여러 개면 마지막 것을 사용합니다.</li><li><b>합산</b>: 성현·지혜 스냅샷이 모두 있는 달만 계산합니다.</li><li><b>연 이자 추정</b>: 잔액×금리이며 실제 납부액과 다를 수 있습니다.</li><li><b>레버리지 표기</b>: 종목명 문구로만 판정합니다.</li></ul></div>
+  <div class="card"><h3>개인정보 취급</h3><ul class="ins"><li>이 파일에는 자산·부채·보유 종목이 포함되어 있습니다. 공개 저장소(GitHub Pages)나 공개 링크로 올리지 않는 것을 권장합니다.</li><li>검색 엔진 수집을 막는 메타 태그가 포함되어 있습니다.</li></ul></div>`;
+function divBars(labels,series,opt={}){
+  const W=780,H=300,L=52,R=14,T=14,Bm=34,iw=W-L-R,ih=H-T-Bm,st2=!!opt.stack;
+  const U=1e6,bw=iw/labels.length;let mn=0,mx=0;
+  labels.forEach((_,i)=>{if(st2){let p=0,n=0;series.forEach(s=>{const v=(s.vals[i]||0)/U;v>=0?p+=v:n+=v});mx=Math.max(mx,p);mn=Math.min(mn,n)}else series.forEach(s=>{const v=(s.vals[i]||0)/U;mx=Math.max(mx,v);mn=Math.min(mn,v)})});
+  if(opt.line)opt.line.vals.forEach(v=>{if(v!=null){mx=Math.max(mx,v/U);mn=Math.min(mn,v/U)}});
+  const step=niceMax((mx-mn)/4||1);mx=Math.ceil(mx/step)*step;mn=Math.floor(mn/step)*step;if(opt.vl)mx+=step;
+  const y=v=>T+ih-(v-mn)/(mx-mn)*ih;let s='';
+  for(let v=mn;v<=mx+1e-9;v+=step)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'#9aa3b8':'#e8ecf7'}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="10.5" fill="#7a8399">${Math.round(v)}</text>`;
+  labels.forEach((l,i)=>{
+    s+=`<text x="${L+i*bw+bw/2}" y="${H-10}" text-anchor="middle" font-size="10.5" fill="#7a8399">${l.slice(2)}</text>`;
+    if(st2){let p=0,n=0;const w=bw*.5,x0=L+i*bw+(bw-w)/2;series.forEach(se=>{const v=(se.vals[i]||0)/U;if(!v)return;const y1=v>=0?y(p+v):y(n),h=Math.abs(v)/(mx-mn)*ih;s+=`<rect x="${x0}" y="${y1}" width="${w}" height="${h}" fill="${se.color}" data-tip="${l} ${se.name}\n${v>0?'+':''}${v.toFixed(1)}백만 원"/>`;v>=0?p+=v:n+=v})}
+    else{const k=series.length,w=bw*.78/k,x0=L+i*bw+bw*.11;series.forEach((se,j)=>{const raw=se.vals[i];if(raw==null)return;const v=raw/U;s+=`<rect x="${x0+j*w}" y="${v>=0?y(v):y(0)}" width="${w*.92}" height="${Math.max(1,Math.abs(v)/(mx-mn)*ih)}" fill="${se.color}" rx="2" data-tip="${l} ${se.name}\n${v>0?'+':''}${v.toFixed(1)}백만 원"/>`+(opt.vl?`<text x="${x0+j*w+w*.5}" y="${(v>=0?y(v)-4:y(v)+4)}" text-anchor="${v>=0?'start':'end'}" font-size="${opt.vl}" fill="#182033" transform="rotate(-90 ${x0+j*w+w*.5} ${(v>=0?y(v)-4:y(v)+4)})">${(opt.sign||se.sign)&&v>0?'+':''}${v.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}).replace('-','−')}</text>`:'')})}
+  });
+  if(opt.line){const pts=labels.map((_,i)=>opt.line.vals[i]==null?null:[L+i*bw+bw/2,y(opt.line.vals[i]/U)]);let d='';pts.forEach(p=>{if(p)d+=(d?'L':'M')+p[0]+','+p[1]});s+=`<path d="${d}" fill="none" stroke="${opt.line.color}" stroke-width="2.4"/>`+pts.map((p,i)=>p?`<circle cx="${p[0]}" cy="${p[1]}" r="3.6" fill="#fff" stroke="${opt.line.color}" stroke-width="2" data-tip="${labels[i]} ${opt.line.name}\n${(opt.line.vals[i]/U>0?'+':'')+(opt.line.vals[i]/U).toFixed(1)}백만 원"/>`:'').join('')}
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>`+legend(series.map(x=>[x.name,x.color]).concat(opt.line?[[opt.line.name,opt.line.color]]:[]));
+}
+VIEWS.recon3=()=>{
+  const R=D.recon3,M=R.months,mm=M.slice(1);
+  const d3=R.l3.map((v,i)=>i?v-R.l3[i-1]:null),d6=R.l6.map((v,i)=>i?v-R.l6[i-1]:null);
+  const df=R.l6.map((v,i)=>v-R.l3[i]);
+  const fm=v=>(v<0?'−':'+')+(Math.abs(v)/1e6).toFixed(1)+'백만',fp=v=>(Math.abs(v)/1e6).toFixed(1)+'백만';
+  const cA=R.comp,dlt=k=>cA[k].map((v,i)=>i?v-cA[k][i-1]:null).slice(1);
+  const last=M.length-1,lo=df.indexOf(Math.min(...df)),plSum=R.pl[last]-R.pl[0],stk3=R.st3.reduce((a,b)=>a+b,0);
+  const items=[
+   {l:'4월 부동산 재분류(총변동)',v:1067e6,c:'#833ab4'},
+   {l:'투자 성격 차이',v:stk3-plSum,c:'#405de6'},
+   {l:'9월 성현 재분류(총변동)',v:585e6,c:'#4fb0ae'},
+   {l:'지출 미차감(01~10월)',v:R.cfexp,c:'#e1306c'},
+   {l:'3번 항목합 불일치(01월)',v:8e6,c:'#a0a7b5'}];
+  return `<h1>3번 월별 차이</h1><p class="sub">3번 엑셀 가계부 vs 6번 자산·투자 · 2026년 월별 · 6번 − 3번 (합산, 2025-12 ~ 2026-11)</p>
+  <div class="grid g4">
+   <div class="card kpi"><div class="lb">차이 2025-12</div><div class="vl">${fm(df[0])}</div><div class="sb">6번 − 3번 · 개념 차이</div></div>
+   <div class="card kpi"><div class="lb">차이 ${M[last]}</div><div class="vl">${fm(df[last])}</div><div class="sb">최저 ${M[lo]} ${fm(df[lo])}</div></div>
+   <div class="card kpi"><div class="lb">3번 증가분(12→${M[last].slice(5)}월)</div><div class="vl">${fm(R.l3[last]-R.l3[0])}</div><div class="sb">누적 소득 기준</div></div>
+   <div class="card kpi"><div class="lb">6번 증가분(12→${M[last].slice(5)}월)</div><div class="vl">${fm(R.l6[last]-R.l6[0])}</div><div class="sb">총자산−총부채 기준</div></div></div>
+  <div class="card"><h3>금액 추이 (억 원)</h3><p class="note">3번은 누적 소득(흐름), 6번은 순자산(잔액) · 개념이 달라 수준 차이는 구조적입니다 · 3번 2026-10은 월 진행 중일 수 있음 [확인 필요]</p>${lineChart(M,[{name:'3번 누적 소득',color:'#405de6',vals:R.l3},{name:'6번 순자산',color:'#e1306c',vals:R.l6}])}</div>
+  <div class="card"><h3>3번 누적 · 6번 순자산 · 차이 (백만 원)</h3><p class="note">표 수치 전체를 한 차트에 표시 · 차이 = 6번 순자산 − 3번 누적</p>${divBars(M,[{name:'3번 누적',color:'#405de6',vals:R.l3.map(v=>Math.round(v/1e5)*1e5)},{name:'6번 순자산',color:'#e1306c',vals:R.l6.map(v=>Math.round(v/1e5)*1e5)},{name:'차이 (6번−3번)',color:'#833ab4',sign:true,vals:df.map(v=>Math.round(v/1e5)*1e5)}],{vl:9})}</div>
+  <div class="card"><h3>월별 차이 (6번 − 3번, 백만 원)</h3>${divBars(M,[{name:'보고값',color:'#833ab4',vals:df}])}</div>
+  <div class="card"><h3>월 증감 비교 (백만 원)</h3><p class="note">3번 월 총 소득 vs 6번 순자산 월 증감</p>${divBars(mm,[{name:'3번 월 증감',color:'#405de6',vals:d3.slice(1)},{name:'6번 월 증감',color:'#e1306c',vals:d6.slice(1)}],{line:{name:'증감 차이(6번−3번)',color:'#182033',vals:d6.slice(1).map((v,i)=>v-d3[i+1])}})}</div>
+  <div class="card"><h3>6번 월 증감 구성 (백만 원)</h3><p class="note">자산 구분별 증감 · 부채는 감소를 + 로 표기 · 선은 3번 월 총 소득 · 4월 부동산 −899와 부채 +830, 9월 부동산·실물 −165와 부채 +225가 서로 상쇄됩니다</p>${divBars(mm,[{name:'투자성 자산',color:'#405de6',vals:dlt('투자')},{name:'자유입출금',color:'#4fb0ae',vals:dlt('현금')},{name:'부동산·실물',color:'#833ab4',vals:dlt('부동산·실물')},{name:'부채 감소',color:'#fcaf45',vals:dlt('부채').map(v=>-v)}],{stack:true,line:{name:'3번 월 총 소득',color:'#182033',vals:d3.slice(1)}})}</div>
+  <div class="card"><h3>차이 원인별 규모 (백만 원)</h3><p class="note">참고 규모이며 항목 간 중복이 있어 합산하지 않습니다 · 4·9월 재분류는 원본 확인 필요, 지출·투자는 참고 수치</p>${hbars(items,v=>fp(v))}<p style="margin:8px 0 0;font-size:12px;color:#7a8399">그 외: 기준일 차이(3번 월 합계 vs 6번 월중 스냅샷), 3번 부동산 소득(01월 −30, 02월 +105.6백만)과 6번 부동산 잔액 변동의 시점 차이 [확인 필요]</p></div>`};
+/* ===== 렌더 ===== */
+function render(){
+  $('#ttl').textContent=TITLES[st.view];
+  $('#view').innerHTML=VIEWS[st.view]();
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===st.view));
+  $('#segOwner').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.o===st.owner));
+  $('.main').scrollTop=0;
+}
+(function buildMenu(){
+  let h='',i=0;
+  MENU.forEach(([g,items])=>{h+=`<div class="menu-label">${g}</div>`;items.forEach(([v,l,e])=>{const hue=(i*47+20)%360;i++;h+=`<button class="nav-item" data-view="${v}"><span class="nav-icon" style="background:hsla(${hue},85%,60%,.18)!important">${e.trim()}</span><span class="nav-label">${l}</span></button>`})});
+  $('#menu').innerHTML=h;
+  $('#menu').addEventListener('click',e=>{const b=e.target.closest('.nav-item');if(b){st.view=b.dataset.view;render()}});
+})();
+$('#segOwner').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.owner=b.dataset.o;render()}});
+/* 툴팁 */
+const tip=$('#tip');
+document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');if(t){tip.textContent=t.getAttribute('data-tip');tip.style.display='block'}});
+document.addEventListener('mousemove',e=>{if(tip.style.display==='block'){tip.style.left=Math.min(e.clientX+14,innerWidth-200)+'px';tip.style.top=(e.clientY+14)+'px'}});
+document.addEventListener('mouseout',e=>{if(e.target.closest('[data-tip]'))tip.style.display='none'});
+/* ===== 챗봇 ===== */
+const QA=[
+ ['합산 순자산은?',()=>{const t=B['성현'].net+B['지혜'].net;return `${D.last} 기준 합산 순자산은 ${fE(t)}입니다 (성현 ${fE(B['성현'].net)}, 지혜 ${fE(B['지혜'].net)}).`}],
+ ['지혜 순자산 증가 폭은?',()=>{const a=D.nw['지혜']['2025-04'].net,b=B['지혜'].net;return `2025-04 ${fE(a)}에서 ${D.last} ${fE(b)}로 ${fE(b-a)}(${pct(b-a,a).toFixed(0)}%) 늘었습니다.`}],
+ ['성현 투자 집중도는?',()=>{const s=B['성현'].inv,v=sum(s.map(i=>i.value)),h=sum(s.filter(i=>i.name==='SK하이닉스').map(i=>i.value));return `성현 투자현황 평가금액 ${fE(v)} 중 SK하이닉스(2계좌)가 ${fE(h)}로 ${pct(h,v).toFixed(0)}%입니다.`}],
+ ['연 이자는 얼마인가요?',()=>{const L=[...B['성현'].loan,...B['지혜'].loan].filter(l=>l.rate!=null);return `금융 대출 잔액 ${fE(sum(L.map(l=>l.balance)))} 기준 연 이자 추정은 약 ${fM(interest(L))}만 원(월 ${fM(interest(L)/12)}만 원)입니다. 잔액×금리 단순 추정입니다.`}],
+ ['부채는 어떻게 구성되나요?',()=>{let d=0,f=0;OWN.forEach(o=>{const s=loanSplit(o);d+=s.dep;f+=s.fin});return `총부채 ${fE(d+f)} 중 '전세 보증금' 항목이 ${fE(d)}, 금융 대출이 ${fE(f)}입니다. 보증금 항목의 성격은 확인이 필요합니다.`}],
+ ['지출 미분류 비중은?',()=>{const j=D.cf.o['지혜'],s=D.cf.o['성현'];return `최근 ${D.cf.months.length}개월 기준 지혜 ${pct(sum(j.unclass),sum(j.expense)).toFixed(0)}%, 성현 ${pct(sum(s.unclass),sum(s.expense)).toFixed(0)}%입니다.`}],
+ ['순자산이 가장 낮았던 달은?',()=>OWN.map(o=>{const m=D.months.filter(x=>D.nw[o][x]).sort((a,b)=>D.nw[o][a].net-D.nw[o][b].net)[0];return `${o} ${m} (${fE(D.nw[o][m].net)})`}).join(', ')+'입니다. 원본 값 기준입니다.'],
+ ['3번과 월별 차이는?',()=>{const R=D.recon3,d=R.l6.map((v,i)=>v-R.l3[i]);return `${R.months[R.months.length-1]} 기준 6번 − 3번은 ${fE(d[d.length-1])}입니다 (2025-12 ${fE(d[0])}). 3번은 누적 소득, 6번은 잔액이라 수준이 아닌 월 증감으로 비교해야 합니다. '3번 월별 차이' 메뉴를 확인하십시오.`}],
+ ['3번과 무엇이 다른가요?',()=>'3번은 소득·지출 흐름(2019~2026), 이 화면은 자산·부채·투자 구성(스냅샷)을 보여 줍니다. 순자산은 기준월이 달라 대사가 필요합니다.']
+];
+const KW=[[/순자산|합산/,0],[/증가|지혜/,1],[/집중|하이닉스|투자/,2],[/이자|금리|대출/,3],[/부채|보증금/,4],[/미분류|지출/,5],[/이상|급락/,6],[/월별.*차이|차이.*월별|대사/,7],[/3번|차이|다른/,8]];
+const log=$('#cbLog');
+function say(t,c){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;return d}
+function ask(i,q){say(q,'u');say(QA[i][1](),'a')}
+function reset(){log.innerHTML='';say('안녕하세요. 이 화면의 자산·투자 수치를 질문에 맞게 알려 드립니다. 투자 판단은 제공하지 않습니다.','a')}
+$('#cbQs').innerHTML=QA.map((q,i)=>`<button type="button" data-i="${i}">${q[0]}</button>`).join('');
+$('#cbQs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(+b.dataset.i,QA[+b.dataset.i][0])});
+const QAA=AssetQA.create(D);
+function __ph(){try{var i=document.getElementById('cbText');if(i)i.placeholder='예: '+QAA.examples()[0]}catch(_){}}__ph();try{document.getElementById('cbText').addEventListener('focus',__ph)}catch(_){}
+/*__faqinst*/(function(){try{function pk(e){var n=e.named?e.named():{},a=arguments[1]||[];for(var i=0;i<a.length;i++){if(n[a[i]])return n[a[i]]}return null}var K=[['net'],['cmp'],['cmpy','cmp6'],['cmpdebt'],['cmpo'],['cmpo0','cmp6'],['inv','invtop'],['loan','loanrank'],['cats']];QA.forEach(function(it,i){var q=pk(QAA,K[i]);if(!q)return;var o=it[1];it[0]=q;it[1]=function(){var t=null;try{t=QAA.answer(q)}catch(e){}if(!t||/찾지 못|이해하지 못/.test(t.split('\n')[0]))return o();LedgerQA.setPending(QAA.lastChart);return t}});$('#cbQs').innerHTML=QA.map(function(q,i){return '<button type="button" data-i="'+i+'">'+q[0]+'</button>'}).join('');LedgerQA.watch(document.getElementById('cbLog'),'.msg.a');}catch(e){window.__faqErr=String(e)}})();
+$('#cbIn').addEventListener('submit',e=>{e.preventDefault();const v=$('#cbText').value.trim();if(!v)return;$('#cbText').value='';let a=null;try{a=QAA.answer(v)}catch(_){a=null}
+ if(a){say(v,'u');const el=say(a,'a');try{LedgerQA.attach(el,QAA.lastChart);log.scrollTop=log.scrollHeight}catch(_){}return}
+ const k=KW.find(x=>x[0].test(v));if(k)ask(k[1],v);else{say(v,'u');say('질문을 이해하지 못했습니다. "예시"를 입력하면 직접 계산해 답하는 질문 목록을 볼 수 있고, 아래 질문 버튼도 사용할 수 있습니다.','a')}});
+$('#cbFab').addEventListener('click',()=>$('#cbPanel').classList.toggle('open'));
+$('#cbClose').addEventListener('click',()=>$('#cbPanel').classList.remove('open'));
+$('#cbReset').addEventListener('click',reset);
+reset();
+render();
+</§script>
+<style id="cb-unify">
+#cbPanel{border:3px solid #172033 !important;border-radius:16px !important;box-shadow:6px 6px 0 #172033 !important;background:#fff !important;font-family:Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif !important;color:#172033 !important;overflow:hidden}
+#cbPanel .hd{display:flex !important;align-items:center !important;gap:8px !important;padding:10px 12px !important;background:#405de6 !important;color:#fff !important;border:0 !important;border-bottom:0 !important;font-size:15px !important;font-weight:800 !important;line-height:1.3}
+#cbPanel .hd small{font-size:11px !important;opacity:.85 !important;font-weight:400}
+#cbPanel .hd button{border:2px solid #172033 !important;background:#ffe81a !important;color:#172033 !important;border-radius:8px !important;font-weight:800 !important;min-width:28px !important;height:28px !important;padding:0 8px !important;font-size:13px !important;line-height:1 !important;cursor:pointer !important;box-shadow:none !important;margin-left:0 !important;width:auto}
+#cbLog{display:flex !important;flex-direction:column !important;gap:10px !important;padding:12px !important;background:#f5f7ff !important;overflow:auto !important;align-content:normal}
+#cbLog .msg{max-width:92% !important;padding:9px 12px !important;border:2px solid #172033 !important;border-radius:14px !important;font-size:13px !important;line-height:1.55 !important;font-weight:400 !important;color:#172033 !important;box-shadow:none !important;word-break:keep-all !important;overflow-wrap:anywhere}
+#cbLog .msg.a{align-self:flex-start !important;justify-self:start !important;background:#fff !important;border-bottom-left-radius:4px !important;border-top-left-radius:14px}
+#cbLog .msg.u{align-self:flex-end !important;justify-self:end !important;background:#ffe81a !important;border-bottom-right-radius:4px !important;border-top-right-radius:14px !important;font-weight:700 !important;color:#172033}
+#cbLog .go{border:2px solid #172033 !important;background:#7ef0a5 !important;color:#172033 !important;border-radius:10px !important;padding:5px 10px !important;font-weight:800 !important;font-size:12px !important;cursor:pointer !important;box-shadow:2px 2px 0 #172033 !important;text-decoration:none !important;margin-top:8px}
+#cbQs{display:flex !important;flex-direction:column !important;flex-wrap:nowrap !important;gap:6px !important;max-height:none !important;border:0 !important;padding:0 !important;background:transparent !important;overflow:visible !important;flex:none !important;align-self:stretch}
+#cbQs button{text-align:left !important;border:2px solid #172033 !important;background:#fff !important;border-radius:10px !important;padding:7px 10px !important;font-size:12.5px !important;font-weight:700 !important;cursor:pointer !important;color:#172033 !important;line-height:1.35 !important;width:100% !important;box-shadow:none !important;font-family:inherit}
+#cbQs button:hover{background:#bf8cff !important;color:#172033}
+#cbQs{counter-reset:qn !important}
+#cbQs button::before{counter-increment:qn;content:counter(qn);display:inline-block;min-width:22px;margin-right:4px;color:#405de6;font-weight:900}
+#cbIn{display:flex !important;gap:6px !important;padding:10px !important;border:0 !important;border-top:3px solid #172033 !important;background:#fff !important;flex:0 0 auto}
+#cbText{flex:1 !important;min-width:0 !important;border:2px solid #172033 !important;border-radius:10px !important;padding:8px 10px !important;font-size:13px !important;font-family:inherit !important;background:#fff !important;color:#172033 !important;outline:none}
+#cbIn button{border:2px solid #172033 !important;background:#405de6 !important;color:#fff !important;border-radius:10px !important;padding:0 14px !important;font-weight:800 !important;cursor:pointer !important;box-shadow:none}
+#cbPanel .hd{font-size:15px;font-weight:800;gap:6px;white-space:nowrap} #cbPanel .hd button{white-space:nowrap;font-size:12px !important;padding:0 8px !important} #cbPanel .hd button:first-of-type{margin-left:auto !important}
+</style>
+<script id="cb-unify-js">(function(){try{var b=document.getElementById('cbQs'),m=document.getElementById('cbLog');if(!b||!m)return;function mv(){if(m.lastElementChild!==b){m.appendChild(b);var p=b.previousElementSibling;if(p){var t=p;var q=p.previousElementSibling;if(q&&/(^|\s)(me|u)(\s|$)/.test(q.className))t=q;m.scrollTop+=t.getBoundingClientRect().top-m.getBoundingClientRect().top-8}}}mv();new MutationObserver(function(){mv()}).observe(m,{childList:true});}catch(e){}})();</§script><style id="no-vscroll-css">
+@media (min-width:901px){
+  html,body{overflow:hidden!important;height:100%}
+  body main.main{overflow:hidden!important}
+  body .sidebar .menu{overflow:hidden!important}
+  #view{flex:1 1 0;min-height:0;overflow:hidden}
+  #fit{display:flex;flex-direction:column;gap:10px}
+  #fit>h1{margin:0}
+  #fit .card{padding:12px 16px}
+  #fit .scroll{overflow:visible}
+  #fit table{font-size:12px}
+  #fit th{padding:5px 10px}
+  #fit td{padding:4px 10px}
+  #fit .card>svg{display:block;width:100%;height:var(--ch,320px)}
+  #fit .g2 .card>svg{height:auto;max-height:var(--ch,320px)}
+  #fit [hidden]{display:none!important}
+  .fold-bar{display:flex;flex-wrap:wrap;gap:8px}
+  .fold-bar button{border:1.5px solid #405de6;background:#fff;color:#405de6;border-radius:12px;padding:5px 14px;font-size:12.5px;font-weight:800}
+  .fold-bar button.on{background:#405de6;color:#fff}
+}
+</style>
+<script id="no-vscroll-js">
+/* 세로 스크롤 제거: 긴 표·차트는 버튼으로 펼치고 숨기며, 남는 초과분은 화면 높이에 맞춰 축소 */
+(function(){
+  const wide=()=>window.matchMedia('(min-width:901px)').matches;
+  const open={};  // 페이지별 펼친 항목
+  const title=el=>{const h=el.querySelector('h3');return h?h.textContent.trim():'상세 내용'};
+  /* 접을 대상(targets)과, 펼쳤을 때 자리를 내줄 요소(giveway) */
+  function plan(v,box){
+    const kids=[...box.children];
+    const cards=kids.filter(e=>e.classList.contains('card'));
+    const charts=cards.filter(e=>e.querySelector(':scope>svg'));
+    if(v==='nw'||v==='cf') return {targets:cards.filter(e=>e.querySelector('table')),giveway:charts.concat(kids.filter(e=>e.matches('.g4,.warn')))};
+    if(v==='inv') return {targets:cards.filter(e=>e.querySelector('table')),giveway:cards.filter(e=>!e.querySelector('table')).concat(kids.filter(e=>e.matches('.g4,.warn')))};
+    if(v==='mix') return {targets:cards.filter(e=>{const h=e.querySelector('h3');return h&&h.textContent.trim()==='대출 목록'}),giveway:kids.filter(e=>e.matches('.g2')),auto:true};
+    if(v==='dq') return {targets:cards.slice(1),giveway:cards.slice(0,1)};
+    if(v==='recon3') return {targets:cards,giveway:[],first:0};
+    if(v==='man'&&window.innerHeight<800) return {targets:cards,giveway:[],first:0};
+    return {targets:[],giveway:[]};
+  }
+  function fold(box){
+    const v=st.view,p=plan(v,box);
+    if(!p.targets.length) return;
+    if(!(v in open)&&!p.auto) open[v]=('first' in p)?p.first:-1;
+    const bar=document.createElement('div');bar.className='fold-bar';
+    p.targets.forEach((t,i)=>{
+      const b=document.createElement('button');b.type='button';
+      b.onclick=()=>{open[v]=current()===i?-1:i;apply();fit()};
+      bar.appendChild(b);
+    });
+    const sub=box.querySelector(':scope>.sub');
+    box.insertBefore(bar,sub?sub.nextSibling:box.firstChild);
+    /* auto: 사용자가 누르기 전에는 모두 들어갈 때만 펼침 */
+    let shown;
+    const current=()=>shown;
+    const fits=()=>box.getBoundingClientRect().height<=document.getElementById('view').clientHeight+1;
+    function show(cur){
+      shown=cur;
+      [...bar.children].forEach((b,i)=>{
+        const on=cur===i;b.classList.toggle('on',on);b.setAttribute('aria-expanded',on);
+        b.textContent=(on?'▲ ':'▼ ')+title(p.targets[i])+(on?' 숨기기':' 펼치기');
+        p.targets[i].hidden=!on;
+      });
+      p.giveway.forEach(e=>e.hidden=!p.auto&&cur>=0);
+    }
+    function apply(){
+      if(!p.auto){show(open[v]);return}
+      box.style.zoom=1;
+      show(v in open?open[v]:0);
+      if(fits()) return;
+      if(!(v in open)) show(-1);
+      else if(shown>=0) p.giveway.forEach(e=>e.hidden=true);  // 직접 펼친 경우 위 항목이 자리를 내줌
+    }
+    apply();
+  }
+  function fit(){
+    const view=document.getElementById('view'),box=document.getElementById('fit');
+    if(!box||!wide()) return;
+    box.style.zoom=1;
+    const avail=view.clientHeight,height=()=>box.getBoundingClientRect().height;
+    let ch=320;box.style.setProperty('--ch',ch+'px');
+    const svgCards=[...box.querySelectorAll('.card>svg')].filter(s=>s.getBoundingClientRect().height>0);
+    if(svgCards.length){ch=Math.max(200,Math.min(460,ch+(avail-height())-4));box.style.setProperty('--ch',ch+'px')}
+    let z=1;
+    for(let i=0;i<6&&height()>avail;i++){z=z*(avail-2)/height();box.style.zoom=z}
+  }
+  function fitMenu(){
+    const m=document.getElementById('menu');if(!m) return;
+    m.style.zoom=1;
+    if(!wide()) return;
+    const items=[...m.children];if(!items.length) return;
+    const need=()=>items[items.length-1].getBoundingClientRect().bottom-m.getBoundingClientRect().top;
+    const room=()=>m.getBoundingClientRect().height;
+    m.style.paddingTop=m.style.paddingBottom='8px';
+    const brand=document.querySelector('.sidebar .brand'),chat=document.querySelector('.sidebar .chat');
+    const free=()=>window.innerHeight-brand.offsetHeight-chat.offsetHeight-8;
+    let z=1;for(let i=0;i<5&&need()>Math.min(room(),free());i++){z=z*Math.min(room(),free())/need();m.style.zoom=z}
+  }
+  const base=render;
+  function wrap(){
+    const view=document.getElementById('view');
+    if(!wide()||view.querySelector(':scope>#fit')) return;
+    const box=document.createElement('div');box.id='fit';
+    while(view.firstChild) box.appendChild(view.firstChild);
+    view.appendChild(box);fold(box);fit();
+  }
+  render=function(){base();wrap()};
+  let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{render();fitMenu()},120)});
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{if(st.view==='mix')render();else fit();fitMenu()});
+  window.refit=()=>{fit();fitMenu()};
+  wrap();fitMenu();
+})();
+</§script>
+<style id="menu-merge-css">
+.sec{margin:4px 0 0;font-size:17px;font-weight:900}
+.sec+.sub{margin:0}
+.sub-tabs{display:flex;flex-wrap:wrap;gap:4px;align-self:flex-start;background:#eef1fb;border-radius:14px;padding:4px}
+.sub-tabs button{border:0;background:none;border-radius:11px;padding:6px 18px;font-size:13px;font-weight:800;color:#6a7390}
+.sub-tabs button.on{background:#fff;color:#405de6;box-shadow:0 2px 8px rgba(64,93,230,.18)}
+</style>
+<script id="menu-merge-js">
+/* 메뉴 통합: 9개 → 5개(현금흐름 메뉴 삭제). 대출·이자는 자산·부채 페이지에 포함, 나머지 묶음은 탭으로 전환 */
+(function(){
+  const GROUPS=[
+    ['요약·추이','📊',['overview','nw']],
+    ['자산·부채','🥧',['mix']],
+    ['투자 집중도','💹',['inv']],
+    ['3번 월별 차이','⚖️',['recon3']],
+    ['점검·매뉴얼','📖',['dq','man']]
+  ];
+  const groupOf=v=>GROUPS.find(g=>g[2].includes(v));
+  const menu=document.getElementById('menu');
+  menu.innerHTML=GROUPS.map((g,i)=>`<button class="nav-item" type="button" data-view="${g[2][0]}" data-group="${i}"><span class="nav-icon" style="background:hsla(${(i*67+20)%360},85%,60%,.18)!important">${g[1]}</span><span class="nav-label">${g[0]}</span></button>`).join('');
+  function decorate(){
+    const g=groupOf(st.view);
+    menu.querySelector(`[data-group="${GROUPS.indexOf(g)}"]`).dataset.view=st.view;  // 묶음별 마지막 탭 기억
+    menu.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',GROUPS[+b.dataset.group]===g));
+    document.getElementById('ttl').textContent=g[0];
+    const host=document.querySelector('#view>#fit')||document.getElementById('view');
+    host.querySelectorAll(':scope>.sub-tabs').forEach(e=>e.remove());
+    if(g[2].length<2) return;
+    const nav=document.createElement('div');nav.className='sub-tabs';
+    g[2].forEach(v=>{const b=document.createElement('button');b.type='button';b.textContent=TITLES[v];b.dataset.sub=v;
+      b.className=v===st.view?'on':'';b.onclick=()=>{st.view=v;render()};nav.appendChild(b)});
+    host.insertBefore(nav,host.firstChild);
+  }
+  /* 자산·부채 한 페이지에 대출·이자 포함 */
+  const mixView=VIEWS.mix,loanView=VIEWS.loan;
+  VIEWS.mix=()=>mixView()+loanView().replace('<h1>','<h2 class="sec">').replace('</h1>','</h2>');
+  const base=render;
+  render=function(){if(st.view==='loan')st.view='mix';base();decorate();if(window.refit)window.refit()};
+  decorate();if(window.refit)window.refit();
+})();
+</§script>
+</body>
+</html>
+</script>
+<style id="asset6-port-css">
+.a6-on #globalPeriodBar{display:none!important}
+.view.a6-view.active{display:block!important;padding:0!important;min-height:0;height:100%;grid-column:1/-1}
+.a6-view iframe{display:block;width:100%;height:100%;border:0;background:transparent}
+</style>
+<script id="asset6-port-js">
+(()=>{
+  const source=document.getElementById('asset6-source').textContent.replace(/<\/§/g,'</').replace(/<!§--/g,'<!'+'--');
+  const embed=(view)=>'<style>.sidebar{display:none!important}body main.main{padding:6px 10px!important}html,body,#dashboardViewport>:is(.app,#dashboardApp){background:transparent!important}body::before,body::after{display:none!important}</style>'
+    +'<script>st.view="'+view+'";render();window.__a6=function(){render()};<\/script>';
+  function show(section){
+    let frame=section.querySelector('iframe');
+    if(!frame){
+      const cut=source.lastIndexOf('</body>');
+      frame=document.createElement('iframe');
+      frame.title='자산·투자 현황';
+      frame.srcdoc=source.slice(0,cut)+embed(section.dataset.a6)+source.slice(cut);
+      section.appendChild(frame);
+    }else if(frame.contentWindow.__a6){frame.contentWindow.__a6()}
+  }
+  const sections=[...document.querySelectorAll('.a6-view')];
+  function sync(){
+    const on=sections.find((el)=>el.classList.contains('active'));
+    document.body.classList.toggle('a6-on',!!on);
+    // 화면 위치에 맞춰 남은 높이를 채움
+    if(on) requestAnimationFrame(()=>{on.style.height=Math.max(480,window.innerHeight-on.getBoundingClientRect().top-8)+'px';show(on)});
+  }
+  const watch=new MutationObserver((list)=>{if(list.some((m)=>m.target.classList.contains('active')!==(m.oldValue||'').split(' ').includes('active')))sync()});
+  sections.forEach((el)=>watch.observe(el,{attributes:true,attributeFilter:['class'],attributeOldValue:true}));
+  window.addEventListener('resize',sync);
+  sync();
 })();
 </script>
 </body>
