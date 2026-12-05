@@ -4355,19 +4355,19 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
           <button class="nav-item" type="button" data-view="raw"><i data-lucide="table" data-symbol="▦"></i><span class="nav-label">RAW DATA</span></button>
           <button class="nav-item" type="button" data-view="classification-guide"><i data-lucide="list-tree" data-symbol="≡"></i><span class="nav-label">분류 기준표</span></button>
         </div>
-        <div class="menu-group">
-<div class="menu-label">자산 및 주식</div>
+        <div class="menu-group menu-fold collapsed">
+<button type="button" class="menu-label menu-fold-btn" aria-expanded="false">자산 및 주식</button>
           <button class="nav-item" type="button" data-view="bank-assets"><i data-lucide="wallet" data-symbol="💼"></i><span class="nav-label">자산_뱅셀</span></button>
           <button class="nav-item" type="button" data-view="assets"><i data-lucide="landmark" data-symbol="🏦"></i><span class="nav-label">자산 현황</span></button>
 <button class="nav-item" type="button" data-view="invest-loan-status"><i data-lucide="trending-up" data-symbol="↗"></i><span class="nav-label">주식 및 대출</span></button>
         </div>
-        <div class="menu-group">
-          <div class="menu-label">도구</div>
+        <div class="menu-group menu-fold collapsed">
+          <button type="button" class="menu-label menu-fold-btn" aria-expanded="false">도구</button>
 <button class="nav-item" type="button" data-view="invest"><i data-lucide="calculator" data-symbol="∑"></i><span class="nav-label">투자 계산기</span></button>
           <button class="nav-item" type="button" data-view="loan"><i data-lucide="badge-percent" data-symbol="%"></i><span class="nav-label">대출 계산기</span></button>
         </div>
-        <div class="menu-group">
-          <div class="menu-label">자료</div>
+        <div class="menu-group menu-fold collapsed">
+          <button type="button" class="menu-label menu-fold-btn" aria-expanded="false">자료</button>
           <button class="nav-item" type="button" data-view="llm"><i data-lucide="plug-zap" data-symbol="AI"></i><span class="nav-label">LLM 연결</span></button>
           <button class="nav-item" type="button" data-view="videos"><i data-lucide="play-square" data-symbol="▶"></i><span class="nav-label">영상 기준</span></button>
           <button class="nav-item" type="button" data-view="score"><i data-lucide="target" data-symbol="◎"></i><span class="nav-label">점수 기준</span></button>
@@ -14827,6 +14827,9 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       }
       document.querySelectorAll('.view').forEach((el) => el.classList.toggle('active', el.id === `view-${nextView}`));
       document.querySelectorAll('.nav-item').forEach((el) => el.classList.toggle('active', el.dataset.view === nextView));
+      // SIDEBAR_FOLD_V1: 접힌 제목 안의 페이지로 이동하면 그 제목을 펼쳐 현재 위치를 보여 줌
+      const foldedHome = document.querySelector('.sidebar .menu-fold.collapsed .nav-item.active')?.closest('.menu-fold');
+      if (foldedHome) { foldedHome.classList.remove('collapsed'); foldedHome.querySelector('.menu-fold-btn')?.setAttribute('aria-expanded', 'true'); }
       const copy = viewCopy[nextView] || viewCopy['rich-dad'];
       const viewTitle = document.getElementById('viewTitle');
       const viewSubtitle = document.getElementById('viewSubtitle');
@@ -19938,6 +19941,27 @@ html body #personalHeaderHost #viewSubtitle{display:none!important}
 #chatbotPanel #chatbotSend{border:2px solid #172033 !important;background:#405de6 !important;color:#fff !important;border-radius:10px !important;padding:0 14px !important;font-weight:800 !important;cursor:pointer !important;box-shadow:none}
 #chatbotPanel .chatbot-resize{background:linear-gradient(135deg,transparent 50%,#172033 50%,#172033 58%,transparent 58%,transparent 70%,#172033 70%,#172033 78%,transparent 78%) !important}#chatbotPanel .chatbot-head .faq-open{margin-left:auto !important;font-size:12px !important}#chatbotPanel .chatbot-form textarea{resize:none}#chatbotPanel .chat-message.faq-list{max-width:100% !important;border:0 !important}
 </style>
+<style id="sidebar-fold-css">
+/* SIDEBAR_FOLD_V1: 자산 및 주식 · 도구 · 자료 제목별 접기/펼치기 */
+body .sidebar button.menu-label.menu-fold-btn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:34px;margin:0;padding:0 10px;border:0;border-radius:12px;background:transparent;color:#6b7386;font-size:12.5px;font-weight:800;text-align:left;cursor:pointer}
+body .sidebar button.menu-label.menu-fold-btn:hover{background:rgba(91,100,200,.08)}
+body .sidebar button.menu-label.menu-fold-btn:focus-visible{outline:2px solid #5b64c8;outline-offset:1px}
+body .sidebar .menu-fold-btn::after{content:"▾";font-size:13px;transition:transform .15s}
+body .sidebar .menu-fold.collapsed .menu-fold-btn::after{transform:rotate(-90deg)}
+body .sidebar .menu-fold.collapsed{margin-bottom:6px}
+body .sidebar .menu-fold.collapsed .nav-item{display:none!important}
+body .sidebar .brand{flex-shrink:0}
+</style>
+<script id="sidebar-fold-js">
+(()=>{
+  document.querySelectorAll('.sidebar .menu-fold-btn').forEach((btn)=>btn.addEventListener('click',()=>{
+    const collapsed=btn.parentElement.classList.toggle('collapsed');
+    btn.setAttribute('aria-expanded',String(!collapsed));
+    // 펼친 하위 메뉴가 화면 밖이면 보이는 위치까지만 이동
+    if(!collapsed) btn.parentElement.scrollIntoView({block:'nearest'});
+  }));
+})();
+</script>
 </body>
 </html>
 
