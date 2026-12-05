@@ -7843,6 +7843,7 @@ function makeChart(id, config) {
             && String(chart.canvas?.id || '').startsWith('expenseDetail');
           bars.sort((left, right) => (
             (left.isTotal ? -1 : right.isTotal ? 1 : 0)
+            || (isCategoryChart(chart.canvas) ? compareCategoryName(left.label, right.label) : 0)
             || (signedExpenseOrder ? (
               ((left.value < 0 ? 0 : left.value > 0 ? 1 : 2) - (right.value < 0 ? 0 : right.value > 0 ? 1 : 2))
               || (left.value < 0 ? left.value - right.value : left.value > 0 ? right.value - left.value : 0)
@@ -7987,7 +7988,7 @@ function makeChart(id, config) {
                   && (peerValue === 0 || (peerValue < 0 ? -1 : 1) === sign)
                   && (pluginOptions.showZero || peerValue !== 0)
                 ))
-                .sort((left, right) => Math.abs(right.value) - Math.abs(left.value) || left.peerIndex - right.peerIndex);
+                .sort((left, right) => (isCategoryChart(chart.canvas) ? compareCategoryName(left.peer.label, right.peer.label) : 0) || Math.abs(right.value) - Math.abs(left.value) || left.peerIndex - right.peerIndex);
               if (!peers.length) return;
               const peerElements = peers
                 .map(({ peerIndex }) => chart.getDatasetMeta(peerIndex)?.data?.[labelIndex])
@@ -8051,6 +8052,8 @@ function makeChart(id, config) {
               ...(dataset.data || []).map((value) => Math.abs(Number(value) || 0)),
               0,
             );
+            // 번호 분류 차트는 뒤 번호부터 그려, 앞 번호가 위쪽 자리를 차지하게 함
+            if (isCategoryChart(chart.canvas)) return compareCategoryName(right.dataset.label, left.dataset.label) || left.datasetIndex - right.datasetIndex;
             // Draw smaller magnitudes first so larger values receive
             // the earlier free y-slot in the sign-aware vertical walk.
             return magnitude(left.dataset) - magnitude(right.dataset)
@@ -8257,7 +8260,7 @@ function makeChart(id, config) {
                     && Number.isFinite(peerValue)
                     && (peerValue === 0 || (peerValue < 0 ? -1 : 1) === sign)
                   ))
-                  .sort((left, right) => Math.abs(right.peerValue) - Math.abs(left.peerValue) || left.peerIndex - right.peerIndex);
+                  .sort((left, right) => (isCategoryChart(chart.canvas) ? compareCategoryName(left.peer.label, right.peer.label) : 0) || Math.abs(right.peerValue) - Math.abs(left.peerValue) || left.peerIndex - right.peerIndex);
                 const rank = peers.findIndex(({ peerIndex }) => peerIndex === datasetIndex);
                 if (rank >= 0) {
                   preferredVerticalLevel = sign < 0 ? rank : -(peers.length - 1 - rank);
@@ -9647,6 +9650,23 @@ function makeChart(id, config) {
       }).join('');
     }
 
+    // CATEGORY_NUMBER_ORDER_V1: 분류 이름은 어디서나 번호 순서(1 → 2 → 3, 1.1 → 1.2 → 1.10)로 보여 줌.
+    // 총금액은 맨 앞, 번호 없는 분류는 번호 분류 뒤에 가나다 순, 미분류는 맨 뒤
+    function categoryNumberKey(name) {
+      const m = String(name ?? '').match(/^\s*(\d{1,2}(?:\.\d{1,2})*)\.\s*(?=[^\d\s%])/);
+      return m ? m[1].split('.').map(Number) : null;
+    }
+    function compareCategoryName(left, right) {
+      const rank = (n) => (/^총 ?(금액|합계)$/.test(n) ? 0 : /미분류/.test(n) ? 3 : categoryNumberKey(n) ? 1 : 2);
+      const a = String(left ?? ''); const b = String(right ?? '');
+      const d = rank(a) - rank(b); if (d) return d;
+      if (rank(a) !== 1) return a.localeCompare(b, 'ko', { numeric: true });
+      const x = categoryNumberKey(a); const y = categoryNumberKey(b);
+      for (let i = 0; i < Math.max(x.length, y.length); i += 1) { const k = (x[i] ?? -1) - (y[i] ?? -1); if (k) return k; }
+      return a.localeCompare(b, 'ko');
+    }
+    const isCategoryChart = (canvas) => /^(income|expense|transfer)Detail/.test(String(canvas?.id || ''));
+    const orderByCategory = (items, nameOf = (item) => item?.name) => (items || []).slice().sort((a, b) => compareCategoryName(nameOf(a), nameOf(b)));
     function sortBarsDescending(items = [], amountKey = 'amount') {
       return (items || [])
         .slice()
@@ -11577,7 +11597,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
 
     function renderTypeDetailChips(kind, detail) {
       const prefix = detail.config.prefix;
-      const chipHtml = (items, selected, level) => items.slice(0, 14).map((item) => `
+      const chipHtml = (items, selected, level) => orderByCategory(items.slice(0, 14)).map((item) => `
         <button class="type-chip ${item.name === selected ? 'active' : ''}" type="button" data-type-kind="${kind}" data-type-level="${level}" data-type-value="${escapeHtml(item.name)}" title="${escapeHtml(item.name)}">
           ${escapeHtml(item.name)}
         </button>
@@ -11594,12 +11614,12 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const activeSubSet = new Set(detail.subFilterSubs || []);
       const majorFilterItems = (detail.subFilterMajorNames || detail.visibleDetailMajorNames || [])
         .map((name) => ({ name }));
-      const majorButtons = majorFilterItems.slice(0, 16).map((item, index) => `
+      const majorButtons = orderByCategory(majorFilterItems.slice(0, 16)).map((item, index) => `
         <button class="type-sub-filter-btn ${activeMajorSet.has(item.name) ? 'active' : ''}" type="button" data-type-filter-kind="${kind}" data-type-filter-level="major" data-type-value="${escapeHtml(item.name)}" aria-pressed="${activeMajorSet.has(item.name) ? 'true' : 'false'}" style="--series-color:${escapeHtml(colorForMajor(item.name, index))}" title="${escapeHtml(item.name)}">
           ${escapeHtml(item.name)}
         </button>
       `).join('') || '<span class="hint">대분류 없음</span>';
-      const subButtons = (detail.doughnutSubAllItems || []).slice(0, 18).map((item) => `
+      const subButtons = orderByCategory((detail.doughnutSubAllItems || []).slice(0, 18)).map((item) => `
         <button class="type-sub-filter-btn ${activeSubSet.has(item.name) ? 'active' : ''}" type="button" data-type-filter-kind="${kind}" data-type-filter-level="sub" data-type-value="${escapeHtml(item.name)}" title="${escapeHtml(item.name)}">
           ${escapeHtml(item.name)}
         </button>
@@ -11648,7 +11668,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const root = document.getElementById(`${detail.config.prefix}SubChartMajorButtons`);
       if (!root) return;
       const selected = detail.selectedSubChartMajor;
-      root.innerHTML = (detail.subChartMajorNames || []).map((name, index) => {
+      root.innerHTML = orderByCategory(detail.subChartMajorNames || [], (name) => name).map((name) => {
+        const index = (detail.subChartMajorNames || []).indexOf(name);
         const active = name === selected;
         const color = colorForMajor(name, index);
         return `
@@ -11680,23 +11701,13 @@ function selectedTransactionMonthKeys(data = dashboardData) {
     }
 
     function orderTypeDetailFocusSeriesBySelectedMonth(series = [], focusLabels = [], selectedLabels = []) {
-      const selectedIndex = Math.max(0, focusLabels.findIndex((label) => selectedLabels.includes(label)));
-      return series.slice().sort((left, right) => (
-        Math.abs(Number(right.data?.[selectedIndex]) || 0)
-          - Math.abs(Number(left.data?.[selectedIndex]) || 0)
-          || String(left.name || '').localeCompare(String(right.name || ''), 'ko')
-      ));
+      return orderByCategory(series);
     }
 
     // Transfer monthly-focus contract: the legend, bars, and labels share one
     // dataset order based on the currently selected month's absolute amount.
     function orderTransferFocusSeriesBySelectedMonth(series = [], focusLabels = [], selectedLabels = []) {
-      const selectedIndex = Math.max(0, focusLabels.findIndex((label) => selectedLabels.includes(label)));
-      return series.slice().sort((left, right) => (
-        Math.abs(Number(right.data?.[selectedIndex]) || 0)
-          - Math.abs(Number(left.data?.[selectedIndex]) || 0)
-        || String(left.name || '').localeCompare(String(right.name || ''), 'ko')
-      ));
+      return orderByCategory(series);
     }
 
     function toggleTypeDetailLegendSeries(kind, dataset) {
@@ -11742,7 +11753,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const lockDetailLabelX = true;
       const totalSeriesColor = detail.config.color;
       const majorItems = detail.majorItems;
-      const subItems = detail.doughnutSubItems || [];
+      const subItems = orderByCategory(detail.doughnutSubItems || []);
       const majorMonthSeries = detail.majorMonthSeries || [];
       const hiddenMajorSet = new Set(detail.hiddenMajors || []);
       // Series-color contract: the same category name uses one color in both charts.
@@ -11782,7 +11793,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const hasTotalSeries = totalMonthSeries.data.some((value) => Math.abs(Number(value) || 0) > 0);
       const majorChartSeries = [
         ...(hasTotalSeries ? [totalMonthSeries] : []),
-        ...majorMonthSeries,
+        ...orderByCategory(majorMonthSeries),
       ];
       const focusMonthLabels = detail.focusMonthLabels || [];
       const focusMajorMonthSeries = kind === 'transfer'
@@ -11874,7 +11885,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       };
       const subChartSeries = [
         ...(subChartTotalSeries.data.some((value) => Math.abs(Number(value) || 0) > 0) ? [subChartTotalSeries] : []),
-        ...subChartMonthSeries,
+        ...orderByCategory(subChartMonthSeries),
       ];
       const subChartAxisMax = typeDetailVisibleAxisMax(
         subChartSeries,
@@ -12145,6 +12156,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
                     const leftDataset = chart.data.datasets?.[left.datasetIndex] || {};
                     const rightDataset = chart.data.datasets?.[right.datasetIndex] || {};
                     return (leftDataset.isTotal ? -1 : rightDataset.isTotal ? 1 : 0)
+                      || compareCategoryName(leftDataset.label, rightDataset.label)
                       || (Math.abs(Number(rightDataset.data?.[selectedIndex]) || 0) - Math.abs(Number(leftDataset.data?.[selectedIndex]) || 0));
                   });
                 },
@@ -12617,6 +12629,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         }))
         .filter((item) => item.amount > 0)
         .sort((a, b) => b.amount - a.amount);
+      categoryRows.splice(0, categoryRows.length, ...orderByCategory(categoryRows));
       const rowTotal = categoryRows.reduce((sum, item) => sum + item.amount, 0);
       const total = Math.max(0, Number(cashflow.summary?.[totalKey]) || rowTotal);
       if (!categoryRows.length || !total) return null;
@@ -14358,6 +14371,8 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       });
       const current = String(currentValue ?? '').trim();
       if (current && !values.includes(current) && !restrictToType) values.unshift(current);
+      // 대분류(3)·소분류(4) 선택 목록은 번호 순서
+      if (sourceColIndex === 3 || sourceColIndex === 4) return orderByCategory(values, (value) => value);
       return values.sort((first, second) => {
         const firstUnclassified = normalize(first) === normalize('미분류');
         const secondUnclassified = normalize(second) === normalize('미분류');
@@ -17250,14 +17265,14 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       bsfState.catMap = cm; bsfState.catMapFor = bsfState.base; return cm;
     }
     function bsfEditCell(it) {
-      if (bsfState.approved.has(it.id)) return '-'; const cm = bsfCatMap(); const mp = cm[it.toType] || new Map(); const cats = [...mp.keys()]; if (!cats.includes(it.toCat)) cats.unshift(it.toCat);
-      const subs = [...(mp.get(it.toCat) || [])]; if (it.toSub && !subs.includes(it.toSub)) subs.unshift(it.toSub); const id = bsfEsc(it.id);
+      if (bsfState.approved.has(it.id)) return '-'; const cm = bsfCatMap(); const mp = cm[it.toType] || new Map(); const cats = orderByCategory([...new Set([...mp.keys(), it.toCat])], (x) => x);
+      const subs = orderByCategory([...new Set([...(mp.get(it.toCat) || []), ...(it.toSub ? [it.toSub] : [])])], (x) => x); const id = bsfEsc(it.id);
       return `<select data-bsf-ec="${id}" data-type="${bsfEsc(it.toType)}">${cats.map((c) => `<option${c === it.toCat ? ' selected' : ''}>${bsfEsc(c)}</option>`).join('')}</select> <select data-bsf-es="${id}"><option value="">(소분류 없음)</option>${subs.map((x) => `<option${x === it.toSub ? ' selected' : ''}>${bsfEsc(x)}</option>`).join('')}</select> <button type="button" class="bsf-btn" data-bsf-act="x-edit-approve" data-bsf-id="${id}">수정 후 승인</button>`;
     }
     document.addEventListener('change', (ev) => {
       const t = ev.target; if (!t || !t.matches || !t.matches('[data-bsf-ec]')) return;
       const id = t.getAttribute('data-bsf-ec'); const sel = document.querySelector(`[data-bsf-es="${CSS.escape(id)}"]`); if (!sel) return;
-      const mp = bsfCatMap()[t.getAttribute('data-type')] || new Map(); const subs = [...(mp.get(t.value) || [])];
+      const mp = bsfCatMap()[t.getAttribute('data-type')] || new Map(); const subs = orderByCategory([...(mp.get(t.value) || [])], (x) => x);
       sel.innerHTML = '<option value="">(소분류 없음)</option>' + subs.map((x) => `<option>${bsfEsc(x)}</option>`).join('');
     });
     function bsfGoldFromIds(ids) {
