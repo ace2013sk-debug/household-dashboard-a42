@@ -18365,10 +18365,10 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         <div class="bsf-toolbar" id="bsfToolbar">
           <span class="bsf-stat" id="bsfStat">승인 ${ap.length}/${totalItems}개 항목 · 적용 ${bsfFmt(applied)}건 · 선택 ${sel}개</span><span class="sp"></span>
           <button type="button" class="bsf-btn primary" data-bsf-act="approve-all" ${has ? '' : 'disabled'}>전체 일괄 승인</button>
+          <button type="button" class="bsf-btn danger" data-bsf-act="revert-all" ${has ? '' : 'disabled'}>전체 원복</button>
           <button type="button" class="bsf-btn ghost" data-bsf-act="select-all">전체 선택/해제</button>
           <button type="button" class="bsf-btn" data-bsf-act="approve-sel" ${has ? '' : 'disabled'}>선택 항목 승인</button>
           <button type="button" class="bsf-btn danger" data-bsf-act="revert-sel" ${has ? '' : 'disabled'}>선택 항목 원복</button>
-          <button type="button" class="bsf-btn danger" data-bsf-act="revert-all" ${has ? '' : 'disabled'}>전체 원복</button>
           <button type="button" class="bsf-btn ghost" data-bsf-act="pdf">PDF 다운로드</button>
           <button type="button" class="bsf-btn ghost" data-bsf-act="print">인쇄(현재 승인 상태)</button>
           ${confirm}${msg}${nodata}
