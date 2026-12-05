@@ -4341,6 +4341,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
         <div class="menu-group">
           <div class="menu-label">시작</div>
           <button class="nav-item active" type="button" data-view="rich-dad"><i data-lucide="trophy" data-symbol="🏆"></i><span class="nav-label">부자 아빠</span></button>
+          <button class="nav-item" type="button" data-view="cashflow-pattern"><i data-lucide="arrow-left-right" data-symbol="💸"></i><span class="nav-label">현금 흐름</span></button>
           <button class="nav-item" type="button" data-view="value-report"><i data-lucide="heart" data-symbol="💛"></i><span class="nav-label">가치 가계부</span></button>
           <button class="nav-item" type="button" data-view="bankdata"><i data-lucide="sheet" data-symbol="🧮"></i><span class="nav-label">뱅셀 Data</span></button>
           <button class="nav-item" type="button" data-view="bangsel-fix"><i data-lucide="wrench" data-symbol="🛠️"></i><span class="nav-label">뱅셀 수정</span></button>
@@ -4418,6 +4419,10 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 
       <section class="view classification-guide-view bj-view active" id="view-rich-dad">
         <article class="panel bj-panel"><div id="bjRoot"></div></article>
+      </section>
+
+      <section class="view classification-guide-view bj-view" id="view-cashflow-pattern">
+        <article class="panel bj-panel"><div id="cfpRoot"></div></article>
       </section>
 
       <section class="view classification-guide-view bsf-view" id="view-bangsel-fix">
@@ -5708,6 +5713,7 @@ window.__assetShared=(D)=>{
       'a6-recon3': ['3번 월별 차이', '3번 엑셀 가계부와의 월별 차이를 보여 줍니다.'],
       bankdata: ['뱅셀 Data', '뱅셀현황 2.현금흐름현황을 가계부 내역 원장으로 계산해 금액과 거래 건수를 보여 줍니다.'],
       'value-report': ['가치 가계부', '선택한 월의 지출을 효율·성장·책임 가치로 묶어 1page 보고서로 보여 줍니다. 소감·사진·계획은 직접 입력할 수 있습니다.'],
+      'cashflow-pattern': ['현금 흐름', '부자들의 현금흐름 패턴 기준으로 소비·부채 상환·자산 구입 비율을 분석합니다.'],
       'rich-dad': ['부자 아빠', '『부자 아빠, 가난한 아빠』 실천 6가지를 이 에이전트의 실제 데이터로 채점하고, 점수를 올리는 방법을 알려 줍니다.'],
       'bangsel-fix': ['뱅셀 수정', '작업서 기준의 분류 수정 내용을 확인하고, 승인하면 모든 페이지가 수정 후 DATA로 바뀝니다. 원복도 가능합니다.'],
       overview: ['핵심 요약', '최근 1년 수입, 소비, 저축 상태를 한 화면에 요약합니다.'],
@@ -10499,7 +10505,7 @@ function makeChart(id, config) {
 
     function applyPageDefaultMonthSelection(view, data = dashboardData) {
       const isTransactionPage = view === 'transaction';
-      const isClassificationPage = view === 'classification-guide' || view === 'bankdata' || view === 'bangsel-fix' || view === 'rich-dad';
+      const isClassificationPage = view === 'classification-guide' || view === 'bankdata' || view === 'bangsel-fix' || view === 'rich-dad' || view === 'cashflow-pattern';
       const availableKeys = availableTransactionMonthKeys(data);
       const latest = latestTransactionPeriod(data);
       monthSelectionMode = isTransactionPage || isClassificationPage ? 'multiple' : 'single';
@@ -14864,6 +14870,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       if (activeView === 'bangsel-fix') renderBsf();
       if (activeView === 'value-report') renderVr();
       if (activeView === 'rich-dad') renderBj();
+      if (activeView === 'cashflow-pattern') window.renderCfp?.();
       if (activeView === 'transaction') renderTransactionCharts(data);
       if (activeView === 'assets') {
         renderAssetCharts(data);
@@ -18581,7 +18588,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     });
     document.addEventListener('click', (event) => {
       if (!event.target.closest('[data-raw-source-index],[data-transaction-source-index],[data-bank-asset-source-index],[data-global-raw-source-index],#globalMonthSlicer button,#globalSlicerLatest,#globalSlicerReset,#monthSelectionSingle,#monthSelectionMultiple')) return;
-      setTimeout(() => { if (activeView === 'value-report') renderVr(); if (activeView === 'rich-dad') renderBj(); }, 0);
+      setTimeout(() => { if (activeView === 'value-report') renderVr(); if (activeView === 'rich-dad') renderBj(); if (activeView === 'cashflow-pattern') window.renderCfp?.(); }, 0);
     });
 
     /* ===== 부자 아빠 점수(rich-dad): 『부자 아빠, 가난한 아빠』 실천 6가지를 앱의 실제 데이터로 채점한다 ===== */
@@ -21933,6 +21940,328 @@ render();
   sections.forEach((el)=>watch.observe(el,{attributes:true,attributeFilter:['class'],attributeOldValue:true}));
   window.addEventListener('resize',sync);
   sync();
+})();
+</script>
+<script id="cashflow-pattern-js">
+/* CASHFLOW_PATTERN_V1: 「현금 흐름」 — 「중산층 대 부자, 현금흐름 패턴 비교」 자료 기준으로 원장 거래를 세 갈래(소비·부채 상환·자산 구입)로 나눠 분석.
+   원장 숫자는 바꾸지 않고, 상단 고정 바의 기간·파일 선택과 「뱅셀 수정」 승인 결과를 그대로 따른다. 디자인은 「부자 아빠」 화면 양식을 복제해 사용. */
+(() => {
+  const VIEW = '#view-cashflow-pattern';
+  const C = { consume: '#B5543F', repay: '#C9A35F', invest: '#2F7D5B' };
+  const SOFT = { consume: '#fde7df', repay: '#fbf0d6', invest: '#e1f3e8' };
+  const NAME = { consume: '소비·생활비', repay: '부채 상환', invest: '자산 구입' };
+  const REPAY_RE = /대출상환|원리금|상환금|이자자동상환|대출결산이자|대출이자|담대이자|\.이자|할부/;
+  const INVEST_RE = /증권|^(신투|키움)-|ETF|IRP|연금저축|퇴직연금|주택청약|펀드|적금/;
+  const INVEST_NOT_RE = /캐시백|리워드|수수료|미션|이자/;
+  const esc = (s) => bjEsc(s);
+  const sum = (l, f) => l.reduce((a, x) => a + (Number(f(x)) || 0), 0);
+  const pct = (x, d = 1) => (isFinite(x) ? (x * 100).toFixed(d) + '%' : '-');
+  const num = (x) => (isFinite(x) ? x : 0);
+  const month = (r) => r.monthKey || monthKeyFromParts(r.year, r.month);
+  const outOf = (r) => Math.abs(Number(r.outflow) || 0) || Math.max(0, -(Number(r.amount) || 0));
+  const inOf = (r) => Math.abs(Number(r.inflow) || 0) || Math.max(0, Number(r.amount) || 0);
+
+  function memberNames() {
+    const set = new Set();
+    const add = (v) => { const s = String(v || '').trim(); if (s.length >= 2) { set.add(s); if (/^[가-힣]{3}$/.test(s)) set.add(s.slice(1)); } };
+    ((dashboardData.asset || {}).members || []).forEach((m) => add(typeof m === 'string' ? m : m && (m.name || m.member)));
+    ((dashboardData.asset || {}).assetItemsAll || []).forEach((x) => add(x.member));
+    (dashboardData.transactionRecords || []).forEach((r) => add(r.member));
+    return [...set].filter((n) => /^[가-힣]+$/.test(n));
+  }
+
+  function model(keysArg) {
+    const keys = keysArg || vrSelKeys();
+    const all = vrFiltered(keys);
+    const months = bjMonths(all, keys);
+    const names = memberNames();
+    const famRe = names.length ? new RegExp('^(타행|국민-?|농협-?|NH-|KB오픈|카뱅오픈)?(' + names.join('|') + ')$') : /^$/;
+    const list = { consume: [], repay: [], invest: [], income: [], fam: [], famIncome: [], rentIn: [], rentOut: [] };
+    const expParts = { consume: 0, repay: 0, invest: 0, fam: 0 };
+    all.forEach((r) => {
+      const type = normalize(r.type || '');
+      const desc = String(r.desc || '').trim();
+      const cat = String(r.mainCat || '') + ' ' + String(r.subCat || '');
+      const isFam = famRe.test(desc);
+      const push = (k, a) => list[k].push({ r, a });
+      if (type === '수입') {
+        const a = typeRecordAmount(r, 'income');
+        push(isFam ? 'famIncome' : 'income', a);
+        return;
+      }
+      if (/쉐하 수입/.test(cat) && !isFam && inOf(r) > 0) push('rentIn', inOf(r));
+      if (/쉐하|쉐어/.test(cat) && /월세/.test(desc) && outOf(r) > 0) push('rentOut', outOf(r));
+      const isExp = type === '지출';
+      const a = isExp ? vrAmt(r) : outOf(r);
+      let kind = null;
+      if (/청약|적금/.test(String(r.payment || '')) && inOf(r) > 0 && !isExp) { push('invest', inOf(r)); return; }
+      if (a !== 0 && INVEST_RE.test(desc) && !INVEST_NOT_RE.test(desc) && (isExp || outOf(r) > 0)) kind = 'invest';
+      else if (isFam) kind = 'fam';
+      else if ((REPAY_RE.test(desc) || /이자/.test(String(r.subCat || ''))) && !/통장\s*이자|예금.*이자/.test(desc) && (isExp || outOf(r) > 0)) kind = 'repay';
+      else if (isExp) kind = 'consume';
+      if (!kind) return;
+      if (kind !== 'fam' || isExp) push(kind, a);
+      if (isExp) expParts[kind] += a;
+    });
+    const total = (k) => sum(list[k], (x) => x.a);
+    const M = { keys, last: all.map((r) => String(r.date || '')).sort().at(-1) || '', months: Math.max(1, months.length), monthKeys: months, list };
+    ['consume', 'repay', 'invest', 'income', 'fam', 'famIncome', 'rentIn', 'rentOut'].forEach((k) => { M[k] = total(k); });
+    M.three = Math.max(0, M.consume) + M.repay + M.invest;
+    M.mix = [M.consume, M.repay, M.invest].map((v) => (M.three ? Math.max(0, v) / M.three * 100 : 0));
+    M.ofIncome = (v) => (M.income > 0 ? v / M.income : NaN);
+    M.expParts = [expParts.consume, expParts.repay, expParts.invest, expParts.fam];
+    M.rentNet = M.rentIn - M.rentOut;
+    const sm = ((dashboardData.asset || {}).summary) || {};
+    M.assets = sm.totalAssets || 0; M.debt = sm.totalDebt || 0; M.invValue = sm.investmentValue || 0;
+    const loans = (dashboardData.asset || {}).loanItems || [];
+    const real = loans.filter((l) => !/보증금/.test(l.name || ''));
+    M.deposit = sum(loans.filter((l) => /보증금/.test(l.name || '')), (l) => l.balance);
+    M.loan = sum(real, (l) => l.balance);
+    M.unrated = sum(real.filter((l) => !(Number(l.rate) > 0)), (l) => l.balance);
+    M.monthlyInterest = sum(real, (l) => (Number(l.balance) || 0) * (Number(l.rate) || 0)) / 12;
+    M.loanList = real.slice().sort((a, b) => b.balance - a.balance);
+    const un = list.consume.filter((x) => /^미분류/.test(String(x.r.category || x.r.mainCat || '미분류')));
+    M.unclassified = sum(un, (x) => x.a);
+    M.savLabel = sum(list.consume.filter((x) => x.r.category === '저축/투자 납입'), (x) => x.a);
+    const payees = {}; list.consume.forEach((x) => { const k = String(x.r.desc || '-'); payees[k] = (payees[k] || 0) + x.a; });
+    M.topPayee = Object.entries(payees).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
+    M.byMonth = months.map((m) => {
+      const v = ['consume', 'repay', 'invest', 'income'].map((k) => sum(list[k].filter((x) => month(x.r) === m), (x) => x.a));
+      const t = Math.max(0, v[0]) + v[1] + v[2];
+      return { m, consume: v[0], repay: v[1], invest: v[2], income: v[3], mix: [v[0], v[1], v[2]].map((x) => (t ? Math.max(0, x) / t * 100 : 0)) };
+    });
+    return M;
+  }
+  window.cfpModel = () => { const M = model(); const o = {}; Object.keys(M).forEach((k) => { if (!['list', 'ofIncome', 'loanList', 'byMonth'].includes(k)) o[k] = M[k]; }); return o; };
+
+  const row = (name, val, tag, tagClass, key) => '<div class="bj-in"' + (key ? ' data-cfp="' + key + '" role="button" tabindex="0" title="누르면 근거 내역"' : ' title="' + esc(name + ' · ' + val) + '"') + '><span class="bj-in-n">' + esc(name) + '</span><span class="bj-in-v">' + esc(val) + '</span><span class="bj-in-s ' + (tagClass || 'mid') + '">' + esc(tag) + '</span></div>';
+  const ring = (v, color, size) => bjRing(Math.round(v), color, size).replace('/ 100점', '비중 %').replace(/aria-label="[^"]*"/, 'aria-label="비중 ' + Math.round(v) + '%"');
+  const dp = (v) => { if (v === null) return '-'; const t = v.toFixed(1); return (Number(t) > 0 ? '+' : '') + (Number(t) === 0 ? '0.0' : t) + '%p'; };
+  const card = (icon, title, sub, color, soft, ringHtml, rows, tip) => '<div class="bj-card" style="--bc:' + color + ';--bs:' + soft + '"><div class="bj-head"><span class="bj-ico">' + icon + '</span><div><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></div>' + (ringHtml || '<span></span>') + '</div><div class="bj-body"><div class="bj-rows">' + rows + '</div><div class="bj-tip">' + tip + '</div></div></div>';
+
+  function flowSvg(M) {
+    const cols = [['가난', '#B5543F', '지출', '돈이 빠져나감', M.mix[0]], ['중산층', '#B08A3E', '부채', '돈이 서서히 샘', M.mix[1]], ['부자', '#2F7D5B', '자산', '돈이 불어남', M.mix[2]]];
+    let g = '';
+    cols.forEach(([n, col, mid, res, v], i) => {
+      const x = 8 + i * 128;
+      const box = (y, t) => '<rect x="' + (x + 18) + '" y="' + y + '" width="76" height="24" rx="6" fill="#fff" stroke="' + col + '" stroke-width="1.5"></rect><text x="' + (x + 56) + '" y="' + (y + 16) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#2b2b2b">' + t + '</text>';
+      const arrow = (y) => '<path d="M' + (x + 56) + ' ' + y + 'v11m-4 -5l4 5l4 -5" fill="none" stroke="' + col + '" stroke-width="1.8"></path>';
+      g += '<text x="' + (x + 56) + '" y="14" text-anchor="middle" font-size="13" font-weight="800" fill="' + col + '">' + n + ' ' + v.toFixed(1) + '%</text>' + box(21, '소득') + arrow(47) + box(61, mid) + (i ? arrow(87) + box(101, '지출') : '') + '<text x="' + (x + 56) + '" y="142" text-anchor="middle" font-size="11" fill="' + col + '">' + res + '</text>';
+      if (i === 2) g += '<path d="M' + (x + 94) + ' 73 C' + (x + 120) + ' 68 ' + (x + 120) + ' 36 ' + (x + 98) + ' 33" fill="none" stroke="' + col + '" stroke-width="1.5" stroke-dasharray="4 3"></path><path d="M' + (x + 103) + ' 29l-6 4l6 4" fill="none" stroke="' + col + '" stroke-width="1.5"></path>';
+    });
+    return '<svg viewBox="0 0 392 148" class="bj-radar" role="img" aria-label="세 가지 현금흐름 패턴과 현재 비율">' + g + '</svg>';
+  }
+
+  function monthSvg(M) {
+    const list = M.byMonth.slice(-13); const n = Math.max(1, list.length); const w = 330 / n;
+    let g = '';
+    list.forEach((d, i) => {
+      let y = 4; const x = 4 + i * w;
+      ['invest', 'repay', 'consume'].forEach((k) => {
+        const v = d.mix[{ consume: 0, repay: 1, invest: 2 }[k]]; const h = v * 0.8;
+        g += '<rect x="' + (x + w * 0.14) + '" y="' + y + '" width="' + (w * 0.72) + '" height="' + h + '" fill="' + C[k] + '"><title>' + d.m + ' ' + NAME[k] + ' ' + v.toFixed(1) + '%</title></rect>'; y += h;
+      });
+      g += '<text x="' + (x + w / 2) + '" y="95" text-anchor="middle" font-size="9" fill="#666">' + Number(d.m.slice(5, 7)) + '월</text>';
+    });
+    return '<svg viewBox="0 0 338 98" preserveAspectRatio="none" style="width:100%;height:88px;display:block" role="img" aria-label="월별 세 갈래 비율">' + g + '</svg>';
+  }
+
+  let rendering = false;
+  function render() {
+    const root = document.getElementById('cfpRoot'); if (!root || rendering) return;
+    rendering = true;
+    try {
+      const M = model();
+      const won = (v) => fmtMoney(v);
+      const mo = (v) => won(Math.round(v / M.months));
+      const consumeToIncome = M.ofIncome(M.consume);
+      const outToIncome = M.ofIncome(M.consume + M.repay + M.invest);
+      const top = M.mix.indexOf(Math.max(...M.mix));
+      const patternName = M.three ? ['가난 흐름(소비 우세)', '중산층 흐름(부채 상환 우세)', '부자 흐름(자산 구입 우세)'][top] : '거래 자료 없음';
+      const patternColor = [C.consume, '#B08A3E', C.invest][top];
+      const last = M.byMonth.at(-1) || { m: '-', mix: [0, 0, 0], invest: 0 };
+      const prev = M.byMonth.at(-2);
+      const delta = prev ? last.mix[2] - prev.mix[2] : null;
+      const lastDay = M.last || '';
+      const partial = lastDay.slice(0, 7) === last.m && Number(lastDay.slice(8, 10)) < new Date(Number(last.m.slice(0, 4)), Number(last.m.slice(5, 7)), 0).getDate() - 1 ? '(진행 중)' : '';
+      const deltaCls = delta === null || Math.abs(delta) < 0.05 ? 'mid' : delta > 0 ? 'ok' : 'low';
+      const avg3 = M.byMonth.slice(-3); const avg3v = avg3.length ? sum(avg3, (d) => d.mix[2]) / avg3.length : 0;
+      const need = M.consume + M.repay;
+      const assetInc = sum(M.list.income.filter((x) => /이자|배당|월세|임대|로열티|인세/.test(String(x.r.desc) + String(x.r.mainCat) + String(x.r.subCat))), (x) => x.a);
+      const cover = need > 0 ? assetInc / need : 0;
+      const coverRent = need > 0 ? Math.max(0, M.rentNet) / need : 0;
+      const step = M.income > 0 ? M.income / M.months * 0.02 : 0;
+      const incR = M.income + Math.max(0, M.rentNet);
+      const unShare = M.consume > 0 ? M.unclassified / M.consume : 0;
+      const acts = [];
+      if (consumeToIncome > 1 || outToIncome > 1) acts.push(['세 갈래 합이 원장 수입보다 많습니다', '소득 대비 세 갈래 합 ' + pct(outToIncome, 0) + ' · 수입 누락·분류부터 확인']);
+      if (unShare > 0.2) acts.push(['미분류 소비를 먼저 분류하세요', '소비의 ' + pct(unShare, 0) + '(' + won(M.unclassified) + ')가 미분류']);
+      if (M.rentIn > 0) acts.push(['임대 수입의 분류를 정하세요', '「이체」인 임대 수입−월세 ' + won(M.rentNet) + ' (운영비 미차감) [확인 필요]']);
+      acts.push(['자산 구입 비율 +2%포인트', '월평균 수입 기준 월 ' + won(Math.round(step)) + ' 추가']);
+      if (M.unrated > 0) acts.push(['금리 미확인 대출 확인', won(M.unrated) + '의 금리·상환액 [확인 필요]']);
+      if (M.repay > 0) acts.push(['부채 상환 내역 점검', '원장 확인분 월 ' + won(Math.round(M.repay / M.months)) + ' · 추정 이자 월 ' + won(Math.round(M.monthlyInterest))]);
+      acts.push(['월말 점검 날짜 정하기', '세 갈래 비율을 같은 날 기록하고 전월과 비교']);
+      acts.push(['분류 기준 고정하기', '세 갈래 기준을 정해 두고 바꾸지 않기']);
+      const medals = acts.slice(0, 3).map((a, i) => '<div class="bj-top"><span class="bj-medal">' + (i + 1) + '</span><div><b>' + esc(a[0]) + '</b><small>' + esc(a[1]) + '</small></div></div>').join('');
+
+      const bucket = (k, icon, flow, rows, tip, share) => card(icon, NAME[k] + ' (' + flow + ')', '구성비 ' + share.toFixed(1) + '% · 소득 대비 ' + pct(M.ofIncome(M[k])), C[k], SOFT[k], ring(share, C[k], 50), row(NAME[k] + ' 합계', won(M[k]), M.list[k].length + '건', 'mid', k) + rows, tip);
+      const cards = [
+        bucket('consume', '🛒', '가난 흐름',
+          row('월평균', mo(M.consume), pct(M.ofIncome(M.consume), 0), consumeToIncome <= 0.7 ? 'ok' : consumeToIncome <= 1 ? 'mid' : 'low') +
+          row('미분류 소비', won(M.unclassified), pct(unShare, 0), unShare > 0.2 ? 'low' : 'ok') +
+          row('앱 분류 「저축/투자 납입」 포함분', won(M.savLabel), '[확인 필요]', M.savLabel ? 'low' : 'ok') +
+          row('최대 지출처 ' + M.topPayee[0], won(M.topPayee[1]), pct(M.consume > 0 ? M.topPayee[1] / M.consume : 0, 0), 'mid'),
+          '<b>판단 기준</b> 쓰고 나면 남지 않는 지출입니다. 소득을 만들지 않는 구매도 여기에 둡니다.', M.mix[0]),
+        bucket('repay', '🏦', '중산층 흐름',
+          row('월평균(원장 확인분)', mo(M.repay), pct(M.ofIncome(M.repay), 0), 'mid') +
+          row('추정 월 이자(잔액×금리)', won(Math.round(M.monthlyInterest)), '추정', 'mid') +
+          row('대출 잔액(보증금 제외)', won(M.loan), M.loanList.length + '건', 'low') +
+          row('금리 미확인 대출', won(M.unrated), M.unrated ? '[확인 필요]' : '없음', M.unrated ? 'low' : 'ok'),
+          '<b>주의</b> 원장에서 이름으로 확인되는 상환·이자만 집계합니다. 자동 상환 계좌가 빠졌으면 실제보다 작습니다 [확인 필요].', M.mix[1]),
+        bucket('invest', '🌱', '부자 흐름',
+          row('월평균', mo(M.invest), pct(M.ofIncome(M.invest), 0), M.ofIncome(M.invest) >= 0.2 ? 'ok' : M.ofIncome(M.invest) >= 0.1 ? 'mid' : 'low') +
+          row('최근 월 ' + last.m + partial + ' 비중', last.mix[2].toFixed(1) + '%', dp(delta), deltaCls) +
+          row('최근 3개월 평균 비중', avg3v.toFixed(1) + '%', avg3.length + '개월', 'mid') +
+          row('투자 평가금액(현재)', won(M.invValue), '잔액', 'mid'),
+          '<b>판단 기준</b> 소득을 만드는 자산에 쓴 돈입니다. 증권 이체·청약 등 이름으로 확인되는 금액만 셉니다 [확인 필요].', M.mix[2]),
+        card('⚖️', '부자 vs 중산층 대조', '손익계산서·대차대조표 위치', '#8fb2dd', '#e1ecf9', '',
+          row('돈의 출발점', '원장 수입 ' + won(M.income), assetInc > M.income - assetInc ? '자산 중심' : '직업·급여 중심', 'mid', 'income') +
+          row('자산 칸(총자산)', won(M.assets), M.assets > M.debt ? '부채보다 큼' : '부채보다 작음', M.assets > M.debt ? 'ok' : 'low') +
+          row('부채 칸(총부채)', won(M.debt), M.debt > M.assets ? '자산 초과' : '자산의 ' + pct(M.assets > 0 ? M.debt / M.assets : 0, 0), M.debt / (M.assets || 1) > 0.5 ? 'low' : 'mid') +
+          row('임대 보증금 / 대출', won(M.deposit) + ' / ' + won(M.loan), '부채', 'mid') +
+          row('자산 소득 ÷ 지출(원장 수입)', pct(cover), '보조 지표', cover >= 0.3 ? 'ok' : 'low') +
+          row('임대(수입−월세) 포함 시(참고)', M.rentIn ? pct(coverRent) : '해당 없음', '[확인 필요]', coverRent >= 0.3 ? 'ok' : 'mid'),
+          '<b>일을 멈추면</b> 부자 구조는 자산 소득이 이어지고, 중산층 구조는 소득 흐름이 멈춥니다. 현재는 자산 소득이 지출의 ' + pct(cover) + '(임대 참고 ' + (M.rentIn ? pct(coverRent) : '해당 없음') + ')를 덮습니다.'),
+        card('📈', '월별 비율 추이', '세 갈래 구성비 · 최근 ' + Math.min(13, M.byMonth.length) + '개월', '#a99bd6', '#ece8f8', '',
+          monthSvg(M) + '<div class="cfp-legend"><i style="background:' + C.consume + '"></i>소비 <i style="background:' + C.repay + '"></i>부채 상환 <i style="background:' + C.invest + '"></i>자산 구입</div>' +
+          row('임대(수입−월세) 포함 소득 대비 자산 구입', pct(incR > 0 ? M.invest / incR : NaN), '[확인 필요]', 'mid'),
+          '<b>읽는 법</b> 한 달 수치보다 몇 달의 방향이 중요합니다. 상여·세금처럼 들쭉날쭉한 달은 3개월 평균을 함께 봅니다.'),
+        card('🧭', '조정 계획·점검 질문', '비율 측정 → 단계적 상향 → 월말 점검', '#9bbf5e', '#edf4dc', '',
+          row('문1. 최근 월' + partial + ' 자산 구입 비율', last.mix[2].toFixed(1) + '%', dp(delta), deltaCls) +
+          row('문2. 자산이라 믿는 부채는?', M.loanList[0] ? String(M.loanList[0].name).replace(/^.*?·\s*/, '') + ' ' + won(M.loanList[0].balance) : '대출 없음', '직접 판단', 'mid') +
+          row('문3. 다음 달 +2%포인트', '월 ' + won(Math.round(step)), '목표', 'ok') +
+          row('측정 방법(첫 3개월)', '월말 3줄 계산', '→ 앱·엑셀', 'mid') +
+          row('보조 지표 기록', '자산 소득 ÷ 지출', pct(cover), 'mid'),
+          '<b>월말 5단계</b> ① 날짜 고정 ② 세후 소득 확정 ③ 자산 구입·부채 상환 합산 ④ 소비 교차 확인 ⑤ 전월 대비 %p 기록'),
+      ].join('');
+
+      const gc = patternColor;
+      const sel = bsfSelectedSources();
+      root.innerHTML = '<div class="bj-page">' +
+        '<div class="bj-top-row"><h2>💸 현금 흐름 분석 <small>📘 부자들의 현금 흐름 패턴 기준 · 세 가지 패턴은 한 사람 안에 함께 있고, 다른 것은 비율입니다</small></h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-cfp-rule>📘 패턴·분류 기준</button><div class="bj-period">' + esc(vrPeriodLabel(M.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일')) + '</div></div></div>' +
+        '<div class="bj-grid1"><section class="bj-box bj-total"><h3>🧾 결론</h3><div class="bj-totalrow">' + ring(M.mix[2], C.invest, 104) + '<div><div class="bj-grade" style="background:' + gc + '">' + patternName + '</div>' +
+          '<p>자산 구입 <b style="color:' + C.invest + '">' + M.mix[2].toFixed(1) + '%</b> · 부채 상환 <b>' + M.mix[1].toFixed(1) + '%</b> · 소비 <b>' + M.mix[0].toFixed(1) + '%</b></p>' +
+          '<p><span data-cfp="income" role="button" tabindex="0">소득 <b>' + won(M.income) + '</b></span> 대비 세 갈래 합 <b>' + pct(outToIncome, 0) + '</b></p>' +
+          '<p class="cfp-note">원장 수입 중 가족 간 이동 ' + won(M.famIncome) + ' 제외 · 가족 간 지출 ' + won(M.expParts[3]) + ' 제외</p></div></div></section>' +
+        '<section class="bj-box"><h3>🔁 세 가지 패턴과 내 비율 <small>구성비 합 100%</small></h3><div class="bj-radarwrap">' + flowSvg(M) + '</div></section>' +
+        '<section class="bj-box"><h3>🏆 먼저 바꿀 것 TOP 3</h3>' + medals + '</section></div>' +
+        '<div class="bj-cards">' + cards + '</div></div>';
+    } finally { rendering = false; }
+    fit(); setTimeout(fit, 200);
+  }
+
+  let fitting = false; let obs = null;
+  function fit() {
+    const panel = document.querySelector(VIEW + ' .bj-panel'); const pg = document.querySelector('#cfpRoot .bj-page');
+    if (!panel || !pg || fitting || activeView !== 'cashflow-pattern') return;
+    if (!obs && window.ResizeObserver) { obs = new ResizeObserver(() => { if (activeView === 'cashflow-pattern' && !fitting) fit(); }); obs.observe(panel); }
+    if (panel.clientHeight < 200) return;
+    fitting = true;
+    try {
+      pg.style.zoom = ''; pg.style.minHeight = '';
+      const over = () => pg.getBoundingClientRect().height > panel.getBoundingClientRect().height + 0.5 || panel.scrollHeight > panel.clientHeight ||
+        [...pg.querySelectorAll('.bj-card,.bj-box')].some((e) => e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 2);
+      for (let i = 0; i < 16; i += 1) {
+        const ratio = panel.getBoundingClientRect().height / pg.getBoundingClientRect().height; if (Math.abs(ratio - 1) < 0.008 && ratio <= 1.0001) break;
+        const cur = Number(pg.style.zoom) || 1; const next = Math.min(1.7, Math.max(0.4, cur * ratio * (ratio > 1 ? 0.995 : 0.99)));
+        if (Math.abs(next - cur) < 0.002) break;
+        pg.style.zoom = String(next);
+      }
+      for (let k = 0; k < 80 && over(); k += 1) pg.style.zoom = String((Number(pg.style.zoom) || 1) * 0.99);
+      const gh = pg.getBoundingClientRect().height; const ph = panel.getBoundingClientRect().height;
+      if (gh > 0 && ph > gh + 1) { pg.style.minHeight = Math.floor(pg.offsetHeight * ph / gh) + 'px'; if (panel.scrollHeight > panel.clientHeight) pg.style.minHeight = ''; }
+    } finally { fitting = false; }
+  }
+
+  function openDetail(key) {
+    const M = model(); const rows = M.list[key]; if (!rows) return;
+    const label = NAME[key] || '소득(원장 수입, 가족 간 이동 제외)';
+    const how = {
+      consume: '지출 거래 중 부채 상환·자산 구입·가족 간 이동으로 확인되지 않은 금액(환급 차감)',
+      repay: '내용에 대출상환·상환금·이자·할부가 있거나 소분류가 「이자」인 출금',
+      invest: '내용에 증권·ETF·IRP·연금저축·청약·펀드·적금이 있는 출금, 청약·적금 계좌 입금',
+      income: '타입이 「수입」인 거래 중 가족 구성원 이름의 이동을 제외한 금액',
+    }[key];
+    const list = rows.slice().sort((a, b) => b.a - a.a);
+    const total = sum(list, (x) => x.a);
+    bjdState = { data: { title: label + ' 근거 내역', cols: ['날짜', '엑셀', '타입', '대분류', '소분류', '내용', '금액', '결제수단'], num: [6], total, rows: list.map(({ r, a }) => [String(r.date || '-'), r.member || '-', r.type || '-', r.mainCat || '-', r.subCat || '-', String(r.desc || '-'), a, r.payment || '-']) }, page: 1, size: 14 };
+    const chips = [vrPeriodLabel(M.keys), '현금 흐름', label + ' ' + fmtMoney(total)];
+    document.getElementById('bjDetailMeta').innerHTML = chips.map((p, i) => '<button class="raw-data-popup-summary-chip' + (i === chips.length - 1 ? ' total-positive' : '') + '" type="button" disabled>' + esc(p) + '</button>').join(' ');
+    document.getElementById('bjDetailTop').innerHTML = '<section><h4>해당 항목 요약</h4><table class="bjd-kv"><tr><th>항목</th><td>' + esc(label) + '</td></tr><tr><th>합계</th><td>' + esc(fmtMoney(total)) + '</td></tr><tr><th>건수</th><td>' + list.length + '건</td></tr><tr><th>월평균</th><td>' + esc(fmtMoney(Math.round(total / M.months))) + '</td></tr></table></section>' +
+      '<section><h4>분류 기준</h4><p>' + esc(how) + '</p><p>이름·분류로 판정한 결과이므로 원본 확인이 필요합니다 [확인 필요].</p></section>';
+    bjdPage(); const pop = document.getElementById('bjDetail'); pop.hidden = false; document.getElementById('bjDetailBody').scrollTop = 0; document.getElementById('bjDetailClose').focus();
+  }
+
+  const tbl = (head, rows) => '<table class="cfp-tbl"><tr>' + head.map((h) => '<th>' + h + '</th>').join('') + '</tr>' + rows.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</table>';
+  const RULE_HTML =
+    '<p><b>결론</b> 세 가지 현금흐름 패턴은 한 사람 안에 동시에 있고 다른 것은 <b>비율</b>입니다. 더 부자가 되는 길은 자산 구입 비율을 점점 높이는 조정이며, 출발점은 정확한 측정과 주기적 점검입니다.</p>' +
+    '<h4>① 두 가지 흐름(손익계산서 · 대차대조표)</h4>' + tbl(['구분', '부자', '중산층'], [
+      ['돈의 출발점', '자산(대차대조표)', '직업'], ['소득의 원천', '임대소득·배당·이자·로열티', '급여 한 가지'], ['지출 항목', '세금, 대출 상환(2줄)', '세금, 주택·자동차·카드·학자금(5줄)'],
+      ['자산 칸', '부동산·주식·채권·어음·지식재산권', '비어 있음'], ['부채 칸', '주택대출·소비자 대출·신용카드', '주택·자동차·카드 빚·학자금 대출'], ['화살표', '자산 → 소득', '급여 → 지출·부채'], ['일을 멈추면', '자산 소득은 이어짐', '소득 흐름이 멈춤']]) +
+    '<h4>② 세 가지 패턴</h4>' + tbl(['패턴', '소득이 가는 곳', '결과'], [['가난', '소비·생활비', '돈이 빠져나감(남는 것 없음)'], ['중산층', '자산이라 믿는 부채의 상환', '돈이 서서히 샘'], ['부자', '자산 구입', '돈이 불어남(자산이 소득을 더 만듦)']]) +
+    '<p>핵심 개념: 택1이 아니고, 차이는 비율이며, 길은 조정입니다. (해석 관점이며 책 원문 문장으로 확인한 것은 아닙니다 [확인 필요])</p>' +
+    '<h4>③ 설명용 가상 비율</h4>' + tbl(['사례', '소비', '부채 상환', '자산 구입'], [['개인 가', '70%', '25%', '5%'], ['개인 나', '40%', '20%', '40%'], ['월 400만원 · 1개월차', '70%', '25%', '5%(20만원)'], ['월 400만원 · 6개월차', '60%', '16%', '24%(96만원)']]) +
+    '<h4>④ 이 화면의 분류 기준</h4><ul><li>분모(소득): 원장 「수입」에서 가족 구성원 이름의 이동 제외. 원장 수입의 세후 여부는 [확인 필요]</li><li>소비: 지출에서 부채 상환·자산 구입·가족 간 이동 제외(카드대금 결제가 지출로 잡힌 경우 중복 가능 [확인 필요])</li><li>부채 상환: 내용의 상환·이자·할부, 소분류 「이자」(원리금 전체를 이 갈래에)</li><li>자산 구입: 증권·ETF·IRP·연금저축·청약·펀드·적금 (예적금 포함 여부는 기준을 정하면 유지)</li><li>구성비 = 갈래 ÷ 세 갈래 합, 소득 대비 = 갈래 ÷ 분모</li><li>임대 수입: 원장에서 「이체」인 쉐하 수입 − 쉐하 월세 지급(참고값) [확인 필요]</li></ul>' +
+    '<h4>⑤ 측정 방법 4가지</h4>' + tbl(['방법', '장점', '한계', '난이도'], [['가. 가계부 앱 자동 집계', '자동 수집', '이체 분류 누락·중복', '중간'], ['나. 엑셀 매핑표', '재현성·정확도', '초기 작성 시간', '중간~높음'], ['다. 월말 3줄 계산', '가장 간단', '소비가 나머지로 계산', '낮음'], ['라. 통장 분리 자동이체', '측정과 조정 동시', '대출 원리금 조정 제한', '중간']]) +
+    '<p>제안: 첫 3개월은 다 → 이후 나·가로 정밀화 → 라로 구조화</p>' +
+    '<h4>⑥ 월말 점검 절차 5단계</h4><ul><li>날짜 고정 → 세후 소득 확정 → 자산 구입액·부채 상환액 합산 → 소비 계산과 교차 확인 → 전월 대비 %포인트와 다음 달 목표 기록</li><li>보조 지표: 자산 소득(임대·배당·이자·로열티) ÷ 월 지출(소비+부채 상환)</li></ul>' +
+    '<h4>⑦ 점검 질문</h4><ul><li>문1. 이번 달 자산 구입 비율은 몇 %이고 지난달보다 몇 %포인트 달라졌나요?</li><li>문2. 내가 자산이라 믿는 부채는 무엇인가요?</li><li>문3. 다음 달 몇 %포인트 올릴 수 있을까요?</li></ul>' +
+    '<p class="cfp-note">소비를 0%로 만드는 것이 목표는 아니며 적정 비율은 상황에 따라 다릅니다 [확인 필요]. 개인 판단용 정리이며 재무 조언이 아닙니다.<br>자료: 「중산층 대 부자, 현금흐름 패턴 비교와 비율 측정·조정」(돈과 나를 읽는 시간 2회차) · 도식 원 출처 [확인 필요] · 패턴 설명 참고 richdad.com/what-are-cash-flow-patterns</p>';
+
+  function rulePop(show) {
+    let pop = document.getElementById('cfpRulePop');
+    if (!pop) {
+      if (!show) return;
+      pop = document.createElement('div'); pop.id = 'cfpRulePop'; pop.hidden = true;
+      pop.innerHTML = '<div class="bj-pop-h"><b>📘 현금흐름 패턴·분류 기준</b><button type="button" data-cfp-close aria-label="닫기">✕</button></div><div class="bj-pop-b">' + RULE_HTML + '</div>';
+      document.body.appendChild(pop);
+    }
+    pop.hidden = !show;
+  }
+
+  // 「부자 아빠」의 CSS 규칙을 그대로 복제해 같은 디자인 형식을 적용한다.
+  function cloneStyle() {
+    const swap = (t) => t.replace(/#view-rich-dad/g, VIEW).replace(/#bjRulePop/g, '#cfpRulePop');
+    const walk = (rules) => [...rules].map((r) => {
+      if (r.cssRules && r.media) { const inner = walk(r.cssRules); return inner ? '@media ' + r.media.mediaText + '{' + inner + '}' : ''; }
+      return r.selectorText && /#view-rich-dad|#bjRulePop/.test(r.selectorText) ? swap(r.cssText) : '';
+    }).join('\n').trim();
+    let css = '';
+    [...document.styleSheets].forEach((s) => { try { css += walk(s.cssRules) + '\n'; } catch (e) { /* 외부 시트 */ } });
+    css += VIEW + ' [data-cfp]{cursor:pointer}' + VIEW + ' .cfp-note{font-size:11px!important;color:#777}' +
+      VIEW + ' .cfp-legend{font-size:10.5px;color:#666;text-align:center}' + VIEW + ' .cfp-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 3px 0 6px}' +
+      VIEW + ' .bj-grid1 .bj-grade{font-size:13px}' + VIEW + ' .bj-grid1 .bj-totalrow p{font-size:11.5px}' + VIEW + ' .bj-in-v{max-width:170px}' + VIEW + ' .bj-in{min-width:0}' +
+      '#cfpRulePop .bj-pop-h{cursor:default}#cfpRulePop h4{margin:10px 0 4px;font-size:13.5px}#cfpRulePop p{margin:4px 0;font-size:12.5px;line-height:1.55}#cfpRulePop li{font-size:12.5px}' +
+      '#cfpRulePop .cfp-tbl{width:100%;border-collapse:collapse;font-size:12px}#cfpRulePop .cfp-tbl th,#cfpRulePop .cfp-tbl td{border:1px solid #e6e0d0;padding:3px 6px;text-align:left}#cfpRulePop .cfp-tbl th{background:#f6f1e4}' +
+      '#cfpRulePop{left:calc(50vw - 380px);top:60px;width:760px;height:min(720px,84vh)}';
+    const st = document.createElement('style'); st.id = 'cashflow-pattern-css'; st.textContent = css; document.head.appendChild(st);
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target; if (!t.closest) return;
+    if (t.closest('[data-cfp-rule]')) { const p = document.getElementById('cfpRulePop'); rulePop(p ? p.hidden : true); return; }
+    if (t.closest('[data-cfp-close]')) { rulePop(false); return; }
+    if (t.closest('.nav-item') && !t.closest('[data-view="cashflow-pattern"]')) rulePop(false);
+    const hit = t.closest(VIEW + ' [data-cfp]'); if (hit) openDetail(hit.getAttribute('data-cfp'));
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') rulePop(false);
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches(VIEW + ' [data-cfp]')) { e.preventDefault(); openDetail(e.target.getAttribute('data-cfp')); }
+  });
+  cloneStyle();
+  window.renderCfp = render;
+  window.addEventListener('resize', () => setTimeout(fit, 120));
+  if (activeView === 'cashflow-pattern') render();
 })();
 </script>
 </body>
