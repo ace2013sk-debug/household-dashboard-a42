@@ -2815,6 +2815,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     .raw-data-popup-pager button:disabled { opacity: .4; cursor: default; }
     .raw-data-popup-page-text { min-width: 92px; text-align: center; color: #64748b; font-size: 12px; font-weight: 800; }
     .raw-data-popup-body { min-height: 0; flex: 1; overflow-x: auto; overflow-y: hidden; padding: 12px; }
+    /* RAW_POPUP_HEADER_NO_OVERLAP_V1 */
+    #rawDataPopup .raw-data-popup-header { align-items: flex-start; gap: 8px; }
+    #rawDataPopup .raw-data-popup-header > div:first-child { flex: 1 1 auto; width: auto; min-width: 0; }
+    #rawDataPopup .raw-data-popup-open-raw, #rawDataPopup .raw-data-popup-close { position: static; flex: 0 0 auto; white-space: nowrap; }
+    #rawDataPopup .raw-data-popup-summary-chip { max-width: 100%; height: auto; min-height: 30px; white-space: normal; }
     .raw-popup-table { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 12px; }
     .raw-popup-table th, .raw-popup-table td { padding: 8px 9px; border-bottom: 1px solid rgba(64, 93, 230, .10); border-right: 1px solid rgba(64, 93, 230, .08); white-space: nowrap; text-align: left; }
     .raw-popup-table th { position: sticky; top: 0; z-index: 1; background: #eef2ff; color: #334155; font-weight: 800; }
@@ -17741,7 +17746,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       BSF_BUILD_MS = performance.now() - t0;
       return { title: '연결된 RAW DATA 분류 수정 레포트(자동 탐지)', base: files.join(', '), date: BSF_DATA.date, groups, conclusion, summary, conflicts: bsfConflictSummary(conflicts),
         top10: items.slice().sort((x, y) => y.amount - x.amount).slice(0, 10).map((it, i) => [String(i + 1), it.group, `${it.no}. ${it.name}`, it.target, String(it.count), bsfFmt(it.amount), String(it.ops), it.grade]),
-        items, sec4, sec4notes: ['후보에 들지 않은 거래처이며 자동 승인 대상이 아님.', '가족·본인 명의 송수금은 이체로 보고, 그 밖의 판단은 본인 확인 후 정함(제안).', '소분류 이름은 각 파일에 실제 있는 이름만 사용하며, 없으면 B 항목을 만들지 않음.'] };
+        items, sec4, sec4notes: ['후보에 들지 않은 거래처이며 자동 승인 대상이 아님.', '가족·본인 명의 송수금은 이체로 보고, 그 밖의 판단은 본인 확인 후 정함.', '소분류 이름은 각 파일에 실제 있는 이름만 사용하며, 없으면 B 항목을 만들지 않음.'] };
     }
     const bsfFmt = (n) => Number(n || 0).toLocaleString('ko-KR');
     const bsfEsc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -17914,12 +17919,11 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const interactive = mode === 'view';
       const folded = interactive && !bsfState.opened.has(it.id);
       const live = has ? (it._period ? ' · 선택 기간 기준' : ` · RAW 대조 ${bsfFmt(m.count)}건 / ${bsfFmt(m.amount)}원`) : '';
-      const grade = `<span class="bsf-grade bsf-grade-${bsfEsc(it.grade)}">${bsfEsc(it.grade)}</span>`;
       const status = `<span class="bsf-status ${approved ? 'on' : ''}">${approved ? '승인됨' : '미승인'}</span>`;
       const ctrl = interactive ? `<label class="bsf-check"><input type="checkbox" data-bsf-select="${bsfEsc(it.id)}" ${bsfState.selected.has(it.id) ? 'checked' : ''} aria-label="${bsfEsc(it.name)} 선택"></label>` : '';
       const fold = interactive ? `<button type="button" class="bsf-fold" data-bsf-fold="${bsfEsc(it.id)}" aria-expanded="${folded ? 'false' : 'true'}">${folded ? '표 펼치기' : '표 숨기기'}</button>` : '';
       const note = it.note && !/확인 필요/.test(it.note) ? `<p class="bsf-note">${bsfEsc(it.note)}</p>` : '';
-      return `<article class="bsf-item ${approved ? 'approved' : ''}" data-bsf-id="${bsfEsc(it.id)}"><header>${ctrl}<h4>${bsfEsc(bsfItemTitle(it))} <small${interactive ? ` class="bsf-pop" data-bsf-pop="i:${bsfEsc(it.id)}" title="클릭하면 상세 내역을 팝업으로 봅니다"` : ''}>(${bsfFmt(it.count)}건, ${bsfFmt(it.amount)}원${live})</small></h4>${grade}${interactive ? status : ''}${fold}</header>${folded ? '' : note + bsfRowsTable(it, mode)}</article>`;
+      return `<article class="bsf-item ${approved ? 'approved' : ''}" data-bsf-id="${bsfEsc(it.id)}"><header>${ctrl}<h4>${bsfEsc(bsfItemTitle(it))} <small${interactive ? ` class="bsf-pop" data-bsf-pop="i:${bsfEsc(it.id)}" title="클릭하면 상세 내역을 팝업으로 봅니다"` : ''}>(${bsfFmt(it.count)}건, ${bsfFmt(it.amount)}원${live})</small></h4>${interactive ? status : ''}${fold}</header>${folded ? '' : note + bsfRowsTable(it, mode)}</article>`;
     }
     function bsfSummaryTable(mode) {
       const has = bsfHasData(); const m = has ? bsfCompute() : null; const live = mode === 'view';
@@ -17928,7 +17932,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         const ids = bsfView().items.filter((it) => it.group === s[0]).map((it) => it.id);
         const ap = ids.filter((id) => bsfState.approved.has(id));
         const applied = m ? ap.reduce((a, id) => a + m[id].count, 0) : 0;
-        return `<tr>${s.map((c, i) => `<td class="${i < 2 ? 'l' : 'n'}${live && (i === 3 || i === 4) && Number(String(c).replace(/,/g, '')) > 0 ? ' bsf-pop' : ''}"${live && (i === 3 || i === 4) && Number(String(c).replace(/,/g, '')) > 0 ? ` data-bsf-pop="g:${bsfEsc(s[0])}" title="클릭하면 상세 내역을 팝업으로 봅니다"` : ''}>${bsfEsc(c)}</td>`).join('')}${live ? `<td class="c">${ap.length}/${ids.length}</td><td class="n">${bsfFmt(applied)}</td>` : ''}</tr>`;
+        return `<tr class="bsf-sr bsf-sr-${bsfEsc(s[0])}">${s.map((c, i) => `<td class="${i < 2 ? 'c' : 'n'}${live && (i === 3 || i === 4) && Number(String(c).replace(/,/g, '')) > 0 ? ' bsf-pop' : ''}"${live && (i === 3 || i === 4) && Number(String(c).replace(/,/g, '')) > 0 ? ` data-bsf-pop="g:${bsfEsc(s[0])}" title="클릭하면 상세 내역을 팝업으로 봅니다"` : ''}>${bsfEsc(c)}</td>`).join('')}${live ? `<td class="c">${ap.length}/${ids.length}</td><td class="n">${bsfFmt(applied)}</td>` : ''}</tr>`;
       }).join('');
       return `<table class="bsf-table"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
     }
@@ -17951,6 +17955,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         <section class="bsf-block"><h2>${bsfIsWork() ? '4' : '4'}. 본인 확인 후 정할 항목 (금액순)</h2><p class="bsf-note">이 항목들은 본인 확인이 필요하므로 승인 대상에 포함되지 않으며 화면에서만 확인합니다.</p>${sec4}<ul class="bsf-notes">${bsfView().sec4notes.map((n) => `<li>${bsfEsc(n)}</li>`).join('')}</ul></section>`;
     }
     const BSF_CSS = `
+      .bsf-table tr.bsf-sr-A-1 td { background: #cfe0ff; } .bsf-table tr.bsf-sr-A-1 td:first-child { border-left: 8px solid #3b6fd4; } .bsf-table tr.bsf-sr-A-2 td { background: #ffdcb8; } .bsf-table tr.bsf-sr-A-2 td:first-child { border-left: 8px solid #d9731a; } .bsf-table tr.bsf-sr-A-3 td { background: #cdeec9; } .bsf-table tr.bsf-sr-A-3 td:first-child { border-left: 8px solid #3d9a46; } .bsf-table tr.bsf-sr-A-4 td { background: #f8d0e3; } .bsf-table tr.bsf-sr-A-4 td:first-child { border-left: 8px solid #c9457f; } .bsf-table tr.bsf-sr-A-5 td { background: #e2d6fb; } .bsf-table tr.bsf-sr-A-5 td:first-child { border-left: 8px solid #7a55c7; } .bsf-table tr.bsf-sr-B-1 td { background: #ffee9e; } .bsf-table tr.bsf-sr-B-1 td:first-child { border-left: 8px solid #b89400; } .bsf-table tr.bsf-sr-B-2 td { background: #bfeaee; } .bsf-table tr.bsf-sr-B-2 td:first-child { border-left: 8px solid #148f9c; } .bsf-table tr.bsf-sr-B-3 td { background: #e4d8c8; } .bsf-table tr.bsf-sr-B-3 td:first-child { border-left: 8px solid #8a6d4a; } .bsf-sr td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .bsf-wrap { font-family: inherit; color: #172033; font-size: 13px; line-height: 1.5; }
       .bsf-wrap h2 { font-size: 17px; margin: 22px 0 8px; } .bsf-wrap h3 { font-size: 14.5px; margin: 16px 0 6px; } .bsf-wrap h3 small, .bsf-wrap h4 small { font-weight: 600; color: #64748b; }
       .bsf-wrap h4 { font-size: 13px; margin: 0; flex: 1; min-width: 0; }
@@ -18073,7 +18078,6 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
           <span class="bsf-stat" id="bsfStat">승인 ${ap.length}/${totalItems}개 항목 · 적용 ${bsfFmt(applied)}건 · 선택 ${sel}개</span><span class="sp"></span>
           <button type="button" class="bsf-btn ghost" data-bsf-act="select-all">전체 선택/해제</button>
           <button type="button" class="bsf-btn" data-bsf-act="approve-sel" ${has ? '' : 'disabled'}>선택 항목 승인</button>
-          <button type="button" class="bsf-btn" data-bsf-act="approve-safe" ${has ? '' : 'disabled'}>확실·유력만 일괄 승인</button>
           <button type="button" class="bsf-btn primary" data-bsf-act="approve-all" ${has ? '' : 'disabled'}>전체 일괄 승인</button>
           <button type="button" class="bsf-btn danger" data-bsf-act="revert-sel" ${has ? '' : 'disabled'}>선택 항목 원복</button>
           <button type="button" class="bsf-btn danger" data-bsf-act="revert-all" ${has ? '' : 'disabled'}>전체 원복</button>
