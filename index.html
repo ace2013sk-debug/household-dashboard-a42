@@ -5429,6 +5429,7 @@ window.__TWO_RAW_DEFAULT_DATA = {"summary":{"period":"2025-08 ~ 2026-08","totalT
     let BSF_STD_REGROUP = false;
     function bsfStdRegroup(records) {
       records.forEach((row) => {
+        if (row.type === '이체' && row.main_cat === '2. 가족' && BSF_PERSON.some((p) => p.sub === row.sub_cat)) { Object.assign(row, { group: '가족/대여·상환 이동', category: '가족 간 이동', fixed: '비소비' }); return; }
         if (row.type === '이체' && row.main_cat === '8. 카드 출금') Object.assign(row, { group: '카드대금정산', category: '카드대금', fixed: '비소비' });
         else if (row.type === '지출' && /^생활소비/.test(row.group) && row.main_cat === '5. 사업' && (/^(1\. 청소비|2\. 공과금)$/.test(row.sub_cat) || (row.sub_cat === '5.1.운영비' && !/성현/.test(`${row.sourceName} ${row.member}`)))) Object.assign(row, { group: '쉐하/부동산 비용', category: '쉐어하우스', fixed: '운영비' });
       });
@@ -17351,6 +17352,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       if (bsfState.catMap && bsfState.catMapFor === bsfState.base) return bsfState.catMap;
       const cm = { 수입: new Map(), 지출: new Map(), 이체: new Map() };
       bsfState.base.forEach((b) => { for (let i = 1; i < b.sheet.rows.length; i += 1) { const c = b.cols[i]; if (!c || !cm[c[0]]) continue; const cat = String(c[1] || ''); if (!cat || cat === '미분류') continue; const std = bsfStdOn() ? bsfStd(c[0], cat, String(c[2] || ''), String(b.sheet.rows[i]?.[5] ?? '')) : [cat, String(c[2] || '')]; if (!cm[c[0]].has(std[0])) cm[c[0]].set(std[0], new Set()); if (std[1] && std[1] !== '미분류') cm[c[0]].get(std[0]).add(std[1]); } });
+      if (bsfStdOn()) BSF_PERSON.forEach((p) => { if (!cm.이체.has(p.cat)) cm.이체.set(p.cat, new Set()); cm.이체.get(p.cat).add(p.sub); });
       if (bsfStdOn()) BSF_STD_ADD.forEach(([cat, sub]) => { if (!cm.지출.has(cat)) cm.지출.set(cat, new Set()); cm.지출.get(cat).add(sub); });
       bsfState.catMap = cm; bsfState.catMapFor = bsfState.base; return cm;
     }
@@ -17678,6 +17680,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     // ===== 분류 체계 통일(성현 원본 기준): 성현 파일이 연결돼 있으면 모든 수정 결과를 성현의 대분류·소분류로 맞춤 =====
     // 성현 원본에 없어 사용자가 추가로 확정한 지출 분류
     const BSF_STD_ADD = [['1. 생활비', '1.3. 지혜 용돈'], ['1. 생활비', '1.9. 통신비'], ['2. 부부', '5. 건강'], ['3. 봄이', '2. 식비'], ['3. 봄이', '5. 시터비'], ['3. 봄이', '6. 교육비'], ['4. 부부 외', '3. 가족 의료비'], ['5. 사업', '1. 청소비'], ['5. 사업', '2. 공과금'], ['9. 윤가네', '1. 운영비']];
+    // 사용자가 확정한 가족에게 보낸 돈(지출·이체) → 이체 > 2. 가족 > 지정 소분류. 받은 돈(수입)은 원래 분류를 유지
+    const BSF_PERSON = [{ name: '정정순', cat: '2. 가족', sub: '4. 공주어머니' }, { name: '윤여천', cat: '2. 가족', sub: '4. 공주아버지' }];
     const BSF_STD_LIVING = { '1. 장보기': '1.1. 장보기', '2. 외식비': '1.2. 외식비', '3. 지혜 용돈': '1.3. 지혜 용돈', '6. 관리비': '1.6. 관리비', '7. 교통비': '1.7. 교통비', '8. 주유비': '1.8. 주유비', '9. 통신비': '1.9. 통신비' };
     const BSF_STD_FAMILY = [[/김성현/, '3. 성현', ''], [/윤지혜/, '2. 가족', '1. 아내'], [/윤지현/, '2. 가족', '3. 처제'], [/서정옥/, '2. 가족', '2. 어머니'], [/김영문/, '2. 가족', '3. 아버지'], [/김봄/, '2. 가족', '']];
     const bsfStdOn = () => bsfState.base.some((b) => /^성현/.test(String(b.sheet.source || '')));
@@ -17774,6 +17778,23 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
             items.push({ id: `AUTO-DICT-${short}-${g.from}-${g.to}-${g.cat}-${g.sub || '-'}`, group: BSF_GROUP_OF[g.from + '>' + g.to], no: '', name: `분류 사전: ${tgt} [${short}]`, src, target: tgt, toType: g.to, toCat: g.cat, toSub: g.sub, grade: '확실', detail: g.sub || '-', ops: rows.reduce((a, r) => a + r.ops, 0), rank: bsfRankOf(amount), count: rows.reduce((a, r) => a + r.count, 0), amount, note: '사용자가 분류 사전에 등록한 거래처 분류임.', rows, extra: [] });
           });
         }
+        // 가족 지정 거래: 사용자 분류 사전 다음, 다른 규칙보다 먼저 적용
+        if (bsfStdOn()) BSF_PERSON.forEach((p) => ['지출', '이체'].forEach((from) => {
+          const merch = { m: p.name, rows: [], idx: [], curs: new Map() };
+          for (let i = 1; i < b.sheet.rows.length; i += 1) {
+            const row = b.sheet.rows[i]; const c = b.cols[i]; if (!row || !c || c[0] !== from || claimed.has(si + ':' + i) || String(row[5] ?? '').trim() !== p.name) continue;
+            if (from === '이체' && c[1] === p.cat && c[2] === p.sub) continue;
+            claimed.add(si + ':' + i); claimedBy.set(si + ':' + i, { k: 'PERSON', t: `이체>${p.cat}` });
+            merch.rows.push(row); merch.idx.push([si, i]); merch.curs.set(`${c[1]}\n${c[2]}`, [from, String(c[1]), String(c[2])]);
+          }
+          if (!merch.rows.length) return;
+          covered.add(src + '|' + p.name);
+          const last = merch.rows.slice().sort((x, y) => (stamp(y) > stamp(x) ? 1 : -1))[0]; const curs = [...merch.curs.values()];
+          const amount = merch.rows.reduce((a, r) => a + Math.abs(Number(r[6] || 0)), 0); const method = '체크 안 함(건별)';
+          const tgt = `이체 > ${p.cat} > ${p.sub}`;
+          items.push({ id: `AUTO-PERSON-${short}-${from}-${p.name}`, group: BSF_GROUP_OF[from + '>이체'], no: '', name: `가족 지정(${p.name}): ${tgt} [${short}]`, src, target: tgt, toType: '이체', toCat: p.cat, toSub: p.sub, grade: '확실', detail: p.sub, ops: merch.rows.length, rank: bsfRankOf(amount), count: merch.rows.length, amount, note: '사용자가 확정한 가족 송금 분류임.', extra: [],
+            rows: [{ m: p.name, count: merch.rows.length, amount, ld: String(last[0]), lt: String(last[1]), la: Number(last[6] || 0), cur: curs.map((x) => x.join(' > ')).join(', '), curs, method, ops: merch.rows.length, fixed: merch.idx }] });
+        }));
         // 급여 후보: 같은 파일에서 수입 > 급여로 분류된 100만원 이상 입금의 중앙값을 기준 금액대로 삼음
         const salAmts = []; for (let i = 1; i < b.sheet.rows.length; i += 1) { const c = b.cols[i]; const row = b.sheet.rows[i]; if (c && row && c[0] === '수입' && /급여/.test(String(c[1]))) { const a = Number(row[6] || 0); if (a >= 1000000) salAmts.push(a); } }
         salAmts.sort((x, y) => x - y); const salMed = salAmts.length >= 3 ? salAmts[Math.floor(salAmts.length / 2)] : 0;
