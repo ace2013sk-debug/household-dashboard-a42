@@ -5425,6 +5425,14 @@ window.__TWO_RAW_DEFAULT_DATA = {"summary":{"period":"2025-08 ~ 2026-08","totalT
     let dashboardData = defaultData;
     // AUTO_RECLASS_OFF_V1: 접속 시 분류를 자동으로 바꾸지 않는다. 최초 화면은 엑셀 RAW DATA 숫자와 100% 동일하며, 숫자 수정은 「뱅셀 수정」에서 승인 버튼을 눌렀을 때만 반영한다.
     const AUTO_RECLASS = false;
+    // 분류 이름을 성현 기준으로 바꿔도 카드대금 정산·쉐어하우스 비용의 집계 구분은 유지(「뱅셀 수정」 승인 계산에만 적용)
+    let BSF_STD_REGROUP = false;
+    function bsfStdRegroup(records) {
+      records.forEach((row) => {
+        if (row.type === '이체' && row.main_cat === '8. 카드 출금') Object.assign(row, { group: '카드대금정산', category: '카드대금', fixed: '비소비' });
+        else if (row.type === '지출' && /^생활소비/.test(row.group) && row.main_cat === '5. 사업' && /^(1\. 청소비|2\. 공과금|4\. 운영비)$/.test(row.sub_cat)) Object.assign(row, { group: '쉐하/부동산 비용', category: '쉐어하우스', fixed: '운영비' });
+      });
+    }
     // SALARY_EXCLUDE_TRANSFER_V1: 저장된 분류 중 이체가 급여로 잡힌 행을 같은 규칙으로 다시 분류한다(RAW DATA는 그대로).
     (function reclassifyTransferSalary(data) {
       const records = data.transactionRecords || [];
@@ -15540,6 +15548,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
         return { ...tx, group, category, fixed, inflow: Math.max(tx.amount, 0), outflow: Math.max(-tx.amount, 0) };
       }).filter(Boolean);
       if (AUTO_RECLASS) { markHouseholdTransfers(transactions); applyUserRules(transactions); }
+      if (BSF_STD_REGROUP) bsfStdRegroup(transactions);
 
       if (transactions.length === 0) throw new Error('읽을 수 있는 거래 행이 없습니다.');
       const months = Array.from(new Set(transactions.map((tx) => tx.month))).sort();
@@ -17341,7 +17350,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     function bsfCatMap() {
       if (bsfState.catMap && bsfState.catMapFor === bsfState.base) return bsfState.catMap;
       const cm = { 수입: new Map(), 지출: new Map(), 이체: new Map() };
-      bsfState.base.forEach((b) => { for (let i = 1; i < b.sheet.rows.length; i += 1) { const c = b.cols[i]; if (!c || !cm[c[0]]) continue; const cat = String(c[1] || ''); if (!cat || cat === '미분류') continue; if (!cm[c[0]].has(cat)) cm[c[0]].set(cat, new Set()); const sub = String(c[2] || ''); if (sub && sub !== '미분류') cm[c[0]].get(cat).add(sub); } });
+      bsfState.base.forEach((b) => { for (let i = 1; i < b.sheet.rows.length; i += 1) { const c = b.cols[i]; if (!c || !cm[c[0]]) continue; const cat = String(c[1] || ''); if (!cat || cat === '미분류') continue; const std = bsfStdOn() ? bsfStd(c[0], cat, String(c[2] || ''), String(b.sheet.rows[i]?.[5] ?? '')) : [cat, String(c[2] || '')]; if (!cm[c[0]].has(std[0])) cm[c[0]].set(std[0], new Set()); if (std[1] && std[1] !== '미분류') cm[c[0]].get(std[0]).add(std[1]); } });
+      if (bsfStdOn()) BSF_STD_ADD.forEach(([cat, sub]) => { if (!cm.지출.has(cat)) cm.지출.set(cat, new Set()); cm.지출.get(cat).add(sub); });
       bsfState.catMap = cm; bsfState.catMapFor = bsfState.base; return cm;
     }
     function bsfEditCell(it) {
@@ -17665,6 +17675,69 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         return null;
       };
     }
+    // ===== 분류 체계 통일(성현 원본 기준): 성현 파일이 연결돼 있으면 모든 수정 결과를 성현의 대분류·소분류로 맞춤 =====
+    // 성현 원본에 없어 사용자가 추가로 확정한 지출 분류
+    const BSF_STD_ADD = [['1. 생활비', '1.3. 지혜 용돈'], ['1. 생활비', '1.9. 통신비'], ['2. 부부', '5. 건강'], ['3. 봄이', '2. 식비'], ['3. 봄이', '5. 시터비'], ['3. 봄이', '6. 교육비'], ['4. 부부 외', '3. 가족 의료비'], ['5. 사업', '1. 청소비'], ['5. 사업', '2. 공과금'], ['5. 사업', '4. 운영비'], ['9. 윤가네', '1. 운영비']];
+    const BSF_STD_LIVING = { '1. 장보기': '1.1. 장보기', '2. 외식비': '1.2. 외식비', '3. 지혜 용돈': '1.3. 지혜 용돈', '6. 관리비': '1.6. 관리비', '7. 교통비': '1.7. 교통비', '8. 주유비': '1.8. 주유비', '9. 통신비': '1.9. 통신비' };
+    const BSF_STD_FAMILY = [[/김성현/, '3. 성현', ''], [/윤지혜/, '2. 가족', '1. 아내'], [/윤지현/, '2. 가족', '3. 처제'], [/서정옥/, '2. 가족', '2. 어머니'], [/김영문/, '2. 가족', '3. 아버지'], [/김봄/, '2. 가족', '']];
+    const bsfStdOn = () => bsfState.base.some((b) => /^성현/.test(String(b.sheet.source || '')));
+    // (유형, 대분류, 소분류, 거래처) → 성현 기준 [대분류, 소분류]. 성현 원본에 있는 이름은 그대로 돌려줌
+    function bsfStd(type, cat, sub, desc) {
+      const s = sub && sub !== '미분류' ? sub : '';
+      if (type === '지출') {
+        if (cat === '1. 생활비') return [cat, BSF_STD_LIVING[s] || s];
+        if (cat === '5. 쉐어하우스') return ['5. 사업', s];
+        if (cat === '9. 윤가네') return [cat, s || '1. 운영비'];
+      } else if (type === '수입') {
+        if (cat === '급여') return ['1. 급여', s];
+      } else if (type === '이체') {
+        if (cat === '저축') return ['7. 저축', s];
+        if (cat === '카드대금') return ['8. 카드 출금', s];
+        if (cat === '이체') { const f = BSF_STD_FAMILY.find((x) => x[0].test(String(desc || ''))); return f ? [f[1], f[2]] : ['기타', '']; }
+      }
+      return [cat, s];
+    }
+    // 자동 탐지 결과를 성현 기준으로 바꾸고, 이미 분류돼 있지만 이름이 다른 거래는 「분류 이름 통일」 항목으로 만듦
+    function bsfStdApply(items, claimed) {
+      if (!bsfStdOn()) return items;
+      const out = []; const rowsAmt = (rs) => rs.reduce((a, r) => a + r.amount, 0);
+      const finish = (it) => { it.count = it.rows.reduce((a, r) => a + r.count, 0); it.amount = rowsAmt(it.rows); it.ops = it.rows.reduce((a, r) => a + r.ops, 0); it.rank = bsfRankOf(it.amount); return it; };
+      const label = (type, cat, sub) => `${type} > ${cat}${sub ? ' > ' + sub : ''}`;
+      items.forEach((it) => {
+        const parts = new Map();
+        it.rows.forEach((r) => { const t = bsfStd(it.toType, it.toCat, it.toSub, r.m); const k = t.join('\n'); if (!parts.has(k)) parts.set(k, { t, rows: [] }); parts.get(k).rows.push(r); });
+        let n = 0;
+        parts.forEach(({ t, rows }) => {
+          const [cat, sub] = t;
+          if (parts.size === 1 && cat === it.toCat && sub === (it.toSub || '')) { out.push(it); return; }
+          const tgt = label(it.toType, cat, sub); n += 1;
+          out.push(finish({ ...it, id: `${it.id}~${n}`, name: it.name.includes(it.target) ? it.name.replace(it.target, tgt) : it.name, target: tgt, toCat: cat, toSub: sub, detail: sub || '-', rows }));
+        });
+      });
+      const BG = { 수입: 'B-1', 지출: 'B-2', 이체: 'B-3' }; const groups = new Map();
+      const stamp = (r) => String(r[0]) + ' ' + String(r[1]);
+      bsfState.base.forEach((b, si) => {
+        const src = String(b.sheet.source || ''); const short = src.replace(/_.*$/, '').replace(/\.xlsx$/i, ''); const total = new Map();
+        for (let i = 1; i < b.sheet.rows.length; i += 1) { const d = String(b.sheet.rows[i]?.[5] ?? ''); total.set(d, (total.get(d) || 0) + 1); }
+        for (let i = 1; i < b.sheet.rows.length; i += 1) {
+          const c = b.cols[i]; const row = b.sheet.rows[i]; if (!c || !row || !BG[c[0]] || claimed.has(si + ':' + i)) continue;
+          const type = c[0]; const cat = String(c[1] || ''); if (!cat || cat === '미분류') continue;
+          const sub = c[2] && c[2] !== '미분류' ? String(c[2]) : ''; const desc = String(row[5] ?? '');
+          const [nc, ns] = bsfStd(type, cat, sub, desc); if (nc === cat && ns === sub) continue;
+          claimed.add(si + ':' + i);
+          const key = [si, type, nc, ns].join('|'); if (!groups.has(key)) groups.set(key, { src, short, type, cat: nc, sub: ns, total, merch: new Map() });
+          const g = groups.get(key); if (!g.merch.has(desc)) g.merch.set(desc, { m: desc, rows: [], idx: [], curs: new Map() });
+          const m = g.merch.get(desc); m.rows.push(row); m.idx.push([si, i]); m.curs.set(`${cat}\n${sub || '미분류'}`, [type, cat, String(c[2] || '미분류')]);
+        }
+      });
+      groups.forEach((g) => {
+        const rows = [...g.merch.values()].map((m) => { const last = m.rows.slice().sort((x, y) => (stamp(y) > stamp(x) ? 1 : -1))[0]; const method = m.rows.length === (g.total.get(m.m) || 0) ? (m.rows.length > 1 ? '체크' : '1건만 변경') : '체크 안 함(건별)'; const curs = [...m.curs.values()];
+          return { m: m.m, count: m.rows.length, amount: m.rows.reduce((a, r) => a + Math.abs(Number(r[6] || 0)), 0), ld: String(last[0]), lt: String(last[1]), la: Number(last[6] || 0), cur: curs.map((x) => `${x[0]} > ${x[1]} > ${x[2]}`).join(', '), curs, method, ops: method === '체크' ? 1 : m.rows.length, fixed: m.idx }; }).sort((x, y) => y.amount - x.amount);
+        const tgt = label(g.type, g.cat, g.sub);
+        out.push(finish({ id: `AUTO-STD-${g.type}-${g.cat}-${g.sub || '-'}-${g.short}`, group: BG[g.type], no: '', name: `분류 이름 통일(성현 기준): ${tgt} [${g.short}]`, src: g.src, target: tgt, toType: g.type, toCat: g.cat, toSub: g.sub, grade: '확실', detail: g.sub || '-', note: '이미 분류된 거래의 대분류·소분류 이름을 성현 원본 체계로 맞춤. 본인 확인 후 승인함.', rows, extra: [] }));
+      });
+      return out;
+    }
     function bsfBuildAuto() {
       const items = []; const claimed = new Set(); const covered = new Set(); const t0 = performance.now(); bsfRowXBuild(); const pairs = bsfFindPairs(); const owners = bsfOwnerNames();
       const conflicts = []; const claimedBy = new Map(); const dictList = bsfDictList();
@@ -17860,6 +17933,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         };
         ucg.forEach(emit); sbg.forEach(emit);
       }
+      { const std = bsfStdApply(items, claimed); items.length = 0; std.forEach((it) => items.push(it)); }
       items.sort((x, y) => x.group.localeCompare(y.group) || y.amount - x.amount);
       items.forEach((it, i) => { it.no = String(i + 1); });
       const groups = {}; items.forEach((it) => { groups[it.group] = BSF_AUTO_GROUPS[it.group]; });
@@ -17890,6 +17964,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const Q = { 'name-in': ['판매대금인가, 대납분 회수인가?', '수입 > 사업수입 또는 이체'], 'no-memo': ['누구와의 거래인가?', '상대에 따라 지정'], remit: ['본인 계좌로 보냈는가?', '이체 > 내계좌이체'], refund: ['명세서에 환불이 몇 건인가?', '중복분은 이체'], unknown: ['어떤 가게인가?', '업종에 맞는 지출 항목'], 'big-in': ['내 수입이 맞는가, 돌려받은 돈인가?', '수입 또는 이체'] };
       const sec4 = [...pool.values()].sort((x, y) => y.sum - x.sum).slice(0, 40).map((e, i) => ({ no: 'C' + (i + 1), src: e.src, bm: e.bm, idx: e.idx, name: `${e.m || '(내용 없음)'} [${e.short}] · ${({ 'name-in': '개인 이름 입금', 'no-memo': '적요 없는 입출금', remit: '송금 결제', refund: '환불(지출 양수)', unknown: '업종 불명 결제', 'big-in': '큰 금액 입금' })[e.kind]}`, cur: e.type, count: e.n, merchants: 1, amount: e.sum, q: Q[e.kind][0], to: Q[e.kind][1] }));
       const conclusion = [
+        ...(bsfStdOn() ? ['모든 대분류·소분류는 성현 원본 RAW DATA 체계(사용자가 추가한 항목 포함)로 맞춤. 성현 원본에 대응 항목이 없는 수입 분류는 이름을 그대로 둠.'] : []),
         `일괄 변경을 쓰면 대분류·소분류가 바뀌는 ${bsfFmt(totalCount)}건을 약 ${bsfFmt(totalOps)}회 조작으로 고칠 수 있음(거래처 이름이 같은 거래가 함께 바뀐다는 전제).`,
         `중요 항목(1~3순위, 금액 10,000원 이상) ${bsfFmt(imp.reduce((a, it) => a + it.count, 0))}건은 약 ${bsfFmt(imp.reduce((a, it) => a + it.ops, 0))}회임.`,
         `금액이 큰 순서로 대분류 간 이동(A)을 먼저 하고, 소분류 간 이동(B)을 나중에 함. A만 수입·지출 합계를 바꾸며, 승인하면 수입 ${incDelta >= 0 ? '+' : '-'}${bsfFmt(Math.abs(incDelta))}원, 지출 ${expDelta >= 0 ? '+' : '-'}${bsfFmt(Math.abs(expDelta))}원이 바뀜.`,
@@ -17898,7 +17973,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       BSF_BUILD_MS = performance.now() - t0;
       return { title: '연결된 RAW DATA 분류 수정 레포트(자동 탐지)', base: files.join(', '), date: BSF_DATA.date, groups, conclusion, summary, conflicts: bsfConflictSummary(conflicts),
         top10: items.slice().sort((x, y) => y.amount - x.amount).slice(0, 10).map((it, i) => [String(i + 1), it.group, `${it.no}. ${it.name}`, it.target, String(it.count), bsfFmt(it.amount), String(it.ops), it.grade]),
-        items, sec4, sec4notes: ['후보에 들지 않은 거래처이며 자동 승인 대상이 아님.', '가족·본인 명의 송수금은 이체로 보고, 그 밖의 판단은 본인 확인 후 정함.', '소분류 이름은 각 파일에 실제 있는 이름만 사용하며, 없으면 B 항목을 만들지 않음.'] };
+        items, sec4, sec4notes: ['후보에 들지 않은 거래처이며 자동 승인 대상이 아님.', '가족·본인 명의 송수금은 이체로 보고, 그 밖의 판단은 본인 확인 후 정함.', bsfStdOn() ? '대분류·소분류 이름은 성현 원본 체계를 사용함.' : '소분류 이름은 각 파일에 실제 있는 이름만 사용하며, 없으면 B 항목을 만들지 않음.'] };
     }
     const bsfFmt = (n) => Number(n || 0).toLocaleString('ko-KR');
     const bsfEsc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -17988,7 +18063,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const previousKeys = new Set(transactionMonthKeySelection);
       let nextData = { ...dashboardData };
       if (transactionRows.length) {
-        nextData = analyzeTransactions(transactionRows);
+        BSF_STD_REGROUP = bsfStdOn() && bsfState.approved.size > 0;
+        try { nextData = analyzeTransactions(transactionRows); } finally { BSF_STD_REGROUP = false; }
         const rawSourceNames = Array.from(new Set((previousRaw.sheets || []).map((sheet) => normalize(sheet?.source)).filter(Boolean)));
         if (rawSourceNames.length && nextData.transactionRecords?.length) {
           nextData.transactionRecords = nextData.transactionRecords.map((row) => {
