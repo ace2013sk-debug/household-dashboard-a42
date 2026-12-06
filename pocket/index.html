@@ -4341,6 +4341,11 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 <style id="p22PkCss">/* P22_PK_CHART_V1: 주머니 기호가 붙어 길어진 구분_0 버튼은 줄바꿈 */
 body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
 </style>
+<style id="p22PkColorCss">/* P22_PK_COLOR_V1 */
+#p22PkLegend{position:absolute;right:14px;top:6px;display:flex;align-items:center;gap:10px;font:600 11px/1 Pretendard,sans-serif;color:#475569;z-index:3;background:rgba(255,255,255,.85);padding:4px 8px;border-radius:999px}
+#p22PkLegend span{display:inline-flex;align-items:center;gap:4px}
+#p22PkLegend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+</style>
 </head>
 <body>
   <div class="dashboard-viewport" id="dashboardViewport">
@@ -11908,6 +11913,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           chartSoftColors[index % chartSoftColors.length],
         ])
       );
+      window.p22Fin?.colorMap(majorMonthSeries.map((series) => series.name)).forEach((color, name) => typeDetailSeriesColorByName.set(name, color)); /* P22_PK_COLOR_V1 */
       const typeDetailSeriesColor = (name, fallbackIndex = 0) => (
         typeDetailSeriesColorByName.get(name)
         || chartSoftColors[(fallbackIndex + chartSoftColors.length) % chartSoftColors.length]
@@ -12008,6 +12014,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             : chartSoftColors[fallbackIndex % chartSoftColors.length]
         );
       });
+      { const subPk = window.p22Fin?.pkOf(detail.selectedSubChartMajor); if (subPk) window.p22Fin.colorMap(Array.from(subCategoryColorByName.keys()).filter((n) => !isUnclassifiedCategoryName(n)), subPk).forEach((color, name) => subCategoryColorByName.set(name, color)); } /* P22_PK_COLOR_V1 */
       const subCategoryColor = (name, fallbackIndex = 0) => (
         subCategoryColorByName.get(name)
         || (isUnclassifiedCategoryName(name)
@@ -13343,7 +13350,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         type: 'doughnut',
         data: {
           labels: categoryItems.map((item) => item.name),
-          datasets: [{ data: visualValues, actualValues, counts: categoryItems.map((item) => Number(item.count) || 0), backgroundColor: chartColors, borderWidth: 5, borderColor: '#fff', hoverOffset: 18, spacing: 2 }],
+          datasets: [{ data: visualValues, actualValues, counts: categoryItems.map((item) => Number(item.count) || 0), backgroundColor: window.p22Fin ? window.p22Fin.colorList(categoryItems.map((item) => item.name), chartColors) : chartColors, preserveColors: !!window.p22Fin, borderWidth: 5, borderColor: '#fff', hoverOffset: 18, spacing: 2 }],
         },
         plugins: [doughnutOuterLabelPlugin, doughnutCenterTextPlugin, categoryHoverMemoPlugin],
         options: doughnutChartOptions({
@@ -13433,7 +13440,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       datasets.forEach((dataset) => { dataset.hidden = overviewAllSeriesExcluded; });
       makeChart('overviewTrend', {
         data: { labels, datasets },
-        plugins: [overviewLegendOffsetPlugin, overviewHighlightPlugin, overviewYearBoundaryPlugin, yearBoundaryLineTogglePlugin, overviewAverageReferenceLinesPlugin, zeroBaselinePlugin, overviewCombinedValueLabelPlugin, overviewYearBadgePlugin, overviewAllSeriesButtonPlugin],
+        plugins: [...(window.p22Fin ? [window.p22Fin.segmentsPlugin] : []), overviewLegendOffsetPlugin, overviewHighlightPlugin, overviewYearBoundaryPlugin, yearBoundaryLineTogglePlugin, overviewAverageReferenceLinesPlugin, zeroBaselinePlugin, overviewCombinedValueLabelPlugin, overviewYearBadgePlugin, overviewAllSeriesButtonPlugin],
         options: chartBase({
           // OVERVIEW_TREND_HOVER_OFF_V1: this chart keeps click navigation,
           // but does not show hover tooltips or hover interaction.
@@ -14568,6 +14575,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
         (detail.majorMonthSeries || []).forEach((series, index) => {
           major.set(series.name, isUnclassifiedCategoryName(series.name) ? UNCLASSIFIED_COLOR : chartSoftColors[index % chartSoftColors.length]);
         });
+        window.p22Fin?.colorMap((detail.majorMonthSeries || []).map((series) => series.name)).forEach((color, name) => major.set(name, color));
         const sub = new Map();
         (detail.subChartMonthSeries || []).forEach((series, index) => {
           sub.set(series.name, isUnclassifiedCategoryName(series.name) ? UNCLASSIFIED_COLOR : chartSoftColors[index % chartSoftColors.length]);
@@ -19405,7 +19413,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       (bar.querySelector('.period-control-row') || bar).appendChild(box);
     }
     const parts = [`<button type="button" data-p22="info" class="p22-badge" title="기준과 제외 항목 보기">재무 ⓘ</button>`];
-    const chip = (attr, label, active, title) => `<button type="button" ${attr} class="${active ? 'active' : ''}" aria-pressed="${active}" title="${title || label}">${label}</button>`;
+    const chip = (attr, label, active, title) => { const pk = /data-pk="(.)"/.exec(attr)?.[1]; return `<button type="button" ${attr}${pk ? ` style="border-left:5px solid ${pkSolid(pk)}"` : ''} class="${active ? 'active' : ''}" aria-pressed="${active}" title="${title || label}">${label}</button>`; };
     const SHORT = { '①': '①근로', '②': '②사업', '③': '③투자', '④': '④부동산' };
     if (activeView === 'income-detail' || activeView === 'expense-detail') {
       const list = activeView === 'income-detail' ? ['①', '②'] : ['①', '②', '③', '④'];
@@ -19418,6 +19426,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       parts.push(chip('data-p22="etc"', '9번대 제외', excludeEtc, '9번대(기타·가족 이체) 제외'), `<span class="p22-note" title="선택 기간 이체: 들어온 돈 / 나간 돈">입 <b class="in">+${man(inn)}</b> 출 <b class="out">${man(out)}</b></span>`);
     }
     if (activeView === 'overview') {
+      legend();
       const cost = outsideCosts(selected()).reduce((s, x) => s + x[1], 0);
       parts.push(`<button type="button" data-p22="info" class="p22-warn">손익 밖 비용 ${man(Math.abs(cost))}</button>`);
     }
@@ -19440,6 +19449,78 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
 
   /* ───── 공통 ───── */
   const esc = (s) => escapeHtml(String(s ?? ''));
+  /* P22_PK_COLOR_V1: 주머니 색 */
+  const PK_HUE = { '①': 217, '②': 28, '②③': 342, '③': 272, '④': 168, '⑤': 215 };
+  const PK_RE = /^(①|②③|②|③|④|⑤) /;
+  const PK_LIST = ['①', '②', '②③', '③', '④', '⑤'];
+  const pkOf = (name) => (PK_RE.exec(String(name || '')) || [])[1] || '';
+  const pkSolid = (k) => (k === '⑤' ? '#64748b' : `hsl(${PK_HUE[k]},74%,50%)`);
+  const pkShade = (k, i) => `hsla(${PK_HUE[k]},${k === '⑤' ? 10 : 72}%,${Math.min(64, 40 + (i % 5) * 6)}%,.92)`;
+  function colorMap(names, forcePk) {
+    const m = new Map(); const cnt = {};
+    (names || []).forEach((nm) => {
+      const k = forcePk || pkOf(nm);
+      if (!k || !PK_HUE[k]) return;
+      cnt[k] = cnt[k] ?? 0; m.set(nm, pkShade(k, cnt[k]++));
+    });
+    return m;
+  }
+  function colorList(names, fallback) {
+    const m = colorMap(names);
+    return (names || []).map((n, i) => m.get(n) || fallback[i % fallback.length]);
+  }
+  /* 월별 수입·지출 막대를 주머니별 구간으로 칠한다 (막대 길이·값은 그대로) */
+  let segCache = { src: null, map: null };
+  function segments() {
+    const rec = dashboardData.transactionRecords;
+    if (segCache.src === rec) return segCache.map;
+    const map = {};
+    rec.forEach((r) => {
+      if (r.type !== '수입' && r.type !== '지출') return;
+      const v = r.type === '지출' ? -(Number(r.amount) || 0) : (Number(r.amount) || 0);
+      const key = `${r.type}|${r.monthKey}`; const o = map[key] || (map[key] = {});
+      o[r.pk] = (o[r.pk] || 0) + v;
+    });
+    segCache = { src: rec, map };
+    return map;
+  }
+  const segmentsPlugin = {
+    id: 'p22PkSegments',
+    afterDatasetsDraw(chart) {
+      if (chart.canvas?.id !== 'overviewTrend') return;
+      const ctx = chart.ctx; const labels = chart.data.labels || []; const seg = segments();
+      chart.data.datasets.forEach((ds, di) => {
+        if (ds.label !== '수입' && ds.label !== '지출') return;
+        if (!chart.isDatasetVisible(di)) return;
+        chart.getDatasetMeta(di).data.forEach((el, i) => {
+          const o = seg[`${ds.label}|${labels[i]}`]; if (!o || !el) return;
+          const { x, y, base, width } = el.getProps(['x', 'y', 'base', 'width'], true);
+          if (![x, y, base, width].every(Number.isFinite) || Math.abs(y - base) < 1) return;
+          const parts = PK_LIST.map((k) => [k, Math.max(0, o[k] || 0)]).filter((a) => a[1] > 0);
+          const tot = parts.reduce((a, b) => a + b[1], 0); if (!tot) return;
+          const top = Math.min(y, base); const h = Math.abs(y - base); const dir = y < base ? -1 : 1;
+          ctx.save();
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(x - width / 2, top, width, h, Math.min(width / 2, 6)); else ctx.rect(x - width / 2, top, width, h);
+          ctx.clip();
+          let cum = 0;
+          parts.forEach(([k, v]) => {
+            const a = base + dir * h * (cum / tot); const b = base + dir * h * ((cum + v) / tot); cum += v;
+            ctx.fillStyle = pkSolid(k); ctx.fillRect(x - width / 2, Math.min(a, b), width, Math.abs(b - a) + .5);
+          });
+          ctx.restore();
+        });
+      });
+    },
+  };
+  function legend() {
+    const box = document.getElementById('overviewTrend')?.parentElement; if (!box) return;
+    let el = document.getElementById('p22PkLegend');
+    if (!el) { el = document.createElement('div'); el.id = 'p22PkLegend'; box.appendChild(el); }
+    const html = '<b>주머니 색</b>' + ['①', '②', '③', '④'].map((k) => `<span><i style="background:${pkSolid(k)}"></i>${esc(POCKET_NAME[k])}</span>`).join('');
+    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
+  }
+
   const pkName = (k) => POCKET_NAME[k] || k;
   const sum = (list) => list.reduce((s, r) => s + r.amount, 0);
   const shown = (type, v) => (type === '지출' && expenseSignMode !== 'raw' ? -v : v);
@@ -19491,13 +19572,13 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const total = sum(rows);
     stripRows = {};
     let n = 0;
-    const chip = (label, list, cls) => {
+    const chip = (label, list, cls, pkKey) => {
       const id = n++; stripRows[id] = [`${type} · ${label}`, list];
       const share = total ? Math.round(sum(list) / total * 100) : 0;
-      return `<button type="button" class="${cls}" data-row="${id}" title="${esc(label)} · ${krw.format(list.length)}건 · 눌러서 거래 보기"><b>${esc(label)}</b> ${fmtMoney(shown(type, sum(list)))}${cls === 'pk' ? ` · ${share}% · ${krw.format(list.length)}건` : ''}</button>`;
+      return `<button type="button" class="${cls}" data-row="${id}"${pkKey ? ` style="border-left:5px solid ${pkSolid(pkKey)}"` : ''} title="${esc(label)} · ${krw.format(list.length)}건 · 눌러서 거래 보기"><b>${esc(label)}</b> ${fmtMoney(shown(type, sum(list)))}${cls === 'pk' ? ` · ${share}% · ${krw.format(list.length)}건` : ''}</button>`;
     };
     const pockets = group(rows, 'pk', byPk);
-    const html = `<button type="button" class="tree" data-tree="1">구성표 ▤</button><span class="lv">타입</span>${chip(type, rows, 'tp')}<span class="lv">주머니</span>${pockets.map(([k, l]) => chip(pkName(k), l, 'pk')).join('')}<span class="lv">구분_0</span>${
+    const html = `<button type="button" class="tree" data-tree="1">구성표 ▤</button><span class="lv">타입</span>${chip(type, rows, 'tp')}<span class="lv">주머니</span>${pockets.map(([k, l]) => chip(pkName(k), l, 'pk', k)).join('')}<span class="lv">구분_0</span>${
       group(rows, 'mainCat', (a, b) => Math.abs(sum(b[1])) - Math.abs(sum(a[1]))).map(([k, l]) => chip(k, l, 'c0')).join('')}`;
     if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
   }
@@ -19700,6 +19781,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     monthly: () => MONTHLY.has(activeView),
     pocketName: pkName,
     majorLabel: (r) => `${r.pk} ${r.mainCat}`,
+    colorMap, colorList, pkOf, pkSolid, segmentsPlugin,
     subLabel: (r) => `${r.pk} ${r.subCat}`,
     data: RAW,
   };
