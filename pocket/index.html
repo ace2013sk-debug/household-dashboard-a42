@@ -22963,45 +22963,68 @@ render();
   }
 
   let fitting = false; let obs = null;
-  /* CFP_FLOW_ARROWS_V1: 「우리 집에 대입」 — 도식처럼 자산→소득, 급여→부채, 부채→지출을 색이 다른 물결 화살표로 표시 */
+  /* CFP_FLOW_ARROWS_V2: 「우리 집에 대입」 — 도식처럼 길게 휘도는 물결 화살표 3개. 꼬리·머리 숫자를 색연필 동그라미로 감싸 연결을 분명히 한다.
+     A 자산→소득(초록): 자산 합계 → 임대소득 / B 급여→부채(주황): 급여 → 부채 합계 / C 부채→지출(파랑): 부채 합계 → 지출 합계 */
   const FLOW = [
     { id: 'A', color: '#2F7D5B', label: '자산 → 소득' },
     { id: 'B', color: '#D9822B', label: '급여 → 부채' },
     { id: 'C', color: '#3B6FD4', label: '부채 → 지출' },
   ];
+  function flowSpline(pts) {
+    const out = []; const P = [pts[0], ...pts, pts[pts.length - 1]];
+    for (let i = 1; i < P.length - 2; i += 1) {
+      for (let k = 0; k < 24; k += 1) {
+        const t = k / 24; const t2 = t * t; const t3 = t2 * t;
+        out.push([0, 1].map((c) => 0.5 * ((2 * P[i][c]) + (-P[i - 1][c] + P[i + 1][c]) * t + (2 * P[i - 1][c] - 5 * P[i][c] + 4 * P[i + 1][c] - P[i + 2][c]) * t2 + (-P[i - 1][c] + 3 * P[i][c] - 3 * P[i + 1][c] + P[i + 2][c]) * t3)));
+      }
+    }
+    out.push(pts[pts.length - 1]); return out;
+  }
   function flowWave(pts, amp, period) {
-    const bez = (t) => { const u = 1 - t; return [0, 1].map((k) => u * u * u * pts[0][k] + 3 * u * u * t * pts[1][k] + 3 * u * t * t * pts[2][k] + t * t * t * pts[3][k]); };
-    const N = 80; const base = []; for (let i = 0; i <= N; i += 1) base.push(bez(i / N));
+    const base = flowSpline(pts); const N = base.length - 1;
     let len = 0; const cum = [0]; for (let i = 1; i <= N; i += 1) { len += Math.hypot(base[i][0] - base[i - 1][0], base[i][1] - base[i - 1][1]); cum.push(len); }
     const waves = Math.max(2, Math.round(len / period));
     return base.map((p, i) => {
       const a = base[Math.max(0, i - 1)]; const b = base[Math.min(N, i + 1)]; const dx = b[0] - a[0]; const dy = b[1] - a[1]; const d = Math.hypot(dx, dy) || 1;
-      const s = cum[i] / len; const off = amp * Math.sin(Math.PI * 2 * waves * s) * Math.sin(Math.PI * s);
+      const s = cum[i] / len; const off = amp * Math.sin(Math.PI * 2 * waves * s) * Math.min(1, s * 12, (1 - s) * 12);
       return (i ? 'L' : 'M') + (p[0] - dy / d * off).toFixed(1) + ' ' + (p[1] + dx / d * off).toFixed(1);
     }).join(' ');
   }
-  function flowPos(sec, el) { let x = 0; let y = 0; let e = el; while (e && e !== sec) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { l: x, t: y, r: x + el.offsetWidth, b: y + el.offsetHeight, w: el.offsetWidth, h: el.offsetHeight }; }
+  /* 색연필로 두 번 돌려 그린 듯한 타원 */
+  function flowCircle(c, seed, grow) {
+    const rx = c.w / 2 + 8 + grow; const ry = c.h / 2 + 5 + grow; const cx = c.l + c.w / 2; const cy = c.t + c.h / 2; const pts = [];
+    const turns = 1.14; const n = 56; const a0 = -2.4 + seed;
+    for (let i = 0; i <= n; i += 1) {
+      const th = a0 + (i / n) * turns * Math.PI * 2; const j = 1 + 0.05 * Math.sin(3 * th + seed * 3) + 0.03 * Math.sin(5 * th + seed) + 0.07 * (i / n);
+      pts.push((i ? 'L' : 'M') + (cx + Math.cos(th) * rx * j).toFixed(1) + ' ' + (cy + Math.sin(th) * ry * j - (i / n) * 1.5).toFixed(1));
+    }
+    return pts.join(' ');
+  }
+  function flowPos(sec, el) { let x = 0; let y = 0; let e = el; while (e && e !== sec) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { l: x, t: y, r: x + el.offsetWidth, b: y + el.offsetHeight, w: el.offsetWidth, h: el.offsetHeight, cx: x + el.offsetWidth / 2, cy: y + el.offsetHeight / 2 }; }
   function drawFlow() {
     const sec = document.querySelector(VIEW + ' .cfp-mine'); if (!sec) return;
-    if (!document.getElementById('cfpFlowCss')) { const st = document.createElement('style'); st.id = 'cfpFlowCss'; st.textContent = VIEW + ' .cfp-mine{position:relative}' + VIEW + ' .cfp-mine .cfp-cap{margin:12px 0 10px!important}' + VIEW + ' .cfp-flow{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:3}' + VIEW + ' .cfp-mine h3 small .fl{display:inline-block;width:14px;height:0;border-top:3px solid;margin:0 3px 2px 8px;border-radius:2px;vertical-align:middle}'; document.head.appendChild(st); }
+    if (!document.getElementById('cfpFlowCss')) { const st = document.createElement('style'); st.id = 'cfpFlowCss'; st.textContent = VIEW + ' .cfp-mine{position:relative;padding-right:40px!important}' + VIEW + ' .cfp-v2 .cfp-mine .cfp-two{column-gap:58px!important}' + VIEW + ' .cfp-mine .cfp-cap{margin:12px 0 20px!important}' + VIEW + ' .cfp-flow{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:3}'; document.head.appendChild(st); }
     const h3s = sec.querySelector('h3 small');
-    if (h3s && !h3s.querySelector('.fl')) h3s.insertAdjacentHTML('beforeend', FLOW.map((f) => '<i class="fl" style="border-color:' + f.color + ';background:none;width:14px;height:0;border-radius:2px"></i>' + f.label).join(' '));
+    if (h3s && !h3s.querySelector('.fl')) h3s.insertAdjacentHTML('beforeend', FLOW.map((f) => '<i class="fl" style="display:inline-block;width:14px;height:0;border:0;border-top:3px solid ' + f.color + ';background:none;border-radius:2px;margin:0 3px 2px 8px;vertical-align:middle"></i>' + f.label).join(' '));
     sec.querySelectorAll('.cfp-flow').forEach((e) => e.remove());
     if (!sec.offsetWidth) return;
     if (!sec.dataset.flowObs && window.ResizeObserver) { sec.dataset.flowObs = '1'; new ResizeObserver(() => drawFlow()).observe(sec); }
-    const q = (s) => sec.querySelector(s); const inc = q('.cfp-q.inc'); const exp = q('.cfp-q.exp'); const ast = q('.cfp-q.ast'); const lia = q('.cfp-q.lia'); const job = q('[data-cfp="inc_job"]');
-    if (!inc || !exp || !ast || !lia || !job) return;
-    const I = flowPos(sec, inc); const E = flowPos(sec, exp); const A = flowPos(sec, ast); const L = flowPos(sec, lia); const J = flowPos(sec, job);
-    const gx = (I.r + E.l) / 2; const jy = J.t + J.h / 2;
-    const ax = A.l + A.w * 0.18; const cx = L.r - L.w * 0.18;
+    const q = (s) => sec.querySelector(s);
+    const el = { astT: q('.cfp-q.ast h4 b'), rent: q('[data-cfp="inc_rent"] .v'), job: q('[data-cfp="inc_job"] .v'), liaT: q('.cfp-q.lia h4 b'), expT: q('.cfp-q.exp h4 b'), inc: q('.cfp-q.inc'), exp: q('.cfp-q.exp'), lia: q('.cfp-q.lia') };
+    if (Object.values(el).some((x) => !x)) return;
+    const P = {}; Object.keys(el).forEach((k) => { P[k] = flowPos(sec, el[k]); });
+    const chL = P.inc.r; const chR = P.exp.l; const gapY = P.lia.t - 7; const W = sec.offsetWidth; const gut = P.lia.r + 24;
+    const rx = (c) => c.w / 2 + 8; const ry = (c) => c.h / 2 + 5;
     const paths = [
-      { f: FLOW[0], d: flowWave([[ax, A.t - 2], [ax - 5, A.t - 10], [ax + 5, I.b + 10], [ax, I.b + 3]], 3.5, 13), lx: ax + 9, ly: (A.t + I.b) / 2 + 3, anchor: 'start' },
-      { f: FLOW[1], d: flowWave([[J.r - 4, jy], [gx, jy], [gx, L.t - 6], [L.l + L.w * 0.2, L.t - 3]], 2, 14), lx: L.l + L.w * 0.2 + 24, ly: L.t - 6, anchor: 'start' },
-      { f: FLOW[2], d: flowWave([[cx, L.t - 2], [cx + 5, L.t - 10], [cx - 5, E.b + 10], [cx, E.b + 3]], 3.5, 13), lx: cx - 9, ly: (L.t + E.b) / 2 + 3, anchor: 'end' },
+      { f: FLOW[0], tail: P.astT, head: P.rent, d: flowWave([[P.astT.cx + rx(P.astT), P.astT.cy], [chL + 12, P.astT.cy - 26], [chL + 6, (P.astT.cy + P.rent.cy) / 2], [chL + 14, P.rent.cy + 30], [P.rent.cx + rx(P.rent) + 3, P.rent.cy]], 3, 15) },
+      { f: FLOW[1], tail: P.job, head: P.liaT, d: flowWave([[P.job.cx + rx(P.job), P.job.cy], [chL + 36, P.job.cy + 26], [chL + 40, (P.job.cy + gapY) / 2], [chL + 44, gapY - 4], [P.liaT.cx - 40, gapY - 2], [P.liaT.cx - 8, gapY + 2], [P.liaT.cx, P.liaT.cy - ry(P.liaT) - 3]], 2.5, 14) },
+      { f: FLOW[2], tail: P.liaT, head: P.expT, d: flowWave([[P.liaT.cx + rx(P.liaT), P.liaT.cy], [gut - 4, P.liaT.cy - 10], [gut + 2, (P.liaT.cy + P.expT.cy) / 2], [gut - 4, P.expT.cy + 10], [P.expT.cx + rx(P.expT) + 3, P.expT.cy]], 3, 14) },
     ];
-    const NS = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'cfp-flow'); svg.setAttribute('width', sec.offsetWidth); svg.setAttribute('height', sec.offsetHeight); svg.setAttribute('aria-hidden', 'true');
-    svg.innerHTML = '<defs>' + FLOW.map((f) => '<marker id="cfpAr' + f.id + '" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="' + f.color + '"/></marker>').join('') + '</defs>' +
-      paths.map((p) => '<path d="' + p.d + '" fill="none" stroke="' + p.f.color + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#cfpAr' + p.f.id + ')"/><text x="' + p.lx.toFixed(1) + '" y="' + p.ly.toFixed(1) + '" text-anchor="' + p.anchor + '" font-size="10" font-weight="800" fill="' + p.f.color + '" stroke="#fff" stroke-width="3" paint-order="stroke">' + p.f.label + '</text>').join('');
+    const NS = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'cfp-flow'); svg.setAttribute('width', W); svg.setAttribute('height', sec.offsetHeight); svg.setAttribute('aria-hidden', 'true');
+    let used = new Map();
+    const ring = (c, f, k) => { const g = used.get(c) || 0; used.set(c, g + 1); return '<path d="' + flowCircle(c, k, g * 3) + '" fill="none" stroke="' + f.color + '" stroke-width="2.3" stroke-linecap="round" opacity=".9"/><path d="' + flowCircle(c, k + 0.7, g * 3 + 1.5) + '" fill="none" stroke="' + f.color + '" stroke-width="1.1" stroke-linecap="round" opacity=".45"/>'; };
+    svg.innerHTML = '<defs>' + FLOW.map((f) => '<marker id="cfpAr' + f.id + '" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="' + f.color + '"/></marker>').join('') + '</defs>' +
+      paths.map((p, i) => '<path d="' + p.d + '" fill="none" stroke="' + p.f.color + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#cfpAr' + p.f.id + ')"/>' + ring(p.tail, p.f, i * 1.3) + ring(p.head, p.f, i * 1.3 + 2)).join('');
     sec.appendChild(svg);
   }
   function fit() {
