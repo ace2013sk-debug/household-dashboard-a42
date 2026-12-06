@@ -22111,7 +22111,7 @@ render();
   }
   window.cfpModel = () => { const M = model(); const o = {}; Object.keys(M).forEach((k) => { if (!['list', 'ofIncome', 'avg', 'loanList', 'byMonth', 'astList', 'liaList'].includes(k)) o[k] = M[k]; }); return o; };
 
-  const row = (name, val, tag, tagClass, key) => '<div class="bj-in"' + (key ? ' data-cfp="' + key + '" role="button" tabindex="0" title="누르면 근거 내역"' : ' title="' + esc(name + ' · ' + val) + '"') + '><span class="bj-in-n">' + esc(name) + '</span><span class="bj-in-v">' + esc(val) + '</span><span class="bj-in-s ' + (tagClass || 'mid') + '">' + esc(tag) + '</span></div>';
+  const row = (name, val, tag, tagClass, key) => '<div class="bj-in"' + (key ? ' data-cfp="' + key + '" role="button" tabindex="0" title="' + esc(name + ' · ' + val) + ' · 누르면 상세 기준·근거 내역"' : ' title="' + esc(name + ' · ' + val) + '"') + '><span class="bj-in-n">' + esc(name) + '</span><span class="bj-in-v">' + esc(val) + '</span><span class="bj-in-s ' + (tagClass || 'mid') + '">' + esc(tag) + '</span></div>';
   const ring = (v, color, size) => bjRing(Math.round(v), color, size).replace('/ 100점', '비중 %').replace(/aria-label="[^"]*"/, 'aria-label="비중 ' + Math.round(v) + '%"');
   const dp = (v) => { if (v === null) return '-'; const t = v.toFixed(1); return (Number(t) > 0 ? '+' : '') + (Number(t) === 0 ? '0.0' : t) + '%p'; };
   const card = (icon, title, sub, color, soft, ringHtml, rows, tip) => '<div class="bj-card" style="--bc:' + color + ';--bs:' + soft + '"><div class="bj-head"><span class="bj-ico">' + icon + '</span><div><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></div>' + (ringHtml || '<span></span>') + '</div><div class="bj-body"><div class="bj-rows">' + rows + '</div><div class="bj-tip">' + tip + '</div></div></div>';
@@ -22173,25 +22173,25 @@ render();
 
       const cards = [
         card('💰', '돈의 출발점', '부자: 자산 → 소득 / 중산층: 직업 → 급여', C.invest, SOFT.invest, '',
-          row('자산 소득(임대·배당·이자·로열티)', won(M.assetIncome), share(M.assetIncome, M.totalIncome), M.assetIncome > 0 && M.assetIncome >= L.inc_job ? 'ok' : 'low') +
-          row('급여(직업)', won(L.inc_job), share(L.inc_job, M.totalIncome), 'mid') +
-          row('자산 소득 ÷ 총지출', M.cover < 0 ? '손실' : pct(M.cover), M.cover >= 1 ? '충당' : '부족', M.cover >= 1 ? 'ok' : 'low') +
-          row('총소득 − 총지출', won(left), left >= 0 ? '남음' : '모자람', left >= 0 ? 'ok' : 'low'),
+          row('자산 소득(임대·배당·이자·로열티)', won(M.assetIncome), share(M.assetIncome, M.totalIncome), M.assetIncome > 0 && M.assetIncome >= L.inc_job ? 'ok' : 'low', 'k_asset') +
+          row('급여(직업)', won(L.inc_job), share(L.inc_job, M.totalIncome), 'mid', 'k_job') +
+          row('자산 소득 ÷ 총지출', M.cover < 0 ? '손실' : pct(M.cover), M.cover >= 1 ? '충당' : '부족', M.cover >= 1 ? 'ok' : 'low', 'k_cover') +
+          row('총소득 − 총지출', won(left), left >= 0 ? '남음' : '모자람', left >= 0 ? 'ok' : 'low', 'k_left'),
           '<b>임대소득</b> 임대 수입−월세·공과금·운영비(보증금 제외) [확인 필요]'),
         card('🧾', '지출 패턴', '부자: 세금·주택대출 / 중산층: 5줄', C.consume, SOFT.consume, '',
-          row('두 패턴 공통(세금·주택 대출)', won(L.exp_tax + L.exp_home), share(L.exp_tax + L.exp_home, M.spend), 'mid') +
-          row('중산층 추가(자동차·카드·학자금)', won(midExp), share(midExp, M.spend), midExp ? 'low' : 'ok') +
+          row('두 패턴 공통(세금·주택 대출)', won(L.exp_tax + L.exp_home), share(L.exp_tax + L.exp_home, M.spend), 'mid', 'k_common') +
+          row('중산층 추가(자동차·카드·학자금)', won(midExp), share(midExp, M.spend), midExp ? 'low' : 'ok', 'k_mid') +
           row('부채 상환 합계', won(M.repay), M.list.repay.length + '건', 'mid', 'repay') +
           row('소비·생활비 합계', won(M.consume), share(M.consume, M.spend), 'mid', 'consume'),
           '<b>화살표</b> 중산층은 돈이 부채를 거쳐 지출로 빠져나갑니다.'),
         card('⚖️', '자산·부채 칸', '부자: 자산 채움 / 중산층: 부채 중심', '#8fb2dd', '#e1ecf9', '',
-          row('도식의 자산 5항목 합', won(earning), share(earning, totalAst), earning > totalLia ? 'ok' : 'mid') +
-          row('총부채 ÷ 총자산', pct(totalAst > 0 ? totalLia / totalAst : NaN), totalAst >= totalLia ? '자산 우위' : '부채 우위', totalAst >= totalLia ? 'ok' : 'low') +
-          row('순자산', won(totalAst - totalLia), '현재', 'mid') +
-          row('추정 월 이자 · 금리 미확인', won(M.monthlyInterest) + ' · ' + won(M.unrated), '추정', 'mid'),
+          row('도식의 자산 5항목 합', won(earning), share(earning, totalAst), earning > totalLia ? 'ok' : 'mid', 'k_earn') +
+          row('총부채 ÷ 총자산', pct(totalAst > 0 ? totalLia / totalAst : NaN), totalAst >= totalLia ? '자산 우위' : '부채 우위', totalAst >= totalLia ? 'ok' : 'low', 'k_ratio') +
+          row('순자산', won(totalAst - totalLia), '현재', 'mid', 'k_net') +
+          row('추정 월 이자 · 금리 미확인', won(M.monthlyInterest) + ' · ' + won(M.unrated), '추정', 'mid', 'k_int'),
           '<b>주의</b> 거주용 부동산은 소득을 만들지 않을 수 있습니다 [확인 필요].'),
         card('📈', '세 갈래 비율 추이', '소비 · 부채 상환 · 자산 구입', '#a99bd6', '#ece8f8', '',
-          monthSvg(M) + '<div class="cfp-legend"><i style="background:' + C.consume + '"></i>소비 ' + M.mix[0].toFixed(1) + '% <i style="background:' + C.repay + '"></i>상환 ' + M.mix[1].toFixed(1) + '% <i style="background:' + C.invest + '"></i>자산 구입 ' + M.mix[2].toFixed(1) + '%</div>' +
+          '<div class="cfp-mixbox" data-cfp="k_mix" role="button" tabindex="0" title="월별 세 갈래 비율 · 누르면 상세 기준·근거 내역">' + monthSvg(M) + '<div class="cfp-legend"><i style="background:' + C.consume + '"></i>소비 ' + M.mix[0].toFixed(1) + '% <i style="background:' + C.repay + '"></i>상환 ' + M.mix[1].toFixed(1) + '% <i style="background:' + C.invest + '"></i>자산 구입 ' + M.mix[2].toFixed(1) + '%</div></div>' +
           row('자산 구입 합계', won(M.invest), '총소득 ' + pct(M.ofIncome(M.invest), 0), 'mid', 'invest'),
           '<b>보조 지표</b> 도식의 방향(자산→소득)을 키우는 돈이 자산 구입입니다.'),
       ].join('');
@@ -22303,13 +22303,14 @@ render();
     } finally { fitting = false; }
   }
 
-  function showDetail(label, cols, num, rows, total, how, extra) {
-    const M = model();
-    bjdState = { data: { title: label + ' 근거 내역', cols, num, total, rows }, page: 1, size: 14 };
-    const chips = [extra || vrPeriodLabel(M.keys), '현금 흐름', label + ' ' + fmtMoney(total)];
+  function showDetail(label, cols, num, rows, total, how, extra, ex) {
+    const M = model(); ex = ex || {};
+    bjdState = { data: { title: label + ' 근거 내역', cols, num, total: 'dtotal' in ex ? ex.dtotal : total, rows }, page: 1, size: 14 };
+    const sumText = ex.sumText || fmtMoney(total);
+    const chips = [extra || vrPeriodLabel(M.keys), '현금 흐름', label + ' ' + sumText];
     document.getElementById('bjDetailMeta').innerHTML = chips.map((p, i) => '<button class="raw-data-popup-summary-chip' + (i === chips.length - 1 ? ' total-positive' : '') + '" type="button" disabled>' + esc(p) + '</button>').join(' ');
-    document.getElementById('bjDetailTop').innerHTML = '<section><h4>해당 항목 요약</h4><table class="bjd-kv"><tr><th>항목</th><td>' + esc(label) + '</td></tr><tr><th>합계</th><td>' + esc(fmtMoney(total)) + '</td></tr><tr><th>건수</th><td>' + rows.length + '건</td></tr></table></section>' +
-      '<section><h4>분류 기준</h4><p>' + esc(how) + '</p><p>이름·분류로 판정한 결과이므로 원본 확인이 필요합니다 [확인 필요].</p></section>';
+    document.getElementById('bjDetailTop').innerHTML = '<section><h4>해당 항목 요약</h4><table class="bjd-kv"><tr><th>항목</th><td>' + esc(label) + '</td></tr><tr><th>' + esc(ex.sumName || '합계') + '</th><td>' + esc(sumText) + '</td></tr><tr><th>' + (ex.cntName || '건수') + '</th><td>' + rows.length + (ex.cntName ? '개' : '건') + '</td></tr></table></section>' +
+      '<section><h4>' + (ex.howTitle || '분류 기준') + '</h4>' + String(how).split('\n').map((t) => '<p>' + esc(t) + '</p>').join('') + '<p>이름·분류로 판정한 결과이므로 원본 확인이 필요합니다 [확인 필요].</p></section>';
     bjdPage(); const pop = document.getElementById('bjDetail'); pop.hidden = false; document.getElementById('bjDetailBody').scrollTop = 0; document.getElementById('bjDetailClose').focus();
   }
   const HOW = {
@@ -22324,8 +22325,58 @@ render();
     exp_card: '소비 중 내용이 카드사 대금 결제 이름(카드 사용 내역과 중복 가능)', exp_loan: '부채 상환 중 주택·자동차·학자금이 아닌 금액',
     exp_life: '소비 중 세금·카드 대금이 아닌 금액',
   };
+  /* CFP_CARD_POPUP_V1: 카드 항목별 상세 기준·근거 */
+  function cardDetail(key, M) {
+    const L = M.line; const won = (v) => fmtMoney(Math.round(v));
+    const tx = (keys) => { const out = []; keys.forEach((k) => (M.list[k] || []).forEach((x) => out.push(x))); return out; };
+    const TXC = ['날짜', '엑셀', '타입', '대분류', '소분류', '내용', '금액', '결제수단'];
+    const txRows = (list) => list.slice().sort((a, b) => b.a - a.a).map(({ r, a }) => [String(r.date || '-'), r.member || '-', r.type || '-', r.mainCat || '-', r.subCat || '-', String(r.desc || '-'), a, r.payment || '-']);
+    const names = (ks) => ks.map((k) => NAMES[k]).join(' + ');
+    const hows = (ks) => ks.map((k) => '· ' + NAMES[k] + ': ' + HOW[k]).join('\n');
+    const totalAst = sum(AST, ([k]) => M.astLines[k]); const totalLia = sum(LIA, ([k]) => M.liaLines[k]);
+    const earnK = ['home', 'stock', 'bond', 'note', 'ip'];
+    const earning = sum(earnK, (k) => M.astLines[k]);
+    const incLines = INC.map(([k, n]) => ['소득', n, L[k], (M.list[k] || []).length]);
+    const expLines = EXP.map(([k, n]) => ['지출', n, L[k], (M.list[k] || []).length]);
+    const astLines = AST.map(([k, n]) => ['자산', n, M.astLines[k], M.astList[k].length]);
+    const liaLines = LIA.map(([k, n]) => ['부채', n, M.liaLines[k], M.liaList[k].length]);
+    const CC = ['구분', '항목', '금액', '건수'];
+    const comp = (label, rows, how, ex) => showDetail(label, CC, [2, 3], rows, 0, how, '계산 내역', Object.assign({ dtotal: null, howTitle: '계산식·기준', cntName: '구성' }, ex));
+    const ratio = (v) => (isFinite(v) ? (v * 100).toFixed(1) + '%' : '-');
+    if (key === 'k_asset') { const l = tx(['inc_rent', 'inc_div', 'inc_int', 'inc_roy']); showDetail('자산 소득(임대·배당·이자·로열티)', TXC, [6], txRows(l), M.assetIncome, '자산 소득 = ' + names(['inc_rent', 'inc_div', 'inc_int', 'inc_roy']) + '의 합\n' + hows(['inc_rent', 'inc_div', 'inc_int', 'inc_roy']), '기간 합계'); return; }
+    if (key === 'k_job') { openDetail('inc_job'); return; }
+    if (key === 'k_common') { const l = tx(['exp_tax', 'exp_home']); showDetail('두 패턴 공통(세금·주택 대출)', TXC, [6], txRows(l), L.exp_tax + L.exp_home, '부자·중산층 모두에게 나타나는 지출 = 세금 + 주택 대출 상환\n' + hows(['exp_tax', 'exp_home']), '기간 합계'); return; }
+    if (key === 'k_mid') { const l = tx(['exp_car', 'exp_card', 'exp_stu']); showDetail('중산층 추가(자동차·카드·학자금)', TXC, [6], txRows(l), L.exp_car + L.exp_card + L.exp_stu, '중산층 패턴에서 추가되는 지출 = 자동차 대출 + 카드 대금 + 학자금 대출 상환\n' + hows(['exp_car', 'exp_card', 'exp_stu']) + '\n해당 거래가 없으면 0건으로 표시됩니다.', '기간 합계'); return; }
+    if (key === 'k_earn') {
+      const rows = []; earnK.forEach((k) => { const n = AST.find((a) => a[0] === k)[1]; M.astList[k].forEach((x) => rows.push([n, String(x.name || '-'), String(x.category || x.kind || '-'), Number(x.amount) || 0])); });
+      rows.sort((a, b) => b[3] - a[3]);
+      showDetail('도식의 자산 5항목 합', ['구분', '이름', '앱 분류', '금액'], [3], rows, earning, '도식의 자산 5항목 = 부동산 + 주식·ETF + 채권 + 어음 + 지식재산권의 현재 잔액\n자산 데이터의 항목명·분류로 도식의 칸에 배치합니다. 전체 자산 대비 ' + ratio(totalAst ? earning / totalAst : NaN), '현재 잔액'); return;
+    }
+    if (key === 'k_cover') {
+      const rows = [].concat(['inc_rent', 'inc_div', 'inc_int', 'inc_roy'].map((k) => ['분자', NAMES[k], L[k], (M.list[k] || []).length]), [['분자 합계', '자산 소득', M.assetIncome, 0], ['분모', '소비·생활비', M.consume, M.list.consume.length], ['분모', '부채 상환', M.repay, M.list.repay.length], ['분모 합계', '총지출', M.spend, 0]]);
+      comp('자산 소득 ÷ 총지출', rows, '자산 소득 ÷ 총지출 = ' + won(M.assetIncome) + ' ÷ ' + won(M.spend) + ' = ' + ratio(M.cover) + '\n100% 이상이면 자산 소득만으로 지출을 충당(부자 패턴 기준), 미만이면 부족입니다.\n총지출 = 소비·생활비 + 부채 상환', { sumName: '비율', sumText: ratio(M.cover) }); return;
+    }
+    if (key === 'k_left') {
+      comp('총소득 − 총지출', [].concat(incLines, [['소득 합계', '총소득', M.totalIncome, 0]], expLines, [['지출 합계', '총지출', M.spend, 0], ['결과', '총소득 − 총지출', M.totalIncome - M.spend, 0]]), '총소득 − 총지출 = ' + won(M.totalIncome) + ' − ' + won(M.spend) + ' = ' + won(M.totalIncome - M.spend) + '\n양수면 남음, 음수면 모자람입니다. 가족 간 이동 수입·지출은 제외합니다.', { sumName: '차액', sumText: won(M.totalIncome - M.spend) }); return;
+    }
+    if (key === 'k_ratio') {
+      comp('총부채 ÷ 총자산', [].concat(astLines, [['자산 합계', '총자산', totalAst, 0]], liaLines, [['부채 합계', '총부채', totalLia, 0]]), '총부채 ÷ 총자산 = ' + won(totalLia) + ' ÷ ' + won(totalAst) + ' = ' + ratio(totalAst > 0 ? totalLia / totalAst : NaN) + '\n100% 미만이면 자산 우위, 이상이면 부채 우위입니다.\n자산·부채는 현재 잔액이며 이름·분류로 칸에 배치합니다.', { sumName: '비율', sumText: ratio(totalAst > 0 ? totalLia / totalAst : NaN) }); return;
+    }
+    if (key === 'k_net') {
+      comp('순자산', [].concat(astLines, [['자산 합계', '총자산', totalAst, 0]], liaLines, [['부채 합계', '총부채', totalLia, 0], ['결과', '순자산', totalAst - totalLia, 0]]), '순자산 = 총자산 − 총부채 = ' + won(totalAst) + ' − ' + won(totalLia) + ' = ' + won(totalAst - totalLia) + '\n현재 잔액 기준입니다.', { sumName: '순자산', sumText: won(totalAst - totalLia) }); return;
+    }
+    if (key === 'k_int') {
+      const rows = M.loanList.map((l) => { const ok = Number(l.rate) > 0; return [String(l.name || '-'), Number(l.balance) || 0, ok ? (Number(l.rate) * 100).toFixed(2).replace(/\.?0+$/, '') + '%' : '미확인', ok ? (Number(l.balance) || 0) * Number(l.rate) / 12 : 0, ok ? '추정' : '금리 미확인 [확인 필요]']; });
+      showDetail('추정 월 이자 · 금리 미확인', ['대출', '잔액', '금리(연)', '추정 월 이자', '비고'], [1, 3], rows, M.monthlyInterest, '추정 월 이자 = Σ(대출 잔액 × 연 금리 ÷ 12) = ' + won(M.monthlyInterest) + '\n금리가 없는 대출은 계산에서 빠지며, 그 잔액 합계가 「금리 미확인」 ' + won(M.unrated) + '입니다.\n받은 임대 보증금은 대출에서 제외합니다.', '현재 잔액', { sumName: '추정 월 이자', cntName: '대출', howTitle: '계산식·기준' }); return;
+    }
+    if (key === 'k_mix') {
+      const rows = M.byMonth.map((d) => [d.m, d.consume, d.repay, d.invest, d.mix[0].toFixed(1) + '%', d.mix[1].toFixed(1) + '%', d.mix[2].toFixed(1) + '%']);
+      showDetail('세 갈래 비율 추이', ['월', '소비·생활비', '부채 상환', '자산 구입', '소비 %', '상환 %', '자산 구입 %'], [1, 2, 3], rows, M.three, '세 갈래 비율 = 각 갈래 ÷ (소비·생활비 + 부채 상환 + 자산 구입), 월별\n소비·생활비 ' + M.mix[0].toFixed(1) + '% · 부채 상환 ' + M.mix[1].toFixed(1) + '% · 자산 구입 ' + M.mix[2].toFixed(1) + '% (기간 전체)\n' + ['consume', 'repay', 'invest'].map((k) => '· ' + { consume: '소비·생활비', repay: '부채 상환', invest: '자산 구입' }[k] + ': ' + HOW[k]).join('\n'), '월별', { sumName: '세 갈래 합계', cntName: '월', howTitle: '계산식·기준' }); return;
+    }
+  }
   function openDetail(key, sub) {
     const M = model();
+    if (/^k_/.test(String(key))) { cardDetail(key, M); return; }
     if (key === 'ast' || key === 'lia') {
       const def = key === 'ast' ? AST : LIA; const src = key === 'ast' ? M.astList : M.liaList; const amt = key === 'ast' ? 'amount' : 'balance';
       const rows = []; def.forEach(([k, n]) => src[k].forEach((x) => rows.push([n, String(x.name || '-'), String(x.category || x.kind || '-'), Number(x[amt]) || 0])));
@@ -22386,7 +22437,7 @@ render();
     }).join('\n').trim();
     let css = '';
     [...document.styleSheets].forEach((s) => { try { css += walk(s.cssRules) + '\n'; } catch (e) { /* 외부 시트 */ } });
-    css += VIEW + ' [data-cfp]{cursor:pointer}' + VIEW + ' .cfp-note{font-size:11px!important;color:#777}' +
+    css += VIEW + ' .bj-in[data-cfp]:hover,' + VIEW + ' .cfp-mixbox[data-cfp]:hover{background:#fff6dc;border-radius:6px}' + VIEW + ' .cfp-mixbox{padding:2px 0}' + VIEW + ' [data-cfp]{cursor:pointer}' + VIEW + ' .cfp-note{font-size:11px!important;color:#777}' +
       VIEW + ' .cfp-legend{font-size:10.5px;color:#666;text-align:center}' + VIEW + ' .cfp-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 3px 0 6px}' +
       VIEW + ' .bj-grid1 .bj-grade{font-size:13px}' + VIEW + ' .bj-grid1 .bj-totalrow p{font-size:11.5px}' + VIEW + ' .bj-in-v{max-width:170px}' + VIEW + ' .bj-in{min-width:0}' +
       '#cfpRulePop .bj-pop-h{cursor:default}#cfpRulePop h4{margin:10px 0 4px;font-size:13.5px}#cfpRulePop p{margin:4px 0;font-size:12.5px;line-height:1.55}#cfpRulePop li{font-size:12.5px}' +
