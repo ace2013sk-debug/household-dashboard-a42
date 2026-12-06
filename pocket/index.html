@@ -4338,6 +4338,9 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 
 #view-rich-dad .bj-grid1{grid-template-columns:1.15fr .7fr 1.15fr}
 </style>
+<style id="p22PkCss">/* P22_PK_CHART_V1: 주머니 기호가 붙어 길어진 구분_0 버튼은 줄바꿈 */
+body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
+</style>
 </head>
 <body>
   <div class="dashboard-viewport" id="dashboardViewport">
@@ -11378,6 +11381,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
     }
 
     function typeMajorName(row) {
+      if (row?.fin && window.p22Fin) return window.p22Fin.majorLabel(row); /* P22_PK_CHART_V1 */
       return normalize(row?.mainCat || row?.group || row?.type || '미분류') || '미분류';
     }
 
@@ -12756,10 +12760,22 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       if (kind === 'income' && window.p22Fin?.on()) {
         const map = new Map();
         filteredTransactionRecords(data).filter((row) => row.type === '수입').forEach((row) => {
-          const item = map.get(row.subCat) || { name: row.subCat, amount: 0, count: 0 };
-          item.amount += Number(row.amount) || 0; item.count += 1; map.set(row.subCat, item);
+          const nm = window.p22Fin.subLabel(row);
+          const item = map.get(nm) || { name: nm, amount: 0, count: 0 };
+          item.amount += Number(row.amount) || 0; item.count += 1; map.set(nm, item);
         });
         const items = orderByCategory(Array.from(map.values()).filter((item) => item.amount > 0).sort((a, b) => b.amount - a.amount));
+        const total = items.reduce((sum, item) => sum + item.amount, 0);
+        return total ? { total, categoryItems: items.map((item) => ({ ...item, ratio: item.amount / total })) } : null;
+      }
+      if (kind === 'expense' && window.p22Fin?.on()) { /* P22_PK_CHART_V1: 지출 = 주머니 + 구분_0 */
+        const map = new Map();
+        filteredTransactionRecords(data).filter((row) => row.type === '지출').forEach((row) => {
+          const name = window.p22Fin.majorLabel(row);
+          const item = map.get(name) || { name, amount: 0, count: 0 };
+          item.amount -= Number(row.amount) || 0; item.count += 1; map.set(name, item);
+        });
+        const items = orderByCategory(Array.from(map.values()).filter((item) => item.amount > 0));
         const total = items.reduce((sum, item) => sum + item.amount, 0);
         return total ? { total, categoryItems: items.map((item) => ({ ...item, ratio: item.amount / total })) } : null;
       }
@@ -12807,7 +12823,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       filteredTransactionRecords(data)
         .filter((row) => normalize(row.type) === typeLabel)
         .forEach((row) => {
-          const name = normalize((row.fin && kind === 'income' ? row.subCat : row.mainCat) || row.group || '미분류') || '미분류';
+          const name = normalize((row.fin && kind === 'income' ? window.p22Fin.subLabel(row) : row.fin ? window.p22Fin.majorLabel(row) : row.mainCat) || row.group || '미분류') || '미분류';
           const signed = Number(row.amount) || 0;
           const amount = kind === 'income' ? Math.max(0, signed) : expenseDisplayAmount(Math.max(0, -signed));
           if (!amount) return;
@@ -15096,9 +15112,9 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
         if (monthKey && rowMonthKey !== monthKey) return false;
         if (monthKeys.length && !monthKeys.includes(rowMonthKey)) return false;
         if (typeLabels.length && !typeLabels.includes(normalize(row.type))) return false;
-        if (major && normalize(row.mainCat) !== normalize(major)) return false;
+        if (major && normalize(row.mainCat) !== normalize(major) && !(row.fin && normalize(window.p22Fin.majorLabel(row)) === normalize(major))) return false;
         if (pocket && window.p22Fin.pocketName(row.pk) !== pocket) return false;
-        if (sub && normalize(row.subCat) !== normalize(sub)) return false;
+        if (sub && normalize(row.subCat) !== normalize(sub) && !(row.fin && normalize(window.p22Fin.subLabel(row)) === normalize(sub))) return false;
         return true;
       });
       const fin = !!window.p22Fin?.on();
@@ -19291,8 +19307,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     RAW.rows.forEach((r) => {
       if (sel && r[C.t] === kind) {
         if (r[C.pk] === '②③') {
-          if (sel === '②') out.push(toRecord(r, src, r[C.sp]));
-          if (sel === '③') out.push(toRecord(r, src, r[C.a] - r[C.sp]));
+          if (sel === '②') out.push({ ...toRecord(r, src, r[C.sp]), pk: '②' });
+          if (sel === '③') out.push({ ...toRecord(r, src, r[C.a] - r[C.sp]), pk: '③' });
           return;
         }
         if (r[C.pk] !== sel) return;
@@ -19658,7 +19674,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   }
 
   /* ───── 화면 글자: 대분류 → 구분_0, 소분류 → 구분_1 ───── */
-  const rename = (t) => t.replace(/대분류/g, '구분_0').replace(/소분류/g, '구분_1');
+  const rename = (t) => t.replace(/대분류 별/g, '주머니 › 구분_0 별').replace(/대분류/g, '구분_0').replace(/소분류/g, '구분_1');
   function relabel(node) {
     if (node.nodeType === 3) {
       if (/[대소]분류/.test(node.nodeValue) && !/^(SCRIPT|STYLE)$/.test(node.parentNode?.nodeName)) node.nodeValue = rename(node.nodeValue);
@@ -19683,6 +19699,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     on: () => true,
     monthly: () => MONTHLY.has(activeView),
     pocketName: pkName,
+    majorLabel: (r) => `${r.pk} ${r.mainCat}`,
+    subLabel: (r) => `${r.pk} ${r.subCat}`,
     data: RAW,
   };
   new MutationObserver((list) => list.forEach((m) => (m.type === 'characterData' ? relabel(m.target) : m.addedNodes.forEach(relabel))))
