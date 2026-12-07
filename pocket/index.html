@@ -4338,7 +4338,11 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 
 #view-rich-dad .bj-grid1{grid-template-columns:1.15fr .7fr 1.15fr}
 </style>
-<style id="p22ScopeCss">/* P22_SCOPE_V1: 집계 기간 기준 버튼 */
+<style id="p22ScopeCss">/* P22_YEARMODE_V1 */
+body.p22-ym #globalMonthSlicer .period-year-months{display:none}
+.p22-scope .p22-sl.ym{margin-left:12px;color:#334155;font-weight:800}
+.p22-scope .p22-sb.ymb.active{background:#6d5bd0;border-color:#6d5bd0}
+/* P22_SCOPE_V1: 집계 기간 기준 버튼 */
 .p22-scope{flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:0 0 10px;padding:8px 14px;border-radius:18px;background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(255,255,255,.78));box-shadow:0 6px 18px rgba(64,93,230,.06)}
 .p22-scope .p22-sl{font-size:11px;font-weight:800;color:#334155;margin-right:2px}
 .p22-scope .p22-sl.sub{margin-left:8px;color:#64748b;font-weight:700}
@@ -7029,6 +7033,7 @@ function makeChart(id, config) {
       const label = String(typeof this?.getLabelForValue === 'function' ? this.getLabelForValue(value) : value);
       const match = label.match(/^(\d{4})[-./](\d{1,2})$/);
       if (!match) return categoryTick.call(this, value);
+      { const y1 = window.p22Fin?.ymKey?.(label); if (y1) return y1; }
       return [`${match[1].slice(-2)}년`, `${Number(match[2])}월`];
     }
 
@@ -7036,6 +7041,7 @@ function makeChart(id, config) {
       const label = String(typeof this?.getLabelForValue === 'function' ? this.getLabelForValue(value) : value);
       const match = label.match(/^(\d{4})[-./](\d{1,2})$/);
       if (!match) return categoryTick.call(this, value);
+      { const y1 = window.p22Fin?.ymKey?.(label); if (y1) return y1; }
       return `${Number(match[2])}월`;
     }
 
@@ -9276,6 +9282,7 @@ function makeChart(id, config) {
         const monthText = (label, index) => {
           if (!monthOnly) return String(label || '');
           const key = String(monthKeys[index] || '');
+          { const y1 = window.p22Fin?.ymKey?.(key); if (y1) return y1; }
           if (/^\d{4}-\d{2}$/.test(key)) return `${Number(key.slice(5, 7))}월`;
           const match = String(label || '').match(/(\d{1,2})\s*월/);
           if (match) return `${Number(match[1])}월`;
@@ -10907,7 +10914,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const monthKeys = availableTransactionMonthKeys(dashboardData).filter((m) => selected.has(m)).sort().reverse();
       const rows = bankDataModel(transactionRecordsForSelectedRawSources(dashboardData), monthKeys);
       const periods = ['total', 'avg', ...monthKeys];
-      const label = (p) => (p === 'total' ? '총계' : p === 'avg' ? '월평균' : `${parseMonthKey(p).year}년 ${parseMonthKey(p).month}월`);
+      const label = (p) => (p === 'total' ? (window.p22Fin?.ym?.() === 'avg' && window.p22Fin.ymKey('2019-01') ? '평균 합계' : '총계') : p === 'avg' ? (window.p22Fin?.ymKey?.('2019-01') ? '연평균' : '월평균') : (window.p22Fin?.ymKey?.(p) || `${parseMonthKey(p).year}년 ${parseMonthKey(p).month}월`));
       const amountCell = (row, p) => {
         const value = Math.round(p === 'total' ? row.total : p === 'avg' ? row.average : row.amounts[p]);
         const shown = row.kind.startsWith('expense') && expenseSignMode === 'raw' ? -value : value;
@@ -11848,7 +11855,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       if (!keys.length) return '-';
       const label = (monthKey) => {
         const { year, month } = parseMonthKey(monthKey);
-        return year && month ? `${year}년 ${month}월` : monthLabelFromKey(monthKey);
+        return window.p22Fin?.ymKey?.(monthKey) || (year && month ? `${year}년 ${month}월` : monthLabelFromKey(monthKey));
       };
       if (keys.length === 1) return label(keys[0]);
       return `${label(keys[0])} ~ ${label(keys[keys.length - 1])} · ${keys.length}개월`;
@@ -15140,8 +15147,8 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       const fin = !!window.p22Fin?.on();
       const headers = fin ? ['귀속월', '거래일', '엑셀', '타입', '주머니', '구분_0', '구분_1', '내용', '금액', '결제수단', '호점·비고'] : ['날짜', '엑셀', '타입', '대분류', '소분류', '내용', '금액', '결제수단'];
       const values = fin ? (row) => [
-        monthLabelFromKey(row.monthKey), row.dateLabel, row.member, row.type, window.p22Fin.pocketName(row.pk), row.mainCat, row.subCat, row.desc || '-',
-        Number(row.amount).toLocaleString('ko-KR'), row.payment || '-', [row.ho, row.g3, row.mk].filter(Boolean).join(' / ') || '-',
+        monthLabelFromKey(row.rm || row.monthKey), row.dateLabel, row.member, row.type, window.p22Fin.pocketName(row.pk), row.mainCat, row.subCat, row.desc || '-',
+        Number(row.amtRaw ?? row.amount).toLocaleString('ko-KR'), row.payment || '-', [row.ho, row.g3, row.mk].filter(Boolean).join(' / ') || '-',
       ] : (row) => [
         row.dateLabel || row.date || '-',
         row.member || ownerNameFromSource(row.sourceName) || '-',
@@ -19298,6 +19305,16 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   };
   let scope = 'r12';
   let RAW = scoped(scope);
+  /* P22_YEARMODE_V1: 보기 방식 m(월별) | sum(연도별 총액) | avg(연도별 월평균) */
+  let ym = 'm';
+  const YM_VIEWS = new Set(['overview', 'income-detail', 'expense-detail', 'transfer-detail', 'bankdata']);
+  const ymActive = (v = activeView) => ym !== 'm' && YM_VIEWS.has(v);
+  const NM = ALL.all.reduce((o, m) => { o[m.slice(0, 4)] = (o[m.slice(0, 4)] || 0) + 1; return o; }, {});
+  const YKEYS = YEARS.map((y) => `${y}-01`);
+  const yrec = (rec, r) => {
+    const Y = r[0].slice(0, 4); const a = rec.amount / (ym === 'avg' ? (NM[Y] || 1) : 1);
+    return { ...rec, rm: rec.monthKey, amtRaw: rec.amount, monthKey: `${Y}-01`, date: `${Y}-01-01`, year: +Y, month: 1, amount: a, inflow: Math.max(a, 0), outflow: Math.max(-a, 0) };
+  };
   const C = Object.fromEntries(ALL.cols.map((k, i) => [k, i]));
   const MONTHLY = new Set(['overview', 'income-detail', 'expense-detail', 'transfer-detail']);
   const DETAIL = { 'income-detail': ['income', '수입'], 'expense-detail': ['expense', '지출'], 'transfer-detail': ['transfer', '이체'] };
@@ -19335,30 +19352,35 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const sel = pocket[view] || '';
     const kind = view === 'income-detail' ? '수입' : view === 'expense-detail' ? '지출' : '';
     const out = [];
-    RAW.rows.forEach((r) => {
+    const Yv = ym !== 'm' && YM_VIEWS.has(view || activeView);
+    const T = (r, sr, a) => (Yv ? yrec(toRecord(r, sr, a), r) : toRecord(r, sr, a));
+    (Yv ? ALL.rows : RAW.rows).forEach((r) => {
       if (sel && r[C.t] === kind) {
         if (r[C.pk] === '②③') {
-          if (sel === '②') out.push({ ...toRecord(r, src, r[C.sp]), pk: '②' });
-          if (sel === '③') out.push({ ...toRecord(r, src, r[C.a] - r[C.sp]), pk: '③' });
+          if (sel === '②') out.push({ ...T(r, src, r[C.sp]), pk: '②' });
+          if (sel === '③') out.push({ ...T(r, src, r[C.a] - r[C.sp]), pk: '③' });
           return;
         }
         if (r[C.pk] !== sel) return;
       }
       if (view === 'transfer-detail' && excludeEtc && r[C.t] === '이체' && /^9-/.test(r[C.c0])) return;
-      out.push(toRecord(r, src));
+      out.push(T(r, src));
     });
     // 성현·지혜 선택은 여기에서 걸러야 카드·차트·팝업이 모두 같은 범위가 된다
     return transactionRecordsForSelectedRawSources({ ...dashboardData, transactionRecords: out });
   }
   function put(obj, records) {
     obj.transactionRecords = records;
-    obj.months = RAW.months.slice();
-    obj.monthLabels = RAW.months.map(monthLabelFromKey);
-    if (obj.summary) obj.summary = { ...obj.summary, period: `${RAW.months[0]} ~ ${RAW.months[RAW.months.length - 1]}` };
+    const yv = ymActive();
+    const ms = yv ? YKEYS : RAW.months;
+    obj.months = ms.slice();
+    obj.monthLabels = ms.map(monthLabelFromKey);
+    if (obj.summary) obj.summary = { ...obj.summary, period: yv ? `${ALL.all[0]} ~ ${ALL.all[ALL.all.length - 1]}` : `${RAW.months[0]} ~ ${RAW.months[RAW.months.length - 1]}` };
   }
   /* 현재 화면(주머니·9번대 필터 포함)에 맞는 원장을 dashboardData에 넣는다 */
   function swap(view) {
     document.body.classList.toggle('p22-fin', MONTHLY.has(view));
+    document.body.classList.toggle('p22-ym', ymActive(view));
     setLabels(MONTHLY.has(view));
     put(dashboardData, build(view));
     try { const k = currentPeriodKpiData(dashboardData); dashboardData.summary = { ...dashboardData.summary, score: k.score, grade: k.grade }; } catch (e) { /* 점수는 화면 진입 뒤 다시 계산 */ }
@@ -19373,8 +19395,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   function setLabels(on) {
     const small = document.getElementById('kpiSavingRate')?.closest('.kpi')?.querySelector('small');
     if (small) small.textContent = on ? '손익 및 수익률' : '추정 저축액 및 저축 비율';
-    const h2 = [...document.querySelectorAll('#view-overview h2')].find((e) => e.textContent.startsWith('월별 수입'));
-    if (h2) h2.textContent = on ? '월별 수입 · 지출 · 손익' : '월별 수입 · 지출 · 추정 저축액';
+    const h2 = [...document.querySelectorAll('#view-overview h2')].find((e) => /^(월별|연도별) 수입/.test(e.textContent));
+    if (h2) h2.textContent = ymActive() ? `연도별 수입 · 지출 · 손익 (${ym === 'sum' ? '연 총액' : '월평균'})` : on ? '월별 수입 · 지출 · 손익' : '월별 수입 · 지출 · 추정 저축액';
   }
 
   /* ───── 상단 바: 기준 표시 · 주머니 필터 · 안내 ───── */
@@ -19391,8 +19413,10 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     ['양도소득세 (H-5-1)', (r) => /^H-5-1/.test(r[C.c1])],
   ];
   function outsideCosts(keys, src) {
-    const rows = ownerRows(src).filter((r) => keys.has(r[C.m]));
-    return COSTS.map(([name, test]) => [name, rows.filter(test).reduce((s, r) => s + r[C.a], 0)]);
+    const yk = ymActive() && !src ? new Set([...keys].map((k) => k.slice(0, 4))) : null;
+    const rows = ownerRows(yk ? ALL.rows : src).filter((r) => (yk ? yk.has(r[C.m].slice(0, 4)) : keys.has(r[C.m])));
+    const dv = (r) => (yk && ym === 'avg' ? (NM[r[C.m].slice(0, 4)] || 1) : 1);
+    return COSTS.map(([name, test]) => [name, rows.filter(test).reduce((s, r) => s + r[C.a] / dv(r), 0)]);
   }
   function refValue(list, keys) { return RECENT.reduce((s, m, i) => s + (keys.has(m) ? list[i] : 0), 0); } /* ref는 최근 12개월 기준 배열 */
   function info() {
@@ -19807,6 +19831,9 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     colorMap, colorList, pkOf, pkSolid, segmentsPlugin,
     subLabel: (r) => `${r.pk} ${r.subCat}`,
     get data() { return RAW; },
+    ym: () => ym,
+    ymKey: (k) => (ymActive() && /^\d{4}[-./]0?1$/.test(String(k).trim()) ? `${String(k).trim().slice(0, 4)}년` : ''),
+    setYm: (v) => setYm(v),
     scope: () => scope,
     setScope: (v) => setScope(v),
   };
@@ -19823,7 +19850,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       box = document.createElement('div'); box.id = 'p22Scope'; box.className = 'p22-scope';
       box.setAttribute('role', 'group'); box.setAttribute('aria-label', '집계 기간 기준');
       host.before(box);
-      box.addEventListener('click', (e) => { const b = e.target.closest('button[data-p22s]'); if (b) setScope(b.dataset.p22s); });
+      box.addEventListener('click', (e) => { const b = e.target.closest('button[data-p22s]'); if (b) setScope(b.dataset.p22s); const y = e.target.closest('button[data-p22y]'); if (y) setYm(y.dataset.p22y); });
     }
     const yr = (y) => ALL.all.filter((m) => m.startsWith(y));
     const nYear = (y) => yr(y).reduce((n, m) => n + ROWS_BY_MONTH[m], 0);
@@ -19832,7 +19859,9 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       + btn('r12', '최근 12개월', 'wide', `${RECENT[0]} ~ ${RECENT[RECENT.length - 1]} · 최근 12개월 원장`)
       + `<span class="p22-sep"></span><span class="p22-sl sub">연도별</span>`
       + YEARS.map((y) => btn(y, `${y}년`, '', `${y}년 ${yr(y).length}개월 · ${nYear(y).toLocaleString('ko-KR')}건`)).join('')
-      + `<span class="p22-sn">보는 중: <b>${escapeHtml(scopeName())}</b> · ${RAW.months[0]} ~ ${RAW.months[RAW.months.length - 1]} (${RAW.months.length}개월) · ${RAW.rows.length.toLocaleString('ko-KR')}건 · 자산 금액은 기간과 무관</span>`;
+      + `<span class="p22-sep"></span><span class="p22-sl ym" title="핵심 요약·수입/지출/이체 상세·뱅셀 Data의 월 축을 연도 축으로 바꿉니다">보기 방식</span>`
+      + [['m', '월별'], ['sum', '연도별 총액'], ['avg', '연도별 월평균']].map(([id, lb]) => `<button type="button" data-p22y="${id}" class="p22-sb ymb ${ym === id ? 'active' : ''}" aria-pressed="${ym === id}" title="${id === 'm' ? '월별 금액' : id === 'sum' ? '2019~2026 연도별 총액을 한 차트에' : '2019~2026 연도별 월평균(연 총액 ÷ 그 해 월 수)을 한 차트에'}">${lb}</button>`).join('')
+      + `<span class="p22-sn">${ymActive() ? `보는 중: <b>${ym === 'sum' ? '연도별 총액' : '연도별 월평균'}</b> · ${ALL.all[0]} ~ ${ALL.all[ALL.all.length - 1]} (${YEARS.length}개 연도 · ${ALL.rows.length.toLocaleString('ko-KR')}건) · 집계 기간과 무관` : `보는 중: <b>${escapeHtml(scopeName())}</b> · ${RAW.months[0]} ~ ${RAW.months[RAW.months.length - 1]} (${RAW.months.length}개월) · ${RAW.rows.length.toLocaleString('ko-KR')}건 · 자산 금액은 기간과 무관`}</span>`;
     if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
   }
   function setScope(next) {
@@ -19848,11 +19877,25 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     setView(activeView);
     renderScope();
   }
+  function setYm(next) {
+    if (next === ym) return;
+    ym = next;
+    transactionPageMonthSelection = null; pendingRawMonthKey = '';
+    transactionMonthKeySelection = new Set(); transactionSelectionMayBeEmpty = false;
+    pocket['income-detail'] = ''; pocket['expense-detail'] = '';
+    apply(dashboardData);
+    renderDashboard(dashboardData);
+    Object.values(typeDrillState).forEach((st) => { st.major = null; st.sub = null; st.subChartMajor = null; });
+    setView(activeView);
+    renderScope();
+  }
+  const baseMonthLabel = monthLabelFromKey;
+  monthLabelFromKey = function (key) { return ymActive() && /^\d{4}-01$/.test(String(key)) ? `${String(key).slice(0, 4)}년` : baseMonthLabel.apply(this, arguments); };
   /* 연도별 화면은 그 해 전체(모든 월)를 기본으로 보여 준다. 최근 12개월은 기존 기본값 그대로 */
   const baseDefaultMonths = applyPageDefaultMonthSelection;
   applyPageDefaultMonthSelection = function (view, data) {
     baseDefaultMonths.apply(this, arguments);
-    if (scope === 'r12' || (view === 'raw' && pendingRawMonthKey)) return;
+    if (!ymActive(view) && (scope === 'r12' || (view === 'raw' && pendingRawMonthKey))) return;
     const keys = availableTransactionMonthKeys(data || dashboardData);
     monthSelectionMode = 'multiple';
     transactionMonthKeySelection = new Set(keys); lastSelectedTransactionMonthKey = keys.at(-1) || ''; transactionSelectionMayBeEmpty = false;
