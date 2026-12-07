@@ -8771,6 +8771,7 @@ function makeChart(id, config) {
     const overviewHighlightPlugin = {
       id: 'overviewHighlightPlugin',
       beforeDatasetsDraw(chart, args, pluginOptions = {}) {
+        return; /* P22_NOHIGHLIGHT_V1: 선택 기간 베이지 배경 띠 삭제 */
         const labels = chart.data.labels || [];
         const selected = new Set(pluginOptions.selectedLabels || labels);
         if (!labels.length || !selected.size) return;
