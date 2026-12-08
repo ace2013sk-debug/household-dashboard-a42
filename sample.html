@@ -18816,24 +18816,24 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
           if (s.bold && n <= 18) g += '<text x="' + x(i).toFixed(1) + '" y="' + (y(v) - 10).toFixed(1) + '" text-anchor="' + (i === 0 && n > 1 ? 'start' : i === n - 1 && n > 1 ? 'end' : 'middle') + '" font-size="13" font-weight="700" fill="' + s.color + '">' + (s.lab ? s.lab(v, i) : v) + '</text>';
         });
       });
-      return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" style="display:block;max-width:none" role="img" aria-label="' + bjEsc(o.aria) + '">' + g + '</svg>';
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + Math.round(W * 1.5) + '" height="' + Math.round(H * 1.5) + '" style="display:block;max-width:none" role="img" aria-label="' + bjEsc(o.aria) + '">' + g + '</svg>';
     }
     function bjMonthPopHtml(kind) {
-      const tdS = 'padding:4px 8px;border-bottom:1px solid #eee;text-align:right;font-size:12px'; const thS = 'padding:4px 8px;background:#f4f1e8;font-size:12px;text-align:right;white-space:nowrap';
+      const tdS = 'padding:6px 12px;border-bottom:1px solid #eee;text-align:right;font-size:18px'; const thS = 'padding:6px 12px;background:#f4f1e8;font-size:18px;text-align:right;white-space:nowrap';
       if (kind === 'cfp') {
         const D = window.cfpMonthly(); const real = D.vals.filter((v) => v !== null);
         const note = real.length ? '최고 ' + Math.max(...real).toFixed(0) + '% · 최저 ' + Math.min(...real).toFixed(0) + '% · 평균 ' + (real.reduce((a, v) => a + v, 0) / real.length).toFixed(0) + '%' : '월별 지출 없음';
         const chart = D.labels.length ? bjLineChart({ labels: D.labels, series: [{ name: '지출 충당률', color: '#2F7D5B', bold: true, vals: D.vals, fmt: (v, i) => v.toFixed(0) + '% · ' + D.info[i], lab: (v) => v.toFixed(0) + '%' }], unit: '%', refs: [{ v: 100, color: '#B08A3E', label: '100% = 부자 패턴' }], aria: '월별 자산 소득의 지출 충당률 꺾은선 차트' }) : '<p>선택된 월이 없습니다.</p>';
-        const tbl = '<table style="border-collapse:collapse;margin-top:10px"><thead><tr><th style="' + thS + '">월</th>' + D.labels.map((l) => '<th style="' + thS + '">' + bjEsc(l) + '</th>').join('') + '</tr></thead><tbody><tr><td style="' + tdS + ';font-weight:700">충당률</td>' + D.vals.map((v) => '<td style="' + tdS + '">' + (v === null ? '-' : v.toFixed(0) + '%') + '</td>').join('') + '</tr><tr><td style="' + tdS + ';font-weight:700">판정</td>' + D.info.map((v) => '<td style="' + tdS + ';font-size:11px">' + bjEsc(v) + '</td>').join('') + '</tr></tbody></table>';
+        const tbl = '<table style="border-collapse:collapse;margin-top:15px"><thead><tr><th style="' + thS + '">월</th>' + D.labels.map((l) => '<th style="' + thS + '">' + bjEsc(l) + '</th>').join('') + '</tr></thead><tbody><tr><td style="' + tdS + ';font-weight:700">충당률</td>' + D.vals.map((v) => '<td style="' + tdS + '">' + (v === null ? '-' : v.toFixed(0) + '%') + '</td>').join('') + '</tr><tr><td style="' + tdS + ';font-weight:700">판정</td>' + D.info.map((v) => '<td style="' + tdS + ';font-size:16px">' + bjEsc(v) + '</td>').join('') + '</tr></tbody></table>';
         return { title: '📈 월별 결론 추이', sub: '월별 자산 소득 ÷ 지출 · ' + D.labels.length + '개월 · ' + note, body: chart, tbl, foot: '각 월의 RAW DATA만으로 계산한 값입니다. 임대 보증금 의심 입금은 월별로도 반영되어 [확인 필요].' };
       }
       const S = bjMonthlySeries(); const real = S.total.filter((v) => v !== null);
       const note = real.length ? '최고 ' + Math.max(...real) + ' · 최저 ' + Math.min(...real) + ' · 평균 ' + Math.round(real.reduce((a, v) => a + v, 0) / real.length) : '월별 거래 없음';
       const series = [{ name: '종합 점수', color: '#2f6f4f', bold: true, vals: S.total, fmt: (v) => v + '점', lab: (v) => String(v) }].concat(BJ_ITEMS.map((it, i) => ({ name: it.name, color: it.color, vals: S.items[i], fmt: (v) => v + '점' })));
-      const legend = '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px">' + series.map((s) => '<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px"><i style="display:inline-block;width:16px;height:' + (s.bold ? 4 : 2) + 'px;background:' + s.color + '"></i>' + bjEsc(s.name) + '</span>').join('') + '</div>';
+      const legend = '<div style="margin-top:9px;display:flex;flex-wrap:wrap;gap:6px 21px">' + series.map((s) => '<span style="display:inline-flex;align-items:center;gap:7px;font-size:18px"><i style="display:inline-block;width:24px;height:' + (s.bold ? 4 : 2) + 'px;background:' + s.color + '"></i>' + bjEsc(s.name) + '</span>').join('') + '</div>';
       const chart = S.keys.length ? bjLineChart({ labels: S.labels, series, min: 0, max: 100, aria: '월별 부자 아빠 종합 점수와 6가지 항목 점수 꺾은선 차트' }) + legend : '<p>선택된 월이 없습니다.</p>';
       const f = (v) => (v === null ? '-' : v);
-      const tbl = '<table style="border-collapse:collapse;margin-top:10px"><thead><tr><th style="' + thS + ';text-align:left">항목</th>' + S.labels.map((l) => '<th style="' + thS + '">' + bjEsc(l) + '</th>').join('') + '</tr></thead><tbody>' + series.map((s) => '<tr><td style="' + tdS + ';text-align:left;white-space:nowrap;' + (s.bold ? 'font-weight:700' : '') + '">' + bjEsc(s.name) + '</td>' + s.vals.map((v) => '<td style="' + tdS + (s.bold ? ';font-weight:700' : '') + '">' + f(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+      const tbl = '<table style="border-collapse:collapse;margin-top:15px"><thead><tr><th style="' + thS + ';text-align:left">항목</th>' + S.labels.map((l) => '<th style="' + thS + '">' + bjEsc(l) + '</th>').join('') + '</tr></thead><tbody>' + series.map((s) => '<tr><td style="' + tdS + ';text-align:left;white-space:nowrap;' + (s.bold ? 'font-weight:700' : '') + '">' + bjEsc(s.name) + '</td>' + s.vals.map((v) => '<td style="' + tdS + (s.bold ? ';font-weight:700' : '') + '">' + f(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
       return { title: '📈 월별 점수 추이', sub: '각 월의 RAW DATA 거래만으로 따로 채점 · ' + S.keys.length + '개월 · ' + note, body: chart, tbl, foot: '자산·부채 구분(2번) 등 일부 항목은 최신 자산 데이터 기준이라 월마다 같은 값입니다 [확인 필요]. 투자 공부 일수는 월별 입력이 없으면 0일로 계산됩니다.' };
     }
     function bjMonthPop(kind) {
@@ -18844,9 +18844,9 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         document.body.appendChild(ov);
       }
       let H; try { H = bjMonthPopHtml(kind); } catch (e) { H = { title: '월별 추이', sub: '', body: '<p>산정 오류: ' + bjEsc(String(e.message || e)) + ' [확인 필요]</p>', tbl: '', foot: '' }; }
-      ov.innerHTML = '<div role="dialog" aria-modal="true" aria-label="' + bjEsc(H.title) + '" style="background:#fffdf7;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);max-width:min(960px,96vw);max-height:92vh;overflow:auto;padding:16px 18px;font-size:13px;color:#333;zoom:1">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><b style="font-size:16px">' + bjEsc(H.title) + '</b><div style="font-size:12px;color:#666;margin-top:2px">' + bjEsc(H.sub) + '</div></div><button type="button" data-bjm-close aria-label="닫기" style="border:0;background:#eee;border-radius:8px;font-size:16px;padding:4px 10px;cursor:pointer">✕</button></div>' +
-        '<div style="overflow-x:auto;margin-top:8px">' + H.body + '</div><div style="overflow-x:auto">' + H.tbl + '</div><div style="font-size:12px;color:#888;margin-top:8px">※ ' + bjEsc(H.foot) + '</div></div>';
+      ov.innerHTML = '<div role="dialog" aria-modal="true" aria-label="' + bjEsc(H.title) + '" style="background:#fffdf7;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);max-width:min(1440px,96vw);max-height:92vh;overflow:auto;padding:24px 27px;font-size:20px;color:#333;zoom:1">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><b style="font-size:24px">' + bjEsc(H.title) + '</b><div style="font-size:18px;color:#666;margin-top:3px">' + bjEsc(H.sub) + '</div></div><button type="button" data-bjm-close aria-label="닫기" style="border:0;background:#eee;border-radius:8px;font-size:24px;padding:6px 15px;cursor:pointer">✕</button></div>' +
+        '<div style="overflow-x:auto;margin-top:8px">' + H.body + '</div><div style="overflow-x:auto">' + H.tbl + '</div><div style="font-size:18px;color:#888;margin-top:12px">※ ' + bjEsc(H.foot) + '</div></div>';
       ov.hidden = false; ov.style.display = 'flex';
     }
     function bjMonthPopClose() { const ov = document.getElementById('bjmPop'); if (ov) { ov.hidden = true; ov.style.display = 'none'; } }
