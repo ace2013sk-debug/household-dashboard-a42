@@ -4035,7 +4035,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       border-color: var(--chart-text-box-fill);
     }
 
-  </style>
+  #view-rich-dad .bj-grid1 .bj-total .bj-totalrow[data-bjm-open],#view-cashflow-pattern .cfp-sum .bj-totalrow[data-bjm-open]{cursor:pointer}#view-rich-dad .bj-grid1 .bj-total .bj-totalrow[data-bjm-open]:hover .bj-ring,#view-cashflow-pattern .cfp-sum .bj-totalrow[data-bjm-open]:hover .bj-ring{filter:drop-shadow(0 0 4px rgba(0,0,0,.25))}
+</style>
 <style id="faq-chatbot-style">
 .dashboard-viewport{display:block!important}
 .dashboard-viewport>.app{position:absolute!important;top:0!important;left:0!important}
@@ -18783,49 +18784,81 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       items.forEach((it, i) => { const [x, y] = pt(i, it.score); g += '<circle cx="' + x + '" cy="' + y + '" r="3.5" fill="' + it.color + '" stroke="#fff" stroke-width="1.5"></circle>'; });
       return '<svg viewBox="0 0 300 280" class="bj-radar" role="img" aria-label="6가지 실천 항목 점수 레이더 차트">' + g + '</svg>';
     }
-    /* BJ_MONTHLY_V1 (2026-12-08): 월별 점수 꺾은선 차트 — 선택 기간의 각 월을 그 월의 RAW DATA 거래만으로 따로 채점(bjCompute([월])).
-       자산·부채 스냅샷(2번 항목 등)은 월별 RAW가 아니라 최신 자산 데이터 기준이라 월마다 같은 값 [확인 필요]. */
+    /* BJ_MONTHLY_POP_V1 (2026-12-08): 도넛(종합 점수·결론)을 누르면 월별 점수 꺾은선 차트를 팝업으로 표시. 각 월의 RAW DATA 거래만으로 따로 채점.
+       차트는 화면 배율과 무관하게 1:1 크기(글자 12~13px)로 그려 글자가 줄어들지 않게 한다. 자산·부채 스냅샷 항목은 월마다 같은 값 [확인 필요]. */
     function bjMonthLabel(k) { try { if (typeof monthLabelFromKey === 'function') return monthLabelFromKey(k); } catch (e) { /* 무시 */ } return /^\d{4}-\d{2}$/.test(k) ? k.slice(2, 4) + '.' + k.slice(5, 7) : String(k); }
     function bjMonthlySeries() {
-      const keys = vrSelKeys(); const labels = []; const total = []; const items = BJ_ITEMS.map(() => []); const has = [];
+      const keys = vrSelKeys(); const labels = []; const total = []; const items = BJ_ITEMS.map(() => []);
       keys.forEach((k) => {
-        labels.push(bjMonthLabel(k));
-        const R = bjCompute([k]); const ok = R.c.all.length > 0; has.push(ok);
+        labels.push(bjMonthLabel(k)); const R = bjCompute([k]); const ok = R.c.all.length > 0;
         total.push(ok ? R.total : null); R.items.forEach((it, i) => items[i].push(ok ? it.score : null));
       });
-      return { keys, labels, total, items, has };
+      return { keys, labels, total, items };
     }
     function bjLineChart(o) {
-      const W = 720; const H = 230; const L = 40; const Rr = 14; const T = 14; const B = 34; const n = o.labels.length;
+      const n = o.labels.length; const W = Math.max(640, Math.min(880, 120 + n * 46)); const H = 340; const L = 52; const Rr = 22; const T = 26; const B = 40;
       const vals = o.series.flatMap((s) => s.vals.filter((v) => v !== null && isFinite(v)));
       let lo = o.min !== undefined ? o.min : Math.min(0, ...(vals.length ? vals : [0])); let hi = o.max !== undefined ? o.max : Math.max(100, ...(vals.length ? vals : [100]));
       if (hi === lo) hi = lo + 1;
       const x = (i) => L + (n <= 1 ? (W - L - Rr) / 2 : i * (W - L - Rr) / (n - 1)); const y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
       let g = ''; const step = (hi - lo) > 120 ? 50 : 25; const t0 = Math.ceil(lo / step) * step;
-      for (let v = t0; v <= hi + 1e-9; v += step) g += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="' + (v === 0 ? '#bbb' : '#ece8dc') + '"></line><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="#777">' + v + (o.unit || '') + '</text>';
-      const every = Math.max(1, Math.ceil(n / 16));
-      o.labels.forEach((lb, i) => { if (i % every === 0 || i === n - 1) g += '<text x="' + x(i) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#666">' + bjEsc(lb) + '</text>'; });
-      (o.refs || []).forEach((r) => { g += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + y(r.v) + '" y2="' + y(r.v) + '" stroke="' + r.color + '" stroke-dasharray="4 3"></line><text x="' + (W - Rr - 2) + '" y="' + (y(r.v) - 3) + '" text-anchor="end" font-size="10" fill="' + r.color + '">' + bjEsc(r.label) + '</text>'; });
+      for (let v = t0; v <= hi + 1e-9; v += step) g += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="' + (v === 0 ? '#bbb' : '#ece8dc') + '"></line><text x="' + (L - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="12" fill="#666">' + v + (o.unit || '') + '</text>';
+      const every = Math.max(1, Math.ceil(n / 18));
+      o.labels.forEach((lb, i) => { if (i % every === 0 || i === n - 1) g += '<text x="' + x(i) + '" y="' + (H - 14) + '" text-anchor="middle" font-size="12" fill="#555">' + bjEsc(lb) + '</text>'; });
+      (o.refs || []).forEach((r) => { g += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + y(r.v) + '" y2="' + y(r.v) + '" stroke="' + r.color + '" stroke-dasharray="4 3"></line><text x="' + (W - Rr - 2) + '" y="' + (y(r.v) - 4) + '" text-anchor="end" font-size="12" fill="' + r.color + '">' + bjEsc(r.label) + '</text>'; });
       o.series.forEach((s) => {
         let d = ''; let pen = false;
         s.vals.forEach((v, i) => { if (v === null || !isFinite(v)) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1) + ' '; pen = true; });
-        g += '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="' + (s.bold ? 3 : 1.4) + '" opacity="' + (s.bold ? 1 : 0.45) + '" stroke-linejoin="round"></path>';
+        g += '<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="' + (s.bold ? 3 : 1.4) + '" opacity="' + (s.bold ? 1 : 0.5) + '" stroke-linejoin="round"></path>';
         s.vals.forEach((v, i) => {
           if (v === null || !isFinite(v)) return;
-          g += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="' + (s.bold ? 4 : 2.2) + '" fill="' + s.color + '" stroke="#fff" stroke-width="1"><title>' + bjEsc(o.labels[i] + ' · ' + s.name + ' ' + (s.fmt ? s.fmt(v, i) : v)) + '</title></circle>';
-          if (s.bold && n <= 16) g += '<text x="' + x(i).toFixed(1) + '" y="' + (y(v) - 8).toFixed(1) + '" text-anchor="' + (i === 0 && n > 1 ? 'start' : i === n - 1 && n > 1 ? 'end' : 'middle') + '" font-size="11" font-weight="700" fill="' + s.color + '">' + (s.lab ? s.lab(v, i) : s.fmt ? s.fmt(v, i) : v) + '</text>';
+          g += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="' + (s.bold ? 4.5 : 2.4) + '" fill="' + s.color + '" stroke="#fff" stroke-width="1"><title>' + bjEsc(o.labels[i] + ' · ' + s.name + ' ' + (s.fmt ? s.fmt(v, i) : v)) + '</title></circle>';
+          if (s.bold && n <= 18) g += '<text x="' + x(i).toFixed(1) + '" y="' + (y(v) - 10).toFixed(1) + '" text-anchor="' + (i === 0 && n > 1 ? 'start' : i === n - 1 && n > 1 ? 'end' : 'middle') + '" font-size="13" font-weight="700" fill="' + s.color + '">' + (s.lab ? s.lab(v, i) : v) + '</text>';
         });
       });
-      return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="bjm-svg" style="width:100%;height:auto;max-height:300px;display:block" role="img" aria-label="' + bjEsc(o.aria) + '">' + g + '</svg>';
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" style="display:block;max-width:none" role="img" aria-label="' + bjEsc(o.aria) + '">' + g + '</svg>';
     }
-    function bjMonthlyBox() {
-      const S = bjMonthlySeries(); const n = S.keys.length;
-      const series = [{ name: '종합 점수', color: '#2f6f4f', bold: true, vals: S.total, fmt: (v) => String(v) }].concat(BJ_ITEMS.map((it, i) => ({ name: it.name, color: it.color, vals: S.items[i], fmt: (v) => v + '점' })));
-      const real = S.total.filter((v) => v !== null);
-      const note = real.length ? '최고 <b>' + Math.max(...real) + '</b> · 최저 <b>' + Math.min(...real) + '</b> · 평균 <b>' + Math.round(real.reduce((a, v) => a + v, 0) / real.length) + '</b>' : '월별 거래 없음';
-      const legend = series.map((s) => '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;font-size:11px;white-space:nowrap"><i style="display:inline-block;width:14px;height:' + (s.bold ? 4 : 2) + 'px;background:' + s.color + '"></i>' + bjEsc(s.name) + '</span>').join('');
-      return '<section class="bj-box bjm-box" data-bjm="score" style="margin:10px 0"><h3>📈 월별 점수 추이 <small>각 월의 RAW DATA 거래만으로 따로 채점 · ' + n + '개월 · ' + note + '</small></h3>' + (n ? bjLineChart({ labels: S.labels, series, min: 0, max: 100, aria: '월별 부자 아빠 종합 점수와 6가지 항목 점수 꺾은선 차트' }) : '<p>선택된 월이 없습니다.</p>') + '<div style="margin-top:4px">' + legend + '</div><small style="color:#888">※ 자산·부채 구분(2번)·일부 항목은 최신 자산 데이터 기준이라 월마다 같은 값입니다 [확인 필요]. 투자 공부 일수는 월별 입력이 없으면 0일로 계산됩니다.</small></section>';
+    function bjMonthPopHtml(kind) {
+      const tdS = 'padding:4px 8px;border-bottom:1px solid #eee;text-align:right;font-size:12px'; const thS = 'padding:4px 8px;background:#f4f1e8;font-size:12px;text-align:right;white-space:nowrap';
+      if (kind === 'cfp') {
+        const D = window.cfpMonthly(); const real = D.vals.filter((v) => v !== null);
+        const note = real.length ? '최고 ' + Math.max(...real).toFixed(0) + '% · 최저 ' + Math.min(...real).toFixed(0) + '% · 평균 ' + (real.reduce((a, v) => a + v, 0) / real.length).toFixed(0) + '%' : '월별 지출 없음';
+        const chart = D.labels.length ? bjLineChart({ labels: D.labels, series: [{ name: '지출 충당률', color: '#2F7D5B', bold: true, vals: D.vals, fmt: (v, i) => v.toFixed(0) + '% · ' + D.info[i], lab: (v) => v.toFixed(0) + '%' }], unit: '%', refs: [{ v: 100, color: '#B08A3E', label: '100% = 부자 패턴' }], aria: '월별 자산 소득의 지출 충당률 꺾은선 차트' }) : '<p>선택된 월이 없습니다.</p>';
+        const tbl = '<table style="border-collapse:collapse;margin-top:10px"><thead><tr><th style="' + thS + '">월</th>' + D.labels.map((l) => '<th style="' + thS + '">' + bjEsc(l) + '</th>').join('') + '</tr></thead><tbody><tr><td style="' + tdS + ';font-weight:700">충당률</td>' + D.vals.map((v) => '<td style="' + tdS + '">' + (v === null ? '-' : v.toFixed(0) + '%') + '</td>').join('') + '</tr><tr><td style="' + tdS + ';font-weight:700">판정</td>' + D.info.map((v) => '<td style="' + tdS + ';font-size:11px">' + bjEsc(v) + '</td>').join('') + '</tr></tbody></table>';
+        return { title: '📈 월별 결론 추이', sub: '월별 자산 소득 ÷ 지출 · ' + D.labels.length + '개월 · ' + note, body: chart, tbl, foot: '각 월의 RAW DATA만으로 계산한 값입니다. 임대 보증금 의심 입금은 월별로도 반영되어 [확인 필요].' };
+      }
+      const S = bjMonthlySeries(); const real = S.total.filter((v) => v !== null);
+      const note = real.length ? '최고 ' + Math.max(...real) + ' · 최저 ' + Math.min(...real) + ' · 평균 ' + Math.round(real.reduce((a, v) => a + v, 0) / real.length) : '월별 거래 없음';
+      const series = [{ name: '종합 점수', color: '#2f6f4f', bold: true, vals: S.total, fmt: (v) => v + '점', lab: (v) => String(v) }].concat(BJ_ITEMS.map((it, i) => ({ name: it.name, color: it.color, vals: S.items[i], fmt: (v) => v + '점' })));
+      const legend = '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px">' + series.map((s) => '<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px"><i style="display:inline-block;width:16px;height:' + (s.bold ? 4 : 2) + 'px;background:' + s.color + '"></i>' + bjEsc(s.name) + '</span>').join('') + '</div>';
+      const chart = S.keys.length ? bjLineChart({ labels: S.labels, series, min: 0, max: 100, aria: '월별 부자 아빠 종합 점수와 6가지 항목 점수 꺾은선 차트' }) + legend : '<p>선택된 월이 없습니다.</p>';
+      const f = (v) => (v === null ? '-' : v);
+      const tbl = '<table style="border-collapse:collapse;margin-top:10px"><thead><tr><th style="' + thS + ';text-align:left">항목</th>' + S.labels.map((l) => '<th style="' + thS + '">' + bjEsc(l) + '</th>').join('') + '</tr></thead><tbody>' + series.map((s) => '<tr><td style="' + tdS + ';text-align:left;white-space:nowrap;' + (s.bold ? 'font-weight:700' : '') + '">' + bjEsc(s.name) + '</td>' + s.vals.map((v) => '<td style="' + tdS + (s.bold ? ';font-weight:700' : '') + '">' + f(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+      return { title: '📈 월별 점수 추이', sub: '각 월의 RAW DATA 거래만으로 따로 채점 · ' + S.keys.length + '개월 · ' + note, body: chart, tbl, foot: '자산·부채 구분(2번) 등 일부 항목은 최신 자산 데이터 기준이라 월마다 같은 값입니다 [확인 필요]. 투자 공부 일수는 월별 입력이 없으면 0일로 계산됩니다.' };
     }
+    function bjMonthPop(kind) {
+      let ov = document.getElementById('bjmPop');
+      if (!ov) {
+        ov = document.createElement('div'); ov.id = 'bjmPop';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(30,30,30,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+        document.body.appendChild(ov);
+      }
+      let H; try { H = bjMonthPopHtml(kind); } catch (e) { H = { title: '월별 추이', sub: '', body: '<p>산정 오류: ' + bjEsc(String(e.message || e)) + ' [확인 필요]</p>', tbl: '', foot: '' }; }
+      ov.innerHTML = '<div role="dialog" aria-modal="true" aria-label="' + bjEsc(H.title) + '" style="background:#fffdf7;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);max-width:min(960px,96vw);max-height:92vh;overflow:auto;padding:16px 18px;font-size:13px;color:#333;zoom:1">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><b style="font-size:16px">' + bjEsc(H.title) + '</b><div style="font-size:12px;color:#666;margin-top:2px">' + bjEsc(H.sub) + '</div></div><button type="button" data-bjm-close aria-label="닫기" style="border:0;background:#eee;border-radius:8px;font-size:16px;padding:4px 10px;cursor:pointer">✕</button></div>' +
+        '<div style="overflow-x:auto;margin-top:8px">' + H.body + '</div><div style="overflow-x:auto">' + H.tbl + '</div><div style="font-size:12px;color:#888;margin-top:8px">※ ' + bjEsc(H.foot) + '</div></div>';
+      ov.hidden = false; ov.style.display = 'flex';
+    }
+    function bjMonthPopClose() { const ov = document.getElementById('bjmPop'); if (ov) { ov.hidden = true; ov.style.display = 'none'; } }
+    document.addEventListener('click', (e) => {
+      const t = e.target; if (!t.closest) return;
+      if (t.closest('[data-bjm-close]') || t.id === 'bjmPop') { bjMonthPopClose(); return; }
+      const h = t.closest('[data-bjm-open]'); if (h) bjMonthPop(h.getAttribute('data-bjm-open'));
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') bjMonthPopClose();
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-bjm-open]')) { e.preventDefault(); bjMonthPop(e.target.getAttribute('data-bjm-open')); }
+    });
     let bjRendering = false;
     function renderBj() {
       const root = document.getElementById('bjRoot'); if (!root || bjRendering) return;
@@ -18844,10 +18877,9 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const sel = bsfSelectedSources();
       root.innerHTML = '<div class="bj-page">' +
         '<div class="bj-top-row"><h2>💰 부자 아빠 점수 <small>📘 『부자 아빠, 가난한 아빠』(로버트 기요사키 · 민음인 · 20주년 기념판) 실천 6가지 채점</small></h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-bj-rule>🧾 점수 산정 기준</button><div class="bj-period">' + vrPeriodLabel(c.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일') + '</div></div></div>' +
-        '<div class="bj-grid1"><section class="bj-box bj-total"><h3>🏅 종합 점수</h3><div class="bj-totalrow">' + bjRing(R.total, gc, 104) + '<div><div class="bj-grade" style="background:' + gc + '">' + bjGrade(R.total) + ' 등급</div><p>높음 <b>' + best.icon + ' ' + best.name + ' ' + best.score + '</b></p><p>낮음 <b>' + sorted[0].icon + ' ' + sorted[0].name + ' ' + sorted[0].score + '</b></p></div></div></section>' +
+        '<div class="bj-grid1"><section class="bj-box bj-total"><h3>🏅 종합 점수</h3><div class="bj-totalrow" data-bjm-open="score" role="button" tabindex="0" title="누르면 월별 점수 추이를 팝업으로 확인">' + bjRing(R.total, gc, 104) + '<div><div class="bj-grade" style="background:' + gc + '">' + bjGrade(R.total) + ' 등급</div><p>높음 <b>' + best.icon + ' ' + best.name + ' ' + best.score + '</b></p><p>낮음 <b>' + sorted[0].icon + ' ' + sorted[0].name + ' ' + sorted[0].score + '</b></p></div></div></section>' +
         '<section class="bj-box"><h3>🕸️ 6가지 한눈에</h3><div class="bj-radarwrap">' + bjRadar(R.items) + '</div></section>' +
         '<section class="bj-box"><h3>🏆 먼저 올릴 항목 TOP 3</h3>' + medals + '</section></div>' +
-        bjMonthlyBox() +
         '<div class="bj-cards">' + cards + '</div>' +
         '</div>';
       bjRendering = false;
@@ -20275,7 +20307,7 @@ body .sidebar .brand{flex-shrink:0}
   // 부자 아빠: 항목 제목·TOP 3 → 그 항목의 산정 근거(기존 팝업), 종합 점수 → 6개 항목 지표 표
   document.addEventListener('click',(event)=>{
     const t=event.target;
-    if(!t.closest?.('#view-rich-dad')||t.closest('[data-bjd],input,button,a,label'))return;
+    if(!t.closest?.('#view-rich-dad')||t.closest('[data-bjd],[data-bjm-open],input,button,a,label'))return;
     const cards=[...document.querySelectorAll('#view-rich-dad .bj-card')];
     const openItem=(card)=>card?.querySelector('.bj-head [data-bjd]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
     if(t.closest('.bj-head'))return openItem(t.closest('.bj-card'));
@@ -22179,18 +22211,15 @@ render();
       : ['중산층 패턴', '급여가 중심, 지출을 급여로 충당', C.consume]);
 
   let rendering = false;
-  /* CFP_MONTHLY_V1 (2026-12-08): 「결론」 충당률(자산 소득 ÷ 지출)을 월별로 따로 계산해 꺾은선으로 표시 — 각 월의 RAW DATA 거래만 사용. */
-  function monthlyBox() {
+  /* CFP_MONTHLY_POP_V1 (2026-12-08): 「결론」 도넛을 누르면 팝업에서 보여 줄 월별 충당률(자산 소득 ÷ 지출) — 각 월의 RAW DATA 거래만 사용. */
+  window.cfpMonthly = () => {
     const keys = vrSelKeys(); const labels = []; const vals = []; const info = [];
     keys.forEach((k) => {
-      labels.push(bjMonthLabel(k)); const M = model([k]);
-      const ok = M.spend > 0 && isFinite(M.cover); vals.push(ok ? Math.round(M.cover * 1000) / 10 : null); info.push(ok ? verdictOf(M)[0] : '지출 없음');
+      labels.push(bjMonthLabel(k)); const M = model([k]); const ok = M.spend > 0 && isFinite(M.cover);
+      vals.push(ok ? Math.round(M.cover * 1000) / 10 : null); info.push(ok ? verdictOf(M)[0] : '지출 없음');
     });
-    const real = vals.filter((v) => v !== null);
-    const note = real.length ? '최고 <b>' + Math.max(...real).toFixed(0) + '%</b> · 최저 <b>' + Math.min(...real).toFixed(0) + '%</b> · 평균 <b>' + (real.reduce((a, v) => a + v, 0) / real.length).toFixed(0) + '%</b>' : '월별 지출 없음';
-    const chart = keys.length ? bjLineChart({ labels, series: [{ name: '지출 충당률', color: C.invest, bold: true, vals, fmt: (v, i) => v.toFixed(0) + '% · ' + info[i], lab: (v) => v.toFixed(0) + '%' }], unit: '%', refs: [{ v: 100, color: '#B08A3E', label: '100% = 부자 패턴' }], aria: '월별 자산 소득의 지출 충당률 꺾은선 차트' }) : '<p>선택된 월이 없습니다.</p>';
-    return '<section class="bj-box cfp-monthly" data-cfp-monthly style="margin:10px 0"><h3>📈 월별 결론 추이 <small>월별 자산 소득 ÷ 지출 · ' + keys.length + '개월 · ' + note + '</small></h3>' + chart + '<small style="color:#888">※ 각 월의 RAW DATA만으로 계산한 값입니다. 임대 보증금 의심 입금은 월별로도 반영되어 [확인 필요].</small></section>';
-  }
+    return { keys, labels, vals, info };
+  };
   function render() {
     const root = document.getElementById('cfpRoot'); if (!root || rendering) return;
     rendering = true;
@@ -22260,14 +22289,14 @@ render();
           '<section class="bj-box cfp-mine"><h3>🧮 우리 집에 대입 <small><i class="r"></i>부자 쪽 항목 <i class="m"></i>중산층 쪽 항목</small></h3>' +
             '<div class="cfp-cap">손익계산서</div><div class="cfp-two">' + q('소득', incRows, won(M.totalIncome), 'inc') + q('지출', expRows, won(M.spend), 'exp') + '</div>' +
             '<div class="cfp-cap">대차대조표 <small>(현재 잔액)</small></div><div class="cfp-two">' + q('자산', sheet(AST, M.astLines, 'ast'), won(totalAst), 'ast') + q('부채', sheet(LIA, M.liaLines, 'lia'), won(totalLia), 'lia') + '</div></section>' +
-          '<section class="bj-box bj-total cfp-sum"><h3>🧾 결론</h3><div class="bj-totalrow">' + ring(ringV, vColor, 88).replace(/비중 %/, '충당 %').replace(/비중 /, '충당 ') + '<div><div class="bj-grade" style="background:' + vColor + '">' + vName + '</div><p>' + esc(vSub) + '</p></div></div>' +
+          '<section class="bj-box bj-total cfp-sum"><h3>🧾 결론</h3><div class="bj-totalrow" data-bjm-open="cfp" role="button" tabindex="0" title="누르면 월별 결론 추이를 팝업으로 확인">' + ring(ringV, vColor, 88).replace(/비중 %/, '충당 %').replace(/비중 /, '충당 ') + '<div><div class="bj-grade" style="background:' + vColor + '">' + vName + '</div><p>' + esc(vSub) + '</p></div></div>' +
             '<p>① 소득: 자산 <b>' + share(M.assetIncome, M.totalIncome) + '</b> · 급여 <b>' + share(L.inc_job, M.totalIncome) + '</b></p>' +
             '<p>② ' + (M.cover < 0 ? '자산 소득이 <b>손실</b>이라 지출 충당 불가' : '자산 소득이 지출의 <b>' + pct(M.cover, 0) + '</b> 충당') + '</p>' +
             '<p>③ 중산층 추가 지출 <b>' + won(midExp) + '</b></p>' +
             (flips ? '<p class="cfp-warn">⚠ 잠정 판정: 보증금 의심 입금 ' + won(M.bigRent) + '을 빼면 「' + altName + '」</p>' : '') +
             '<p class="cfp-note">가족 간 이동 수입 ' + won(M.famIncome) + ' · 지출 ' + won(M.expParts[3]) + ' 제외</p>' +
             '<h3 class="cfp-h3">🏆 먼저 바꿀 것 TOP 3</h3>' + medals + '</section>' +
-        '</div>' + monthlyBox() + '<div class="bj-cards cfp-cards">' + cards + '</div></div>';
+        '</div><div class="bj-cards cfp-cards">' + cards + '</div></div>';
     } finally { rendering = false; }
     fit(); drawFlow(); setTimeout(() => { fit(); drawFlow(); }, 200);
   }
