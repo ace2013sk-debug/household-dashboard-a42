@@ -19038,8 +19038,16 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       ov.innerHTML = '<div role="dialog" aria-modal="true" aria-label="' + bjEsc(H.title) + '" style="background:#fffdf7;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);max-width:min(1440px,96vw);max-height:92vh;overflow:auto;padding:24px 27px;font-size:20px;color:#333;zoom:1">' +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><b style="font-size:24px">' + bjEsc(H.title) + '</b><div style="font-size:18px;color:#666;margin-top:3px">' + bjEsc(H.sub) + '</div></div><button type="button" data-bjm-close aria-label="닫기" style="border:0;background:#eee;border-radius:8px;font-size:24px;padding:6px 15px;cursor:pointer">✕</button></div>' +
         '<div style="overflow-x:auto;margin-top:8px">' + H.body + '</div><div style="overflow-x:auto">' + H.tbl + '</div><div style="font-size:18px;color:#888;margin-top:12px">※ ' + bjEsc(H.foot) + '</div></div>';
-      ov.hidden = false; ov.style.display = 'flex';
+      ov.hidden = false; ov.style.display = 'flex'; bjMonthPopFit();
     }
+    /* BJ_MONTHLY_FIT_V1: 세로 스크롤 없이 한 화면에 모두 보이도록, 팝업 실제 크기를 재서 화면보다 크면 비율(zoom)로 줄인다. */
+    function bjMonthPopFit() {
+      const ov = document.getElementById('bjmPop'); if (!ov || ov.hidden) return; const dlg = ov.firstElementChild; if (!dlg) return;
+      dlg.style.zoom = '1'; dlg.style.maxHeight = 'none'; dlg.style.maxWidth = 'none'; dlg.style.overflow = 'hidden';
+      const w = dlg.offsetWidth; const h = dlg.offsetHeight; const z = Math.min(1, (window.innerWidth - 24) / w, (window.innerHeight - 24) / h);
+      dlg.style.zoom = String(Math.round(z * 1000) / 1000);
+    }
+    window.addEventListener('resize', () => bjMonthPopFit());
     function bjMonthPopClose() { const ov = document.getElementById('bjmPop'); if (ov) { ov.hidden = true; ov.style.display = 'none'; } }
     document.addEventListener('click', (e) => {
       const t = e.target; if (!t.closest) return;
