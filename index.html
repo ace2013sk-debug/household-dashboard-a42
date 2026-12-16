@@ -21773,7 +21773,10 @@ function lineChart(labels,series,opt={}){
     p+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
     s.vals.forEach((v,i)=>{if(v==null)return;p+=`<circle cx="${x(i)}" cy="${y(v)}" r="3.4" fill="${s.color}" stroke="${s.color}" stroke-width="2" data-tip="${s.name} ${labels[i]}\n${fE(v)}"/>`+(opt.recon?`<circle cx="${x(i)}" cy="${y(v)}" r="11" fill="transparent" style="cursor:pointer" data-mi="${i}" data-tip="${s.name} ${labels[i]}\n${fE(v)}\n(클릭: 차이 원인 보기)"/>`:'')});
   });
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}${p}</svg>`+legend(series.map(s=>[s.name,s.color]));
+  const lgd=legend(series.map(s=>[s.name,s.color]));
+  /* A6_RECON3_LEGEND_V1: 3번 월별 차이 「금액 추이」는 범례를 차트 상단 중앙에 둔다(월별 수입·지출 차트와 같은 방식) */
+  if(opt.recon)return lgd.replace('<div class="lg">','<div class="lg" style="justify-content:center;margin:2px 0 8px;font-size:13px">')+`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}${p}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}${p}</svg>`+lgd;
 }
 function legend(items){return `<div class="lg">${items.map(i=>`<span style="--c:${i[1]}">${i[0]}</span>`).join('')}</div>`}
 function stackBars(labels,groups,opt={}){
