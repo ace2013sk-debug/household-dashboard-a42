@@ -4358,6 +4358,12 @@ body.p22-ym #globalMonthSlicer .period-year-months{display:none}
 <style id="p22PkCss">/* P22_PK_CHART_V1: 주머니 기호가 붙어 길어진 구분_0 버튼은 줄바꿈 */
 body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
 </style>
+<style id="p22PkModeCss">/* P22_PKMODE_V1: 월별 차트 「주머니별 보기」 버튼 */
+.panel-title-row:has(#p22PkModeBtn){justify-content:flex-start!important;gap:14px}
+.p22-pk-mode-btn{pointer-events:auto;margin-left:0;border:1px solid #cbd5e1;background:#fff;color:#334155;font:700 12px/1 Pretendard,sans-serif;padding:7px 12px;border-radius:999px;cursor:pointer}
+.p22-pk-mode-btn:hover{border-color:#405de6;color:#405de6}
+.p22-pk-mode-btn[aria-pressed="true"]{background:#405de6;border-color:#405de6;color:#fff}
+</style>
 <style id="p22PkColorCss">/* P22_PK_COLOR_V1 */
 #p22PkLegend{position:absolute;right:14px;top:6px;display:flex;align-items:center;gap:10px;font:600 11px/1 Pretendard,sans-serif;color:#475569;z-index:3;background:rgba(255,255,255,.85);padding:4px 8px;border-radius:999px}
 #p22PkLegend span{display:inline-flex;align-items:center;gap:4px}
@@ -4472,6 +4478,7 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
           <article class="panel chart-panel">
             <div class="panel-title-row">
               <h2>월별 수입 · 지출 · 추정 저축액</h2>
+              <button type="button" id="p22PkModeBtn" class="p22-pk-mode-btn" aria-pressed="false" title="주머니(근로·사업·투자·주식·부동산)별 월 손익 막대로 바꿔 봅니다">주머니별 보기</button>
             </div>
             <div class="chart-box"><button class="overview-legend-toggle active" type="button" id="overviewAllSeriesToggle" aria-pressed="true">모두 포함</button><canvas id="overviewTrend"></canvas></div>
           </article>
@@ -9199,7 +9206,7 @@ function makeChart(id, config) {
         // MONTH_CARD_HEADER_RESTORE_V1: restore the month heading inside each
         // value card while keeping the separate bottom axis ticks removed.
         const headerHeight = lineHeight + 6;
-        const boxHeight = paddingY * 2 + headerHeight + lineHeight * 5;
+        const boxHeight = paddingY * 2 + headerHeight + lineHeight * (pluginOptions.pocket ? 4 : 5);
         const amountPaddingX = Number(pluginOptions.amountPaddingX) || 7;
         const requestedBoxWidth = Number(pluginOptions.boxWidth) || 70;
         ctx.font = `500 ${fontSize}px "Pretendard", sans-serif`;
@@ -9250,8 +9257,9 @@ function makeChart(id, config) {
           { datasetIndex: 2, color: '#16a34a' },
           { datasetIndex: 3, color: '#F54991' },
         ];
+        if (pluginOptions.pocket) series.forEach((s, i) => { s.color = chart.data.datasets?.[i]?.$pkColor || s.color; });
         const monthOnly = pluginOptions.monthOnly !== false;
-        const barBoxes = series.slice(0, 3).flatMap(({ datasetIndex }) => (
+        const barBoxes = series.slice(0, pluginOptions.pocket ? 4 : 3).flatMap(({ datasetIndex }) => (
           (chart.getDatasetMeta(datasetIndex)?.data || [])
             .filter((element) => Number.isFinite(element.x) && Number.isFinite(element.y) && Number.isFinite(element.base))
             .map((element) => ({
@@ -9645,7 +9653,7 @@ function makeChart(id, config) {
           ctx.$htmlChartTextRole = 'overview-combined-value';
           const valueX = left + cardWidth - amountPaddingX;
           ctx.textAlign = 'right';
-          values.slice(0, 3).forEach((item, valueIndex) => {
+          values.slice(0, pluginOptions.pocket ? 4 : 3).forEach((item, valueIndex) => {
             ctx.fillStyle = item.color;
             const y = headerBottom + lineHeight * (valueIndex + 0.5);
             ctx.fillText(fmtChartMoney(item.value), valueX, y);
@@ -9657,9 +9665,9 @@ function makeChart(id, config) {
           const savingRateY = headerBottom + lineHeight * 3.5;
           ctx.$htmlChartTextRole = 'overview-combined-saving-rate';
           ctx.fillStyle = values[2]?.color || '#16a34a';
-          ctx.fillText(savingRateText, valueX, savingRateY);
+          if (!pluginOptions.pocket) ctx.fillText(savingRateText, valueX, savingRateY);
           ctx.$htmlChartTextRole = 'overview-combined-value';
-          values.slice(3).forEach((item, valueIndex) => {
+          values.slice(pluginOptions.pocket ? 4 : 3).forEach((item, valueIndex) => {
             ctx.fillStyle = item.color;
             const y = headerBottom + lineHeight * (valueIndex + 4.5);
             ctx.fillText(fmtChartMoney(item.value), valueX, y);
@@ -13451,7 +13459,11 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const selectedLabels = trend.selectedLabels || overview.selectedLabels || labels;
       const scopedExpense = overviewExpenseBarSeriesByRawType(data, trend.monthKeys || []);
       const chartTrend = scopedExpense ? { ...trend, spend: scopedExpense } : trend;
-      const datasets = buildMonthlyFlowDatasets(
+      const pkOn = Boolean(window.p22Fin?.pkMode?.());
+      const datasets = pkOn ? (() => {
+        const nets = window.p22Fin.pkNets(trend.monthKeys || labels); const names = window.p22Fin.pkNames();
+        return ['①', '②', '③', '④'].map((k, i) => ({ ...fixedBarDataset({ type: 'bar', label: names[i], data: nets[k], backgroundColor: window.p22Fin.pkSolid(k), barThickness: 12, maxBarThickness: 12 }), $pkColor: window.p22Fin.pkSolid(k) }));
+      })() : buildMonthlyFlowDatasets(
         monthlyFlowChartProfiles.overview,
         chartTrend,
         window.p22Fin?.on() ? { income: '수입', spend: '지출', balance: '손익', cumulativeBalance: '누적 손익' } : { income: '수입', spend: '지출', balance: '추정 저축액' }
@@ -13484,7 +13496,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             overviewAverageReferenceLinesPlugin: {
               lineWidth: 0.7,
               dash: [3, 4],
-              lines: [
+              lines: pkOn ? [] : [
                 { value: Math.abs(incomeAverage), color: palette.blue },
                 { value: expenseDisplayAmount(expenseAverage), color: palette.red },
               ],
@@ -13495,6 +13507,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
               monthKeys: trend.monthKeys,
               boxWidth: 70,
               monthOnly: true,
+              pocket: pkOn,
               fontSize: 12,
               horizontalLevels: [0, -0.25, 0.25],
               yearStartCardYOffset: 34,
@@ -19480,8 +19493,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   function setLabels(on) {
     const small = document.getElementById('kpiSavingRate')?.closest('.kpi')?.querySelector('small');
     if (small) small.textContent = on ? '손익 및 수익률' : '추정 저축액 및 저축 비율';
-    const h2 = [...document.querySelectorAll('#view-overview h2')].find((e) => /^(월별|연도별) 수입/.test(e.textContent));
-    if (h2) h2.textContent = ymActive() ? `연도별 수입 · 지출 · 손익 (${ym === 'sum' ? '연 총액' : '월평균'})` : on ? '월별 수입 · 지출 · 손익' : '월별 수입 · 지출 · 추정 저축액';
+    const h2 = [...document.querySelectorAll('#view-overview h2')].find((e) => /^(월별|연도별) (수입|주머니별)/.test(e.textContent));
+    if (h2) h2.textContent = ymActive() ? `연도별 수입 · 지출 · 손익 (${ym === 'sum' ? '연 총액' : '월평균'})` : on ? (pkMode ? '월별 주머니별 손익' : '월별 수입 · 지출 · 손익') : '월별 수입 · 지출 · 추정 저축액';
   }
 
   /* ───── 상단 바: 기준 표시 · 주머니 필터 · 안내 ───── */
@@ -19645,6 +19658,21 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       });
     },
   };
+  /* P22_PKMODE_V1: 월마다 주머니 4개(①근로 ②사업 ③투자·주식 ④부동산)의 손익(수입+지출) 막대 4개를 보여 주는 보기. 값은 segments()와 같은 원장 합계 */
+  let pkMode = false;
+  const PK4 = ['①', '②', '③', '④'];
+  function pkNets(labels) {
+    const seg = segments();
+    return Object.fromEntries(PK4.map((k) => [k, (labels || []).map((l) => ((seg[`수입|${l}`] || {})[k] || 0) - ((seg[`지출|${l}`] || {})[k] || 0))]));
+  }
+  function setPkMode(next) {
+    pkMode = !!next;
+    const b = document.getElementById('p22PkModeBtn'); if (b) { b.setAttribute('aria-pressed', String(pkMode)); b.textContent = pkMode ? '수입·지출 보기' : '주머니별 보기'; }
+    renderDashboard(dashboardData);
+    setView(activeView);
+    setLabels(true);
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#p22PkModeBtn')) setPkMode(!pkMode); });
   function legend() {
     const box = document.getElementById('overviewTrend')?.parentElement; if (!box) return;
     let el = document.getElementById('p22PkLegend');
@@ -19914,6 +19942,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     pocketName: pkName,
     majorLabel: (r) => `${r.pk} ${r.mainCat}`,
     colorMap, colorList, pkOf, pkSolid, segmentsPlugin,
+    pkMode: () => pkMode, pkNets, pkNames: () => PK4.map((k) => POCKET_NAME[k]), setPkMode,
     subLabel: (r) => `${r.pk} ${r.subCat}`,
     get data() { return RAW; },
     ym: () => ym,
