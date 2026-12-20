@@ -18661,7 +18661,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         return;
       }
       const has = true; const m = bsfCompute();
-      const totalItems = bsfView().items.length; const ap = bsfView().items.filter((it) => bsfState.approved.has(it.id));
+      const totalItems = bsfView().items.length; const ap = bsfView().items.filter((it) => bsfState.approved.has(it.id)); const txAll = bsfView().items.reduce((s, it) => s + Number(it.count || 0), 0); const txAp = ap.reduce((s, it) => s + Number(it.count || 0), 0);
       const applied = m ? ap.reduce((a, it) => a + m[it.id].count, 0) : 0;
       const sel = bsfView().items.filter((it) => bsfState.selected.has(it.id)).length;
       const p = bsfState.pending;
@@ -18671,7 +18671,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       root.innerHTML = `<div class="bsf-wrap">
         <div class="bsf-title"><div><h1>${bsfEsc(bsfView().title)}</h1><p>기준 파일: ${bsfEsc(bsfView().base)}${bsfPeriodKeys() ? ' · 기간: ' + bsfEsc(bsfPeriodLabel()) : ''} · 작성일 ${bsfEsc(BSF_DATA.date)}</p></div></div>
         <div class="bsf-toolbar" id="bsfToolbar">
-          <span class="bsf-stat" id="bsfStat">승인 ${ap.length}/${totalItems}개 항목 · 적용 ${bsfFmt(applied)}건 · 선택 ${sel}개</span><span class="sp"></span>
+          <span class="bsf-stat" id="bsfStat">승인 ${ap.length}/${totalItems}개 항목 (거래 ${bsfFmt(txAp)}/${bsfFmt(txAll)}건) · 적용 ${bsfFmt(applied)}건 · 선택 ${sel}개</span><span class="sp"></span>
           <button type="button" class="bsf-btn primary" data-bsf-act="approve-all" ${has ? '' : 'disabled'}>전체 일괄 승인</button>
           <button type="button" class="bsf-btn danger" data-bsf-act="revert-all" ${has ? '' : 'disabled'}>전체 원복</button>
           <button type="button" class="bsf-btn ghost" data-bsf-act="select-all">전체 선택/해제</button>
