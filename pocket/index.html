@@ -19280,6 +19280,16 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     }
     function bjMonthPopHtml(kind) {
       const tdS = 'padding:6px 12px;border-bottom:1px solid #eee;text-align:right;font-size:18px'; const thS = 'padding:6px 12px;background:#f4f1e8;font-size:18px;text-align:right;white-space:nowrap';
+      if (/^bjc:/.test(kind)) {
+        const ids = kind.slice(4).split(',').map(Number); const R = bjCompute(); const S = bjMonthlySeries(); const its = R.items.filter((x) => ids.indexOf(x.id) >= 0);
+        const series = its.map((it) => ({ name: it.icon + ' ' + it.name, color: it.color, bold: true, vals: S.items[BJ_ITEMS.findIndex((b) => b.id === it.id)], fmt: (v) => v + '점', lab: (v) => String(v) }));
+        const chart = S.keys.length ? bjLineChart({ labels: S.labels, series, min: 0, max: 100, aria: '월별 항목 점수 꺾은선 차트' }) + (series.length > 1 ? '<div style="margin-top:9px;display:flex;flex-wrap:wrap;gap:6px 21px">' + series.map((x) => '<span style="display:inline-flex;align-items:center;gap:7px;font-size:18px"><i style="display:inline-block;width:24px;height:4px;background:' + x.color + '"></i>' + bjEsc(x.name) + '</span>').join('') + '</div>' : '') : '<p>선택된 월이 없습니다.</p>';
+        const sh = (n) => n.replace(/\s*\(.*$/, ''); const tdE = 'padding:5px 10px;border-bottom:1px solid #eee;font-size:16px;vertical-align:top';
+        const basisOf = (x) => { let ev = null; try { ev = x.ev ? x.ev() : null; } catch (e) { ev = null; } if (!ev) return '산정 근거를 불러오지 못했습니다 [확인 필요]'; let t = ev.calc || ev.what || ''; if (ev.bands && ev.bands.rows && ev.bands.rows[ev.bands.hit]) t += ' · 현재 구간 ' + ev.bands.rows[ev.bands.hit][0] + ' → ' + ev.bands.rows[ev.bands.hit][1]; return t; };
+        const rowsH = its.map((it) => '<tr><td colspan="5" style="' + tdE + ';background:#f4f1e8;font-weight:700;font-size:17px">' + bjEsc(it.icon + ' ' + it.id + '. ' + it.name + ' · 항목 ' + it.score + '점 (지표 점수 합 ' + it.ins.reduce((a, y) => a + y.score, 0) + ' ÷ 배점 합 ' + it.max + ' × 100)') + '</td></tr>' + it.ins.map((x) => '<tr><td style="' + tdE + ';white-space:nowrap">' + bjEsc(sh(x.name)) + '</td><td style="' + tdE + ';text-align:right;white-space:nowrap">' + bjEsc(String(x.val).replace(/\s*\(.*$/, '')) + '</td><td style="' + tdE + ';text-align:right;font-weight:700;white-space:nowrap">' + x.score + ' / ' + x.max + '</td><td style="' + tdE + ';max-width:420px">' + bjEsc(basisOf(x)) + '</td><td style="' + tdE + ';max-width:300px;color:#666">' + bjEsc(x.max > x.score ? (x.tip || '') : '만점 · 유지') + '</td></tr>').join('')).join('');
+        const tbl = '<table style="border-collapse:collapse;margin-top:15px;width:100%"><thead><tr><th style="' + thS + ';text-align:left">지표</th><th style="' + thS + '">현재 값</th><th style="' + thS + '">점수</th><th style="' + thS + ';text-align:left">채점 근거</th><th style="' + thS + ';text-align:left">올리는 방법</th></tr></thead><tbody>' + rowsH + '</tbody></table>';
+        return { title: '🧾 ' + its.map((x) => x.name).join(' · ') + ' 채점 근거', sub: its.map((x) => '부자 아빠 ' + x.id + '번 ' + x.score + '점').join(' · ') + ' · ' + vrPeriodLabel(R.c.keys) + ' · 월별 점수 추이', body: chart, tbl, foot: '지표별 점수는 이 에이전트의 RAW DATA·자산·부채에서 자동 계산한 값입니다. 자산·부채 지표는 최신 기준이라 월마다 같은 값입니다 [확인 필요].', kind: 'bjc' };
+      }
       if (kind === 'cfp') {
         const D = window.cfpMonthly(); const real = D.vals.filter((v) => v !== null);
         const note = real.length ? '최고 ' + Math.max(...real).toFixed(0) + '% · 최저 ' + Math.min(...real).toFixed(0) + '% · 평균 ' + (real.reduce((a, v) => a + v, 0) / real.length).toFixed(0) + '%' : '월별 지출 없음';
@@ -19297,18 +19307,25 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       return { title: '📈 월별 점수 추이', sub: '각 월의 RAW DATA 거래만으로 따로 채점 · ' + S.keys.length + '개월 · ' + note, body: chart, tbl, foot: '자산·부채 구분(2번) 등 일부 항목은 최신 자산 데이터 기준이라 월마다 같은 값입니다 [확인 필요]. 투자 공부 일수는 월별 입력이 없으면 0일로 계산됩니다.' };
     }
     function bjMonthPop(kind) {
+      let H; try { H = bjMonthPopHtml(kind); } catch (e) { H = { title: '월별 추이', sub: '', body: '<p>산정 오류: ' + bjEsc(String(e.message || e)) + ' [확인 필요]</p>', tbl: '', foot: '' }; }
+      bjShellShow(H);
+    }
+    /* BJ_SHELL_V1: 월별 추이 팝업과 같은 디자인(제목·부제·본문·표·※ 주석)으로 다른 팝업도 띄우는 공용 셸. */
+    function bjShellShow(H) {
       let ov = document.getElementById('bjmPop');
       if (!ov) {
         ov = document.createElement('div'); ov.id = 'bjmPop';
         ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(30,30,30,.45);display:flex;align-items:center;justify-content:center;padding:16px';
         document.body.appendChild(ov);
       }
-      let H; try { H = bjMonthPopHtml(kind); } catch (e) { H = { title: '월별 추이', sub: '', body: '<p>산정 오류: ' + bjEsc(String(e.message || e)) + ' [확인 필요]</p>', tbl: '', foot: '' }; }
+      ov.dataset.kind = H.kind || '';
       ov.innerHTML = '<div role="dialog" aria-modal="true" aria-label="' + bjEsc(H.title) + '" style="background:#fffdf7;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);max-width:min(1440px,96vw);max-height:92vh;overflow:auto;padding:24px 27px;font-size:20px;color:#333;zoom:1">' +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><b style="font-size:24px">' + bjEsc(H.title) + '</b><div style="font-size:18px;color:#666;margin-top:3px">' + bjEsc(H.sub) + '</div></div><button type="button" data-bjm-close aria-label="닫기" style="border:0;background:#eee;border-radius:8px;font-size:24px;padding:6px 15px;cursor:pointer">✕</button></div>' +
-        '<div style="overflow-x:auto;margin-top:8px">' + H.body + '</div><div style="overflow-x:auto">' + H.tbl + '</div><div style="font-size:18px;color:#888;margin-top:12px">※ ' + bjEsc(H.foot) + '</div></div>';
+        '<div style="overflow-x:auto;margin-top:8px">' + H.body + '</div><div style="overflow-x:auto">' + (H.tbl || '') + '</div>' + (H.foot ? '<div style="font-size:18px;color:#888;margin-top:12px">※ ' + bjEsc(H.foot) + '</div>' : '') + '</div>';
       ov.hidden = false; ov.style.display = 'flex'; bjMonthPopFit();
     }
+    window.bjShellShow = bjShellShow;
+    window.bjShellKind = () => { const o = document.getElementById('bjmPop'); return o && !o.hidden ? (o.dataset.kind || '') : ''; };
     /* BJ_MONTHLY_FIT_V1: 세로 스크롤 없이 한 화면에 모두 보이도록, 팝업 실제 크기를 재서 화면보다 크면 비율(zoom)로 줄인다. */
     function bjMonthPopFit() {
       const ov = document.getElementById('bjmPop'); if (!ov || ov.hidden) return; const dlg = ov.firstElementChild; if (!dlg) return;
@@ -19318,10 +19335,11 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     }
     window.addEventListener('resize', () => bjMonthPopFit());
     function bjMonthPopClose() { const ov = document.getElementById('bjmPop'); if (ov) { ov.hidden = true; ov.style.display = 'none'; } }
+    window.bjShellClose = bjMonthPopClose;
     document.addEventListener('click', (e) => {
       const t = e.target; if (!t.closest) return;
       if (t.closest('[data-bjm-close]') || t.id === 'bjmPop') { bjMonthPopClose(); return; }
-      const h = t.closest('[data-bjm-open]'); if (h) bjMonthPop(h.getAttribute('data-bjm-open'));
+      const h = t.closest('[data-bjm-open]'); if (h && !t.closest('.cfp-cards [data-cfp]')) bjMonthPop(h.getAttribute('data-bjm-open'));
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') bjMonthPopClose();
@@ -23492,7 +23510,7 @@ render();
           row('자산 구입 합계', won(M.invest), '총소득 ' + pct(M.ofIncome(M.invest), 0), 'mid', 'invest') + bjRow('저축·투자 배분', b3.ins[1]), ''),
         card('📒', '기록·학습', '부자 아빠 1·4 · 기록, 공부', '#7fb26d', '#e8f3df', miniRing(b15),
           bjRow('지출 기록일 비율', b1.ins[0]) + bjRow('미분류 금액 비중', b1.ins[1]) + bjRow('교육·도서 지출 개월', b4.ins[0]), ''),
-      ].join('');
+      ].map((h, i) => h.replace('<div class="bj-card"', '<div class="bj-card" data-bjm-open="bjc:' + ['6', '5', '2', '3', '1,4'][i] + '" role="button" tabindex="0" title="누르면 채점 근거 팝업"')).join('');
 
       const sel = bsfSelectedSources();
       root.innerHTML = '<div class="bj-page cfp-v2">' +
@@ -23633,15 +23651,24 @@ render();
     } finally { fitting = false; }
   }
 
+  /* CFP_SHELL_V1: 근거 내역도 월별 추이 팝업과 같은 디자인(제목·부제·본문·표·※ 주석)으로 표시. 줄이 많으면 쪽으로 나눈다(스크롤 없음). */
+  let shDet = null;
+  function detailShell() {
+    const d = shDet; const size = 7; const pages = Math.max(1, Math.ceil(d.rows.length / size)); d.page = Math.min(Math.max(1, d.page), pages); const st = (d.page - 1) * size;
+    const tdS = 'padding:5px 10px;border-bottom:1px solid #eee;font-size:16px'; const thS = 'padding:5px 10px;background:#f4f1e8;font-size:16px;white-space:nowrap';
+    const num = (i) => d.num.indexOf(i) >= 0;
+    const kv = '<table style="border-collapse:collapse;font-size:17px">' + [['항목', d.label], [d.sumName, d.sumText], [d.cntName, d.cnt]].map(([k, v]) => '<tr><th style="text-align:left;padding:4px 14px 4px 0;color:#666;white-space:nowrap">' + esc(k) + '</th><td style="padding:4px 0;font-weight:700">' + esc(v) + '</td></tr>').join('') + '</table>';
+    const how = '<div style="font-size:16px;line-height:1.55"><b style="font-size:17px">' + esc(d.howTitle) + '</b>' + String(d.how).split('\n').map((t) => '<div>' + esc(t) + '</div>').join('') + '</div>';
+    const body = '<div style="display:grid;grid-template-columns:minmax(240px,auto) minmax(0,1fr);gap:28px;align-items:start">' + kv + how + '</div>';
+    const tbl = d.rows.length ? '<table style="border-collapse:collapse;margin-top:14px;width:100%"><thead><tr>' + d.cols.map((h, i) => '<th style="' + thS + ';text-align:' + (num(i) ? 'right' : 'left') + '">' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + d.rows.slice(st, st + size).map((r) => '<tr>' + r.map((v, i) => '<td style="' + tdS + ';text-align:' + (num(i) ? 'right' : 'left') + ';' + (i === 5 && d.cols[5] === '내용' ? 'max-width:300px' : '') + '">' + esc(typeof v === 'number' ? v.toLocaleString('ko-KR') : v) + '</td>').join('') + '</tr>').join('') + '</tbody></table>' +
+      (pages > 1 ? '<div style="display:flex;justify-content:center;align-items:center;gap:14px;margin-top:10px;font-size:17px"><button type="button" data-cfp-pg="-1" ' + (d.page <= 1 ? 'disabled' : '') + ' style="border:0;background:#eee;border-radius:8px;padding:4px 14px;font-size:17px;cursor:pointer">◀ 이전</button><span>' + d.page + ' / ' + pages + '쪽 · ' + d.rows.length.toLocaleString('ko-KR') + (d.cntName === '건수' ? '건' : '줄') + '</span><button type="button" data-cfp-pg="1" ' + (d.page >= pages ? 'disabled' : '') + ' style="border:0;background:#eee;border-radius:8px;padding:4px 14px;font-size:17px;cursor:pointer">다음 ▶</button></div>' : '') : '<p style="font-size:17px">해당하는 데이터가 없습니다.</p>';
+    window.bjShellShow({ title: '📋 ' + d.label + ' 근거 내역', sub: d.chips.join(' · '), body, tbl, foot: '이름·분류로 판정한 결과이므로 원본 확인이 필요합니다 [확인 필요].', kind: 'cfpdet' });
+  }
   function showDetail(label, cols, num, rows, total, how, extra, ex) {
     const M = model(); ex = ex || {};
-    bjdState = { data: { title: label + ' 근거 내역', cols, num, total: 'dtotal' in ex ? ex.dtotal : total, rows }, page: 1, size: 14 };
     const sumText = ex.sumText || fmtMoney(total);
-    const chips = [extra || vrPeriodLabel(M.keys), '현금 흐름', label + ' ' + sumText];
-    document.getElementById('bjDetailMeta').innerHTML = chips.map((p, i) => '<button class="raw-data-popup-summary-chip' + (i === chips.length - 1 ? ' total-positive' : '') + '" type="button" disabled>' + esc(p) + '</button>').join(' ');
-    document.getElementById('bjDetailTop').innerHTML = '<section><h4>해당 항목 요약</h4><table class="bjd-kv"><tr><th>항목</th><td>' + esc(label) + '</td></tr><tr><th>' + esc(ex.sumName || '합계') + '</th><td>' + esc(sumText) + '</td></tr><tr><th>' + (ex.cntName || '건수') + '</th><td>' + rows.length + (ex.cntName ? '개' : '건') + '</td></tr></table></section>' +
-      '<section><h4>' + (ex.howTitle || '분류 기준') + '</h4>' + String(how).split('\n').map((t) => '<p>' + esc(t) + '</p>').join('') + '<p>이름·분류로 판정한 결과이므로 원본 확인이 필요합니다 [확인 필요].</p></section>';
-    bjdPage(); const pop = document.getElementById('bjDetail'); pop.hidden = false; document.getElementById('bjDetailBody').scrollTop = 0; document.getElementById('bjDetailClose').focus();
+    shDet = { label, cols, num, rows, how, page: 1, sumText, sumName: ex.sumName || '합계', cntName: ex.cntName || '건수', cnt: rows.length + (ex.cntName ? '개' : '건'), howTitle: ex.howTitle || '분류 기준', chips: [extra || vrPeriodLabel(M.keys), '현금 흐름', label + ' ' + sumText] };
+    detailShell();
   }
   const HOW = {
     consume: '지출 거래 중 부채 상환·자산 구입·가족 간 이동이 아닌 금액(환급 차감)',
@@ -23759,18 +23786,12 @@ render();
     cfpDg = mode === 'old' ? 'old' : 'new';
     const b = document.querySelector('#cfpRoot .cfp-dgbody'); if (b) b.innerHTML = cfpDgBody(cfpDg);
     document.querySelectorAll('#cfpRoot [data-cfp-dg]').forEach((x) => x.classList.toggle('on', x.getAttribute('data-cfp-dg') === cfpDg));
-    const pop = document.getElementById('cfpImgPop'); if (pop && !pop.hidden) imgPop(true);
+    if (window.bjShellKind && window.bjShellKind() === 'cfpimg') imgPop(true);
   }
   function imgPop(show) {
-    let pop = document.getElementById('cfpImgPop');
-    if (!pop) {
-      if (!show) return;
-      pop = document.createElement('div'); pop.id = 'cfpImgPop'; pop.hidden = true;
-      pop.innerHTML = '<button type="button" data-cfp-imgclose aria-label="닫기">✕</button><div class="cfp-pop-body"></div>';
-      document.body.appendChild(pop);
-    }
-    const body = pop.querySelector('.cfp-pop-body'); if (body && show) body.innerHTML = cfpDg === 'old' ? '<img src="' + CFP_IMG + '" alt="현금흐름 패턴: 부자 대 중산층 (기존 이미지)">' : cfpDiagram();
-    pop.hidden = !show;
+    if (!show) { if (window.bjShellKind() === 'cfpimg') window.bjShellClose(); return; }
+    const body = '<div style="text-align:center">' + (cfpDg === 'old' ? '<img src="' + CFP_IMG + '" alt="현금흐름 패턴: 부자 대 중산층 (기존 이미지)" style="height:min(640px,66vh);width:auto;background:#fff;border-radius:10px">' : cfpDiagram().replace('<svg ', '<svg style="height:min(640px,66vh);width:auto;background:#fff;border-radius:10px" ')) + '</div>';
+    window.bjShellShow({ title: '📘 기준 도식', sub: '현금흐름 패턴: 부자 대 중산층 · ' + (cfpDg === 'old' ? '기존 이미지' : '새로 그린 도식'), body, tbl: '', foot: '도식 원 출처 [확인 필요]. 부자는 자산에서 소득이 나오고, 중산층은 급여가 부채를 거쳐 지출로 나갑니다.', kind: 'cfpimg' });
   }
 
   const tbl = (head, rows) => '<table class="cfp-tbl"><tr>' + head.map((h) => '<th>' + h + '</th>').join('') + '</tr>' + rows.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</table>';
@@ -23790,14 +23811,8 @@ render();
     '<p class="cfp-note">소비를 0%로 만드는 것이 목표는 아니며 적정 비율은 상황에 따라 다릅니다 [확인 필요]. 개인 판단용 정리이며 재무 조언이 아닙니다.<br>자료: 「중산층 대 부자, 현금흐름 패턴 비교와 비율 측정·조정」(돈과 나를 읽는 시간 2회차) · 도식 원 출처 [확인 필요] · 기준 도식 원 출처 [확인 필요] · 패턴 설명 참고 richdad.com/what-are-cash-flow-patterns</p>';
 
   function rulePop(show) {
-    let pop = document.getElementById('cfpRulePop');
-    if (!pop) {
-      if (!show) return;
-      pop = document.createElement('div'); pop.id = 'cfpRulePop'; pop.hidden = true;
-      pop.innerHTML = '<div class="bj-pop-h"><b>📘 현금흐름 패턴·분류 기준</b><button type="button" data-cfp-close aria-label="닫기">✕</button></div><div class="bj-pop-b">' + RULE_HTML + '</div>';
-      document.body.appendChild(pop);
-    }
-    pop.hidden = !show;
+    if (!show) { if (window.bjShellKind() === 'cfprule') window.bjShellClose(); return; }
+    window.bjShellShow({ title: '📘 현금흐름 패턴·분류 기준', sub: '판정 기준 · 분류 기준 · 측정 방법 · 월말 점검', body: '<div class="cfp-rulebody" style="width:min(1340px,88vw)">' + RULE_HTML + '</div>', tbl: '', foot: '개인 판단용 정리이며 재무 조언이 아닙니다.', kind: 'cfprule' });
   }
 
   // 「부자 아빠」의 CSS 규칙을 그대로 복제해 같은 디자인 형식을 적용한다.
@@ -23829,18 +23844,18 @@ render();
       P + '.cfp-sum .bj-top b{font-size:12.5px}' + P + '.cfp-sum .bj-top small{font-size:11px}' +
       P + '.cfp-cards{grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-template-rows:auto!important}' + P + '.cfp-cards .bj-in-n{min-width:0;overflow:hidden;text-overflow:ellipsis}' +
       P + '.cfp-cards svg{height:46px!important;width:46px!important}' +
-      '#cfpRoot .cfp-cards{grid-template-columns:repeat(5,minmax(0,1fr))}#cfpRoot .cfp-cards .bj-tip:empty{display:none}#cfpRoot .cfp-cards .bj-ring{flex:0 0 auto}/* CFP_MERGED_V1 */#cfpRoot.cfp-t1 .cfp-src,#cfpRoot .cfp-t1 .cfp-src,#cfpRoot .cfp-t1 .cfp-cards .bj-head small,#cfpRoot .cfp-t1 .cfp-note,#cfpRoot .cfp-t1 .bj-top-row h2 small{display:none!important}#cfpRoot .cfp-t2 .cfp-sum .bj-top small,#cfpRoot .cfp-t2 .cfp-imgbox h3 small,#cfpRoot .cfp-t2 .cfp-cap small{display:none!important}#cfpRoot .cfp-t3 .cfp-cards .bj-in:nth-child(3){display:none!important}#cfpRoot .cfp-cards .bj-head{padding:4px 6px}#cfpImg.cfp-dg{width:100%;max-width:490px;cursor:zoom-in;background:#fff;border-radius:8px;margin:auto 0}#cfpImg.cfp-dg svg{width:100%;height:auto;display:block}.cfp-dgbar{display:flex;gap:6px;margin:2px 0 6px}.cfp-dgbar button{font:inherit;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid #cfc7b2;background:#fff;color:#555;cursor:pointer}.cfp-dgbar button.on{background:#2F7D5B;border-color:#2F7D5B;color:#fff}.cfp-dgbody{display:flex;flex-direction:column;align-items:center;width:100%}#cfpImgPop .cfp-pop-body svg{height:92vh;width:auto;max-width:94vw;background:#fff;border-radius:10px;display:block}#cfpImgPop{position:fixed;inset:0;z-index:4000;background:rgba(20,18,30,.72);display:flex;align-items:center;justify-content:center}#cfpImgPop[hidden]{display:none}#cfpImgPop img{max-width:94vw;max-height:92vh;height:92vh;width:auto;background:#fff;border-radius:10px}#cfpImgPop button{position:absolute;top:16px;right:20px;border:0;border-radius:8px;background:#fff;font-size:16px;padding:6px 12px;cursor:pointer}';
+      '#cfpRoot .cfp-cards{grid-template-columns:repeat(5,minmax(0,1fr))}#cfpRoot .cfp-cards .bj-tip:empty{display:none}#cfpRoot .cfp-cards .bj-ring{flex:0 0 auto}#cfpRoot .cfp-cards .bj-card[data-bjm-open]{cursor:pointer}#cfpRoot .cfp-cards .bj-card[data-bjm-open]:hover{box-shadow:0 0 0 2px #f0c35a inset}.cfp-rulebody{column-count:3;column-gap:30px;font-size:15px;line-height:1.55}.cfp-rulebody h4{margin:12px 0 4px;font-size:16px;break-after:avoid}.cfp-rulebody p,.cfp-rulebody li{font-size:15px;margin:4px 0}.cfp-rulebody ul{padding-left:20px;margin:4px 0}.cfp-rulebody .cfp-tbl{width:100%;border-collapse:collapse;font-size:14px;break-inside:avoid}.cfp-rulebody .cfp-tbl th,.cfp-rulebody .cfp-tbl td{border:1px solid #e6e0d0;padding:3px 6px;text-align:left}.cfp-rulebody .cfp-tbl th{background:#f4f1e8}.cfp-rulebody .cfp-note{font-size:13px;color:#777}/* CFP_MERGED_V1 */#cfpRoot.cfp-t1 .cfp-src,#cfpRoot .cfp-t1 .cfp-src,#cfpRoot .cfp-t1 .cfp-cards .bj-head small,#cfpRoot .cfp-t1 .cfp-note,#cfpRoot .cfp-t1 .bj-top-row h2 small{display:none!important}#cfpRoot .cfp-t2 .cfp-sum .bj-top small,#cfpRoot .cfp-t2 .cfp-imgbox h3 small,#cfpRoot .cfp-t2 .cfp-cap small{display:none!important}#cfpRoot .cfp-t3 .cfp-cards .bj-in:nth-child(3){display:none!important}#cfpRoot .cfp-cards .bj-head{padding:4px 6px}#cfpImg.cfp-dg{width:100%;max-width:490px;cursor:zoom-in;background:#fff;border-radius:8px;margin:auto 0}#cfpImg.cfp-dg svg{width:100%;height:auto;display:block}.cfp-dgbar{display:flex;gap:6px;margin:2px 0 6px}.cfp-dgbar button{font:inherit;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid #cfc7b2;background:#fff;color:#555;cursor:pointer}.cfp-dgbar button.on{background:#2F7D5B;border-color:#2F7D5B;color:#fff}.cfp-dgbody{display:flex;flex-direction:column;align-items:center;width:100%}#cfpImgPop .cfp-pop-body svg{height:92vh;width:auto;max-width:94vw;background:#fff;border-radius:10px;display:block}#cfpImgPop{position:fixed;inset:0;z-index:4000;background:rgba(20,18,30,.72);display:flex;align-items:center;justify-content:center}#cfpImgPop[hidden]{display:none}#cfpImgPop img{max-width:94vw;max-height:92vh;height:92vh;width:auto;background:#fff;border-radius:10px}#cfpImgPop button{position:absolute;top:16px;right:20px;border:0;border-radius:8px;background:#fff;font-size:16px;padding:6px 12px;cursor:pointer}';
     const st = document.createElement('style'); st.id = 'cashflow-pattern-css'; st.textContent = css; document.head.appendChild(st);
   }
 
   document.addEventListener('click', (e) => {
     const t = e.target; if (!t.closest) return;
-    if (t.closest('[data-cfp-rule]')) { const p = document.getElementById('cfpRulePop'); rulePop(p ? p.hidden : true); return; }
+    if (t.closest('[data-cfp-rule]')) { rulePop(window.bjShellKind() !== 'cfprule'); return; }
+    const pg = t.closest('[data-cfp-pg]'); if (pg && shDet) { shDet.page += Number(pg.getAttribute('data-cfp-pg')); detailShell(); return; }
     if (t.closest('[data-cfp-close]')) { rulePop(false); return; }
     if (t.closest('[data-cfp-bjview]')) { setView('rich-dad'); return; }
     const dg = t.closest('[data-cfp-dg]'); if (dg) { cfpSetDg(dg.getAttribute('data-cfp-dg')); return; }
     if (t.closest('#cfpImg')) { imgPop(true); return; }
-    if (t.closest('#cfpImgPop')) { if (!t.closest('#cfpImgPop img,#cfpImgPop svg')) imgPop(false); return; }
     if (t.closest('.nav-item') && !t.closest('[data-view="cashflow-pattern"]')) rulePop(false);
     const hit = t.closest(VIEW + ' [data-cfp]'); if (hit) openDetail(hit.getAttribute('data-cfp'), hit.getAttribute('data-sub'));
   });
