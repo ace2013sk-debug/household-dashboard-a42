@@ -4089,7 +4089,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 :is(#view-value-report,#vrPrintHost) .vr-flow>div:last-child{border:0}
 :is(#view-value-report,#vrPrintHost) .vr-flow .vr-bal{background:#fdf1d6;border-radius:8px;padding:9px 10px;font-weight:700;margin-top:4px}
 :is(#view-value-report,#vrPrintHost) .vr-dn{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-:is(#view-value-report,#vrPrintHost) .vr-donut{width:128px;height:128px;flex:0 0 auto;transform:rotate(0)}
+:is(#view-value-report,#vrPrintHost) .vr-donut{width:136px;height:136px;flex:0 0 auto;transform:rotate(0)}
 :is(#view-value-report,#vrPrintHost) .vr-legs{flex:1;min-width:210px}
 :is(#view-value-report,#vrPrintHost) .vr-leg{display:grid;grid-template-columns:12px auto 1fr auto auto;gap:6px;align-items:center;padding:5px 0;font-size:13px}
 :is(#view-value-report,#vrPrintHost) .vr-leg i{width:12px;height:12px;border-radius:50%}
@@ -4145,6 +4145,14 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 :is(#view-value-report,#vrPrintHost) .vr-pr-w{font-size:14px;color:#555;margin-top:1px;line-height:1.4}
 :is(#view-value-report,#vrPrintHost) .vr-pr-w i{font-style:normal;color:#8a6bb5}
 :is(#view-value-report,#vrPrintHost) .vr-pr-empty{font-size:14px;color:#6b5a85;padding:12px 4px}
+:is(#view-value-report,#vrPrintHost) .vr-tight .vr-box{padding:4px 8px}
+:is(#view-value-report,#vrPrintHost) .vr-tight .vr-pr{padding:6px 12px;margin-bottom:4px}
+:is(#view-value-report,#vrPrintHost) .vr-tight .vr-pr-item{padding:3px 8px;margin-top:3px}
+:is(#view-value-report,#vrPrintHost) .vr-tight .vr-pr-sub{margin:0 0 2px}
+:is(#view-value-report,#vrPrintHost) .vr-tight .vr-h3{margin:4px 0 2px}
+:is(#view-value-report,#vrPrintHost) .vr-tight .vr-grid1,:is(#view-value-report,#vrPrintHost) .vr-tight .vr-grid2,:is(#view-value-report,#vrPrintHost) .vr-tight .vr-grid3{gap:5px}
+:is(#view-value-report,#vrPrintHost) .vr-tight .vr-grid3{margin-top:4px}
+:is(#view-value-report,#vrPrintHost) .vr-tight .vr-note{min-height:0}
 :is(#view-value-report,#vrPrintHost) .vr-grid3{display:grid;grid-template-columns:1.45fr 1fr;gap:10px;margin-top:8px}
 :is(#view-value-report,#vrPrintHost) .vr-retro{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:start}
 :is(#view-value-report,#vrPrintHost) .vr-retro .vr-photo{margin:0;height:92px;aspect-ratio:auto}
@@ -4192,7 +4200,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
       #view-value-report .vr-leg{font-size:11.5px;padding:2px 0}
       #view-value-report .vr-leg small{font-size:10.5px}
       #view-value-report .vr-leg em{min-width:70px}
-      #view-value-report .vr-donut{width:100px;height:100px}
+      #view-value-report .vr-donut{width:118px;height:118px}
       #view-value-report .vr-donut text:first-of-type{font-size:4.2px}
       #view-value-report .vr-donut text:last-of-type{font-size:5px}
       #view-value-report .vr-bar{margin-bottom:2px}
@@ -18862,7 +18870,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const tot = c.valueTotal; let acc = 0; let segs = '';
       if (tot > 0) VR_VALUES.forEach((v) => { const a = c.agg.tot[v.name]; if (a <= 0) return; const p = a / tot * 100; segs += '<circle class="vr-pop" data-vr-pop="v:' + v.name + '" cx="21" cy="21" r="15.9155" fill="none" stroke="' + v.color + '" stroke-width="7" stroke-dasharray="' + p.toFixed(3) + ' ' + (100 - p).toFixed(3) + '" stroke-dashoffset="' + (25 - acc).toFixed(3) + '"></circle>'; acc += p; });
       else segs = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="#e6e6e6" stroke-width="7"></circle>';
-      return '<svg viewBox="0 0 42 42" class="vr-donut" role="img" aria-label="핵심가치별 지출 비율">' + segs + '<text x="21" y="19.5" text-anchor="middle" font-size="3.2" fill="#666">총지출</text><text x="21" y="24.5" text-anchor="middle" font-size="3.6" font-weight="700" fill="#222">' + vrWon(tot) + '</text></svg>';
+      return '<svg viewBox="0 0 42 42" class="vr-donut" role="img" aria-label="핵심가치별 지출 비율">' + segs + '<text x="21" y="18.2" text-anchor="middle" font-size="3.2" fill="#666">총지출</text><text x="21" y="25.2" text-anchor="middle" font-size="3.6" font-weight="700" fill="#222">' + vrWon(tot) + '</text></svg>';
     }
     function vrPhoto(slot, st, ph) {
       const img = st.ph[slot] || VR_DEFAULT_PH[slot];
@@ -19052,10 +19060,52 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       if (m && m.w === window.innerWidth && m.h === window.innerHeight) return m.z;
       return Math.min(1.5, Math.max(0.85, panel.clientHeight / 665));
     }
+    /* VR_MINTEXT_V1 (2026-12-20): 가치 가계부에서 가장 작은 글자가 사이드바 메뉴(「가치 가계부」) 글자 크기보다 작아 보이지 않도록 보정한다.
+       화면 배율(zoom)을 반영한 ‘눈에 보이는 크기’ 기준. 보정한 요소는 data-vr-min에 원래 값을 기록해 두었다가 다시 맞출 때·인쇄할 때 되돌린다. */
+    function vrMinReset(root) {
+      root.querySelectorAll('[data-vr-min]').forEach((e) => {
+        e.style.fontSize = e.getAttribute('data-vr-min');
+        e.removeAttribute('data-vr-min');
+      });
+    }
+    function vrMinTarget() {
+      const n = document.querySelector('.nav-item'); if (!n) return 13;
+      const fs = parseFloat(getComputedStyle(n).fontSize) || 13; const h = n.offsetHeight; const r = n.getBoundingClientRect().height;
+      return fs * (h > 0 && r > 0 ? r / h : 1);
+    }
+    function vrMinText(panel, pg) {
+      const T = vrMinTarget(); if (!(T > 0)) return;
+      const hf = pg.offsetHeight > 0 ? pg.getBoundingClientRect().height / pg.offsetHeight : 1; const f = hf > 0 ? hf : 1;
+      const todo = [];
+      pg.querySelectorAll('*').forEach((e) => {
+        const svg = e.namespaceURI === 'http://www.w3.org/2000/svg';
+        if (svg) {
+          if (e.tagName.toLowerCase() !== 'text' || !e.textContent.trim()) return;
+          const sv = e.ownerSVGElement; const vb = sv && sv.viewBox && sv.viewBox.baseVal; if (!vb || !vb.width) return;
+          const k = sv.getBoundingClientRect().width / vb.width; const fs = parseFloat(getComputedStyle(e).fontSize); if (!(k > 0) || !(fs > 0)) return;
+          if (fs * k < T - 0.05) todo.push([e, T / k, true]);
+          return;
+        }
+        const tag = e.tagName.toLowerCase(); if (tag === 'script' || tag === 'style' || tag === 'svg') return;
+        const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || /^(input|textarea|select|button)$/.test(tag);
+        if (!own) return;
+        const fs = parseFloat(getComputedStyle(e).fontSize); if (!(fs > 0)) return;
+        if (fs * f < T - 0.05) todo.push([e, T / f, false]);
+      });
+      todo.forEach(([e, v, svg]) => {
+        e.setAttribute('data-vr-min', e.style.fontSize || ''); e.style.setProperty('font-size', (Math.round(v * 100) / 100) + 'px', svg ? 'important' : '');
+      });
+      if (!todo.length) return;
+      let photo = parseInt(getComputedStyle(pg).getPropertyValue('--vr-ph'), 10) || 120;
+      while (panel.scrollHeight > panel.clientHeight && photo > 14) { photo -= 6; pg.style.setProperty('--vr-ph', photo + 'px'); }
+      if (panel.scrollHeight > panel.clientHeight) pg.classList.add('vr-tight');
+    }
     function vrFit() {
       const panel = document.querySelector('#view-value-report .vr-panel'); const pg = document.querySelector('#vrRoot .vr-page');
       if (!panel || !pg) return;
       if (!vrObs && window.ResizeObserver) { vrObs = new ResizeObserver(() => { if (activeView === 'value-report') vrFit(); }); vrObs.observe(panel); }
+      vrMinReset(pg);
+      pg.classList.remove('vr-tight');
       if (panel.clientHeight < 200) return;
       pg.style.zoom = ''; pg.style.removeProperty('--vr-ph');
       const over = () => panel.scrollHeight > panel.clientHeight;
@@ -19070,6 +19120,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         if (h <= avail) break;
         pg.style.zoom = String(Math.max(0.4, cur * (avail / h) - 0.005));
       }
+      vrMinText(panel, pg);
     }
     // 인쇄(PDF 저장)용: 현재 보고서를 복제해 단독 영역으로 만들고, 인쇄가 끝나면 지운다.
     function vrBuildPrintHost() {
@@ -19077,7 +19128,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       renderVr();
       const old = document.getElementById('vrPrintHost'); if (old) old.remove();
       const host = document.createElement('div'); host.id = 'vrPrintHost'; host.innerHTML = document.getElementById('vrRoot').innerHTML;
-      host.querySelectorAll('.vr-noprint,#vrFile').forEach((n) => n.remove());
+      host.querySelectorAll('.vr-noprint,#vrFile').forEach((n) => n.remove()); vrMinReset(host);
       host.querySelectorAll('.vr-page').forEach((n) => { n.style.zoom = ''; });
       host.querySelectorAll('.vr-vbody textarea,.vr-note').forEach((n) => { if (!n.value.trim() && !n.textContent.trim()) n.style.display = 'none'; });
       document.body.appendChild(host); document.body.classList.add('vr-print');
