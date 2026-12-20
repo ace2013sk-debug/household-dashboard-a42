@@ -4398,6 +4398,7 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
 <style id="p22PkModeCss">/* P22_PKMODE_V1: 월별 차트 「주머니별 보기」 버튼 */
 .panel-title-row:has(#p22PkModeBtn){justify-content:flex-start!important;gap:14px}
 .p22-pk-mode-btn{pointer-events:auto;margin-left:0;border:1px solid #cbd5e1;background:#fff;color:#334155;font:700 12px/1 Pretendard,sans-serif;padding:7px 12px;border-radius:999px;cursor:pointer}
+.p22-pkg-on>*:not(#p22PkGrid){visibility:hidden!important}
 .p22-pk-mode-btn:hover{border-color:#405de6;color:#405de6}
 .p22-pk-mode-btn[aria-pressed="true"]{background:#405de6;border-color:#405de6;color:#fff}
 </style>
@@ -13497,6 +13498,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const scopedExpense = overviewExpenseBarSeriesByRawType(data, trend.monthKeys || []);
       const chartTrend = scopedExpense ? { ...trend, spend: scopedExpense } : trend;
       const pkOn = Boolean(window.p22Fin?.pkMode?.());
+      if (window.p22Fin?.pkGridShow) window.p22Fin.pkGridShow(pkOn ? (trend.monthKeys || labels) : null);
+      if (pkOn && window.p22Fin?.pkGridShow) return; /* P22_PKGRID_V1: 월별 5개 막대 차트는 별도 격자로 그린다 */
       const datasets = pkOn ? (() => {
         const nets = window.p22Fin.pkNets(trend.monthKeys || labels); const names = window.p22Fin.pkNames();
         return ['①', '②', '③', '④'].map((k, i) => ({ ...fixedBarDataset({ type: 'bar', label: names[i], data: nets[k], backgroundColor: window.p22Fin.pkSolid(k), barThickness: 12, maxBarThickness: 12 }), $pkColor: window.p22Fin.pkSolid(k) }));
@@ -19866,6 +19869,50 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const seg = segments();
     return Object.fromEntries(PK4.map((k) => [k, (labels || []).map((l) => ((seg[`수입|${l}`] || {})[k] || 0) - ((seg[`지출|${l}`] || {})[k] || 0))]));
   }
+  /* P22_PKGRID_V1: 「주머니별 보기」 = 월마다 막대 5개(총계·근로·사업·주식·부동산)의 작은 차트. 상자는 수입(위)~지출(아래), 안쪽 막대와 큰 숫자는 손익(수입+지출). 값은 segments()와 같은 원장 합계 */
+  const PKG = [['total', '총계', '총 소득', '#0A6B4E'], ['①', '근로', '근로', '#405DE6'], ['②', '사업', '사업', '#8B3BBE'], ['③', '주식', '주식', '#E4336F'], ['④', '부동산', '부동산', '#FDAF43']];
+  function pkMonthStats(key) {
+    const seg = segments(); const I = seg[`수입|${key}`] || {}; const X = seg[`지출|${key}`] || {};
+    const sumAll = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+    return PKG.map(([k]) => (k === 'total' ? [sumAll(I), sumAll(X)] : [I[k] || 0, X[k] || 0]));
+  }
+  const mn = (v) => { const m = Math.round(v / 10000); return (m < 0 ? '-' : '') + Math.abs(m).toLocaleString('ko-KR'); };
+  function pkCardSvg(key, title) {
+    const st = pkMonthStats(key); const W = 300; const H = 218; const top = 38; const bot = 170; const slot = 54; const x0 = 15;
+    const ext = st.map(([inc, exp]) => { const net = inc - exp; return [Math.max(inc, net, 0), Math.min(-exp, net, 0)]; });
+    const vmax = Math.max(1, ...ext.map((e) => e[0])); const vmin = Math.min(0, ...ext.map((e) => e[1])); const range = (vmax - vmin) || 1;
+    const Y = (v) => top + (vmax - v) / range * (bot - top);
+    let g = `<text x="8" y="17" font-size="14" font-weight="800" fill="#334155">${esc(title)}</text><line x1="6" x2="${W - 6}" y1="${Y(0)}" y2="${Y(0)}" stroke="#111" stroke-width="2.4"></line>`;
+    st.forEach(([inc, exp], i) => {
+      const [, name, , col] = PKG[i]; const net = inc - exp; const cx = x0 + slot * i + slot / 2; const [hi, lo] = ext[i];
+      const yT = Y(hi); const yB = Y(lo); const yN = Y(net); const y0 = Y(0);
+      g += `<rect x="${cx - 21}" y="${Math.min(yT, yB)}" width="42" height="${Math.max(2, Math.abs(yB - yT))}" fill="#fff" fill-opacity=".55" stroke="${col}" stroke-width="2"></rect>`;
+      g += `<rect x="${cx - 11}" y="${Math.min(y0, yN)}" width="22" height="${Math.max(1.5, Math.abs(yN - y0))}" fill="${col}"></rect>`;
+      const gapUp = net >= 0 ? yN - yT : 99; const gapDn = net < 0 ? yB - yN : 99;
+      const lab = (x, y, t, sz, wt) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="${wt}" fill="${col}">${t}</text>`;
+      if (net >= 0) {
+        if (gapUp < 18) g += lab(cx, yT - 5, mn(net), 16, 800); else { if (hi > 0) g += lab(cx, yT - 5, mn(inc), 12, 700); g += lab(cx, yN - 5, mn(net), 16, 800); }
+        if (exp > 0) g += lab(cx, yB + 14, mn(-exp), 12, 700);
+      } else {
+        if (inc > 0) g += lab(cx, yT - 5, mn(inc), 12, 700);
+        if (gapDn < 18) g += lab(cx, yB + 16, mn(net), 16, 800); else { g += lab(cx, yN + 17, mn(net), 16, 800); g += lab(cx, yB + 14, mn(-exp), 12, 700); }
+      }
+      g += `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="14" font-weight="800" fill="${col}">${name}</text>`;
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%" role="img" aria-label="${esc(title)} 총계·근로·사업·주식·부동산 손익 차트">${g}</svg>`;
+  }
+  function pkGridShow(keys) {
+    const cv = document.getElementById('overviewTrend'); const box = cv?.parentElement; if (!box) return;
+    let el = document.getElementById('p22PkGrid');
+    if (!keys) { if (el) el.hidden = true; box.classList.remove('p22-pkg-on'); if (cv) cv.style.visibility = ''; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = ''; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'p22PkGrid'; el.style.cssText = 'position:absolute;inset:50px 0 0 0;z-index:5;background:#fffefb;border-radius:14px;display:flex;flex-direction:column;padding:4px 6px 4px'; box.appendChild(el); }
+    el.hidden = false; box.classList.add('p22-pkg-on'); cv.style.visibility = 'hidden'; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = 'none';
+    const n = keys.length; const cols = n > 6 ? 4 : Math.max(1, n); const rows = Math.ceil(n / cols);
+    const titleOf = (k) => (ym !== 'm' ? `${k.slice(0, 4)}년` : `${k.slice(2, 4)}.${k.slice(5, 7)}`);
+    const legend = PKG.map(([, , lb, col]) => `<span style="display:inline-flex;align-items:center;gap:6px;font:700 13px/1 Pretendard,sans-serif;color:#555"><i style="width:15px;height:15px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</span>`).join('');
+    const html = `<div style="display:flex;justify-content:flex-end;align-items:center;gap:16px;padding:2px 10px 4px"><span style="font:600 12px Pretendard,sans-serif;color:#777">단위 만원 · 상자 = 수입(위)~지출(아래) · 큰 숫자 = 손익</span>${legend}</div><div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr));gap:6px">${keys.map((k) => `<div style="min-height:0;min-width:0;border:1px solid #eee;border-radius:10px;background:#fff;padding:2px 4px">${pkCardSvg(k, titleOf(k))}</div>`).join('')}</div>`;
+    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
+  }
   function setPkMode(next) {
     pkMode = !!next;
     const b = document.getElementById('p22PkModeBtn'); if (b) { b.setAttribute('aria-pressed', String(pkMode)); b.textContent = pkMode ? '수입·지출 보기' : '주머니별 보기'; }
@@ -20143,7 +20190,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     pocketName: pkName,
     majorLabel: (r) => `${r.pk} ${r.mainCat}`,
     colorMap, colorList, pkOf, pkSolid, segmentsPlugin,
-    pkMode: () => pkMode, pkNets, pkNames: () => PK4.map((k) => POCKET_NAME[k]), setPkMode,
+    pkMode: () => pkMode, pkNets, pkGridShow, pkNames: () => PK4.map((k) => POCKET_NAME[k]), setPkMode,
     subLabel: (r) => `${r.pk} ${r.subCat}`,
     get data() { return RAW; },
     ym: () => ym,
