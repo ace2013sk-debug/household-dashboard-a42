@@ -19877,29 +19877,40 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     return PKG.map(([k]) => (k === 'total' ? [sumAll(I), sumAll(X)] : [I[k] || 0, X[k] || 0]));
   }
   const mn = (v) => { const m = Math.round(v / 10000); return (m < 0 ? '-' : '') + Math.abs(m).toLocaleString('ko-KR'); };
-  function pkCardSvg(key, title) {
-    const st = pkMonthStats(key); const W = 300; const H = 218; const top = 38; const bot = 170; const slot = 54; const x0 = 15;
-    const ext = st.map(([inc, exp]) => { const net = inc - exp; return [Math.max(inc, net, 0), Math.min(-exp, net, 0)]; });
-    const vmax = Math.max(1, ...ext.map((e) => e[0])); const vmin = Math.min(0, ...ext.map((e) => e[1])); const range = (vmax - vmin) || 1;
-    const Y = (v) => top + (vmax - v) / range * (bot - top);
-    let g = `<text x="8" y="17" font-size="14" font-weight="800" fill="#334155">${esc(title)}</text><line x1="6" x2="${W - 6}" y1="${Y(0)}" y2="${Y(0)}" stroke="#111" stroke-width="2.4"></line>`;
-    st.forEach(([inc, exp], i) => {
-      const [, name, , col] = PKG[i]; const net = inc - exp; const cx = x0 + slot * i + slot / 2; const [hi, lo] = ext[i];
-      const yT = Y(hi); const yB = Y(lo); const yN = Y(net); const y0 = Y(0);
-      g += `<rect x="${cx - 21}" y="${Math.min(yT, yB)}" width="42" height="${Math.max(2, Math.abs(yB - yT))}" fill="#fff" fill-opacity=".55" stroke="${col}" stroke-width="2"></rect>`;
-      g += `<rect x="${cx - 11}" y="${Math.min(y0, yN)}" width="22" height="${Math.max(1.5, Math.abs(yN - y0))}" fill="${col}"></rect>`;
-      const gapUp = net >= 0 ? yN - yT : 99; const gapDn = net < 0 ? yB - yN : 99;
-      const lab = (x, y, t, sz, wt) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="${wt}" fill="${col}">${t}</text>`;
-      if (net >= 0) {
-        if (gapUp < 18) g += lab(cx, yT - 5, mn(net), 16, 800); else { if (hi > 0) g += lab(cx, yT - 5, mn(inc), 12, 700); g += lab(cx, yN - 5, mn(net), 16, 800); }
-        if (exp > 0) g += lab(cx, yB + 14, mn(-exp), 12, 700);
-      } else {
-        if (inc > 0) g += lab(cx, yT - 5, mn(inc), 12, 700);
-        if (gapDn < 18) g += lab(cx, yB + 16, mn(net), 16, 800); else { g += lab(cx, yN + 17, mn(net), 16, 800); g += lab(cx, yB + 14, mn(-exp), 12, 700); }
+  /* P22_PKGRID_V2: 모든 연월을 하나의 Y=0 축에 나란히 놓고, 월마다 5개 막대(상자 = 수입~지출, 안쪽 막대·큰 숫자 = 손익)를 그린다 */
+  function pkChartSvg(keys, W, H) {
+    const stats = keys.map(pkMonthStats); const n = keys.length; const padL = 14; const padR = 14; const top = 44; const bot = H - 34;
+    const ext = stats.map((st) => st.map(([inc, exp]) => { const net = inc - exp; return [Math.max(inc, net, 0), Math.min(-exp, net, 0)]; }));
+    let vmax = 1; let vmin = 0; ext.forEach((m) => m.forEach(([h, l]) => { vmax = Math.max(vmax, h); vmin = Math.min(vmin, l); }));
+    const padV = (vmax - vmin) * 0.07; vmax += padV; vmin -= padV; const range = (vmax - vmin) || 1;
+    const Y = (v) => top + (vmax - v) / range * (bot - top); const y0 = Y(0);
+    const gw = (W - padL - padR) / Math.max(1, n); const slot = (gw - 10) / 5; const bw = Math.max(8, slot - 3); const fw = Math.max(5, bw - 6);
+    const halo = 'paint-order="stroke" stroke="#fffefb" stroke-width="3" stroke-linejoin="round"';
+    let g = `<line x1="${padL - 6}" x2="${W - padR + 6}" y1="${y0}" y2="${y0}" stroke="#334155" stroke-width="2.6"></line>`;
+    keys.forEach((k, mi) => {
+      const gx = padL + gw * mi; const label = ym !== 'm' ? `${k.slice(0, 4)}년` : `${Number(k.slice(5, 7))}월`;
+      if (ym === 'm' && (mi === 0 || k.slice(0, 4) !== keys[mi - 1].slice(0, 4))) {
+        if (mi > 0) g += `<line x1="${gx}" x2="${gx}" y1="${top - 14}" y2="${bot + 10}" stroke="#fbbf77" stroke-width="1.4" stroke-dasharray="6 5"></line>`;
+        g += `<rect x="${gx + 2}" y="6" width="42" height="22" rx="4" fill="#BDBDBD"></rect><text x="${gx + 23}" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${k.slice(2, 4)}년</text>`;
       }
-      g += `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="14" font-weight="800" fill="${col}">${name}</text>`;
+      g += `<text x="${gx + gw / 2}" y="${H - 12}" text-anchor="middle" font-size="14" font-weight="800" fill="#334155">${label}</text>`;
+      stats[mi].forEach(([inc, exp], i) => {
+        const col = PKG[i][3]; const net = inc - exp; const cx = gx + 5 + slot * i + slot / 2; const [hi, lo] = ext[mi][i];
+        const yT = Y(hi); const yB = Y(lo); const yN = Y(net); const alt = i % 2 ? 11 : 0;
+        g += `<rect x="${cx - bw / 2}" y="${Math.min(yT, yB)}" width="${bw}" height="${Math.max(2, Math.abs(yB - yT))}" fill="#fff" fill-opacity=".55" stroke="${col}" stroke-width="1.6"></rect>`;
+        g += `<rect x="${cx - fw / 2}" y="${Math.min(y0, yN)}" width="${fw}" height="${Math.max(1.5, Math.abs(yN - y0))}" fill="${col}"></rect>`;
+        const lab = (y, t, sz, wt) => `<text x="${cx}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="${wt}" fill="${col}" ${halo}>${t}</text>`;
+        const gapUp = net >= 0 ? yN - yT : 99; const gapDn = net < 0 ? yB - yN : 99;
+        if (net >= 0) {
+          if (gapUp < 14) g += lab(yT - 4 - alt, mn(net), 11, 800); else { if (inc > 0) g += lab(yT - 4 - alt, mn(inc), 10, 700); g += lab(yN - 4, mn(net), 11, 800); }
+          if (exp > 0) g += lab(yB + 11 + alt, mn(-exp), 10, 700);
+        } else {
+          if (inc > 0) g += lab(yT - 4 - alt, mn(inc), 10, 700);
+          if (gapDn < 14) g += lab(yB + 12 + alt, mn(net), 11, 800); else { g += lab(yN + 12, mn(net), 11, 800); g += lab(yB + 11 + alt, mn(-exp), 10, 700); }
+        }
+      });
     });
-    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%" role="img" aria-label="${esc(title)} 총계·근로·사업·주식·부동산 손익 차트">${g}</svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%" role="img" aria-label="월별 총계·근로·사업·주식·부동산 손익 차트">${g}</svg>`;
   }
   function pkGridShow(keys) {
     const cv = document.getElementById('overviewTrend'); const box = cv?.parentElement; if (!box) return;
@@ -19907,10 +19918,9 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     if (!keys) { if (el) el.hidden = true; box.classList.remove('p22-pkg-on'); if (cv) cv.style.visibility = ''; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = ''; return; }
     if (!el) { el = document.createElement('div'); el.id = 'p22PkGrid'; el.style.cssText = 'position:absolute;inset:50px 0 0 0;z-index:5;background:#fffefb;border-radius:14px;display:flex;flex-direction:column;padding:4px 6px 4px'; box.appendChild(el); }
     el.hidden = false; box.classList.add('p22-pkg-on'); cv.style.visibility = 'hidden'; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = 'none';
-    const n = keys.length; const cols = n > 6 ? 4 : Math.max(1, n); const rows = Math.ceil(n / cols);
-    const titleOf = (k) => (ym !== 'm' ? `${k.slice(0, 4)}년` : `${k.slice(2, 4)}.${k.slice(5, 7)}`);
     const legend = PKG.map(([, , lb, col]) => `<span style="display:inline-flex;align-items:center;gap:6px;font:700 13px/1 Pretendard,sans-serif;color:#555"><i style="width:15px;height:15px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</span>`).join('');
-    const html = `<div style="display:flex;justify-content:flex-end;align-items:center;gap:16px;padding:2px 10px 4px"><span style="font:600 12px Pretendard,sans-serif;color:#777">단위 만원 · 상자 = 수입(위)~지출(아래) · 큰 숫자 = 손익</span>${legend}</div><div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr));gap:6px">${keys.map((k) => `<div style="min-height:0;min-width:0;border:1px solid #eee;border-radius:10px;background:#fff;padding:2px 4px">${pkCardSvg(k, titleOf(k))}</div>`).join('')}</div>`;
+    const W = 1100; const rw = el.clientWidth || 1100; const rh = Math.max(200, (el.clientHeight || 560) - 34); const H = Math.round(W * rh / rw);
+    const html = `<div style="display:flex;justify-content:flex-end;align-items:center;gap:16px;padding:2px 10px 4px"><span style="font:600 12px Pretendard,sans-serif;color:#777">단위 만원 · 상자 = 수입(위)~지출(아래) · 큰 숫자 = 손익 · 월마다 총계·근로·사업·주식·부동산 순</span>${legend}</div><div style="flex:1;min-height:0">${pkChartSvg(keys, W, H)}</div>`;
     if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
   }
   function setPkMode(next) {
