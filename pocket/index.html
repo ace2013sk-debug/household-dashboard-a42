@@ -4516,7 +4516,6 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
           <article class="panel chart-panel">
             <div class="panel-title-row">
               <h2>월별 수입 · 지출 · 추정 저축액</h2>
-              <button type="button" id="p22PkModeBtn" class="p22-pk-mode-btn" aria-pressed="false" title="주머니(근로·사업·투자·주식·부동산)별 월 손익 막대로 바꿔 봅니다">주머니별 보기</button>
             </div>
             <div class="chart-box"><button class="overview-legend-toggle active" type="button" id="overviewAllSeriesToggle" aria-pressed="true">모두 포함</button><canvas id="overviewTrend"></canvas></div>
           </article>
@@ -19863,7 +19862,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     },
   };
   /* P22_PKMODE_V1: 월마다 주머니 4개(①근로 ②사업 ③투자·주식 ④부동산)의 손익(수입+지출) 막대 4개를 보여 주는 보기. 값은 segments()와 같은 원장 합계 */
-  let pkMode = false;
+  let pkMode = true; /* 기존 수입·지출·손익 차트와 전환 버튼은 폐지: 항상 주머니별 차트 */
   const PK4 = ['①', '②', '③', '④'];
   function pkNets(labels) {
     const seg = segments();
@@ -19933,14 +19932,13 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const html = `<div style="display:flex;justify-content:flex-end;align-items:center;gap:16px;padding:2px 10px 4px"><span style="font:600 12px Pretendard,sans-serif;color:#777">단위 만원 · 상자 = 수입(위)~지출(아래) · 큰 숫자 = 손익 · 월마다 총계·근로·사업·주식·부동산 순</span>${legend}</div><div style="flex:1;min-height:0">${pkChartSvg(keys, W, H)}</div>`;
     if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
   }
-  function setPkMode(next) {
-    pkMode = !!next;
+  function setPkMode() {
+    pkMode = true;
     const b = document.getElementById('p22PkModeBtn'); if (b) { b.setAttribute('aria-pressed', String(pkMode)); b.textContent = pkMode ? '수입·지출 보기' : '주머니별 보기'; }
     renderDashboard(dashboardData);
     setView(activeView);
     setLabels(true);
   }
-  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#p22PkModeBtn')) setPkMode(!pkMode); });
   function legend() {
     const box = document.getElementById('overviewTrend')?.parentElement; if (!box) return;
     let el = document.getElementById('p22PkLegend');
