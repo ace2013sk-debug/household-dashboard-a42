@@ -4415,8 +4415,8 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
       <nav class="menu">
         <div class="menu-group">
           <div class="menu-label">시작</div>
-          <button class="nav-item active" type="button" data-view="rich-dad"><i data-lucide="trophy" data-symbol="🏆"></i><span class="nav-label">부자 아빠</span></button>
-          <button class="nav-item" type="button" data-view="cashflow-pattern"><i data-lucide="arrow-left-right" data-symbol="💸"></i><span class="nav-label">현금 흐름</span></button>
+          <button class="nav-item active" type="button" data-view="cashflow-pattern"><i data-lucide="arrow-left-right" data-symbol="💸"></i><span class="nav-label">부자 아빠·현금 흐름</span></button>
+          <button class="nav-item" type="button" data-view="rich-dad" hidden style="display:none"><i data-lucide="trophy" data-symbol="🏆"></i><span class="nav-label">부자 아빠</span></button>
           <button class="nav-item" type="button" data-view="value-report"><i data-lucide="heart" data-symbol="💛"></i><span class="nav-label">가치 가계부</span></button>
           <button class="nav-item" type="button" data-view="bankdata"><i data-lucide="sheet" data-symbol="🧮"></i><span class="nav-label">뱅셀 Data</span></button>
           <button class="nav-item" type="button" data-view="bangsel-fix"><i data-lucide="wrench" data-symbol="🛠️"></i><span class="nav-label">뱅셀 수정</span></button>
@@ -4492,11 +4492,11 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
         <article class="panel vr-panel"><div id="vrRoot"></div></article>
       </section>
 
-      <section class="view classification-guide-view bj-view active" id="view-rich-dad">
+      <section class="view classification-guide-view bj-view" id="view-rich-dad">
         <article class="panel bj-panel"><div id="bjRoot"></div></article>
       </section>
 
-      <section class="view classification-guide-view bj-view" id="view-cashflow-pattern">
+      <section class="view classification-guide-view bj-view active" id="view-cashflow-pattern">
         <article class="panel bj-panel"><div id="cfpRoot"></div></article>
       </section>
 
@@ -5617,7 +5617,7 @@ window.__assetShared=(D)=>{
       Object.assign(data.summary || {}, { totalSalary: total, avgMonthlySalary: total / (data.months.length || 1) });
     })(AUTO_RECLASS ? defaultData : {});
     if (AUTO_RECLASS) { markHouseholdTransfers(defaultData.transactionRecords || []); applyUserRules(defaultData.transactionRecords || []); }
-    let activeView = 'rich-dad';
+    let activeView = 'cashflow-pattern';
     let charts = {};
     let selectedFile = null;
     let selectedFiles = [];
@@ -19344,7 +19344,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const medals = low3.map((it, i) => '<div class="bj-top"><span class="bj-medal">' + (i + 1) + '</span><div><b>' + it.icon + ' ' + it.name + ' ' + it.score + '점</b><small>' + (it.weak[0] ? '+' + (it.weak[0].max - it.weak[0].score) + '점 가능 · ' + bjEsc(it.weak[0].name.replace(/\s*\(.*$/, '')) : '만점') + '</small></div></div>').join('');
       const sel = bsfSelectedSources();
       root.innerHTML = '<div class="bj-page">' +
-        '<div class="bj-top-row"><h2>💰 부자 아빠 점수 <small>📘 『부자 아빠, 가난한 아빠』(로버트 기요사키 · 민음인 · 20주년 기념판) 실천 6가지 채점</small></h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-bj-rule>🧾 점수 산정 기준</button><div class="bj-period">' + vrPeriodLabel(c.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일') + '</div></div></div>' +
+        '<div class="bj-top-row"><h2>💰 부자 아빠 점수 <small>📘 『부자 아빠, 가난한 아빠』(로버트 기요사키 · 민음인 · 20주년 기념판) 실천 6가지 채점</small></h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-bj-back>↩ 부자 아빠·현금 흐름</button><button type="button" class="bj-rulebtn" data-bj-rule>🧾 점수 산정 기준</button><div class="bj-period">' + vrPeriodLabel(c.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일') + '</div></div></div>' +
         '<div class="bj-grid1"><section class="bj-box bj-total"><h3>🏅 종합 점수</h3><div class="bj-totalrow" data-bjm-open="score" role="button" tabindex="0" title="누르면 월별 점수 추이를 팝업으로 확인">' + bjRing(R.total, gc, 104) + '<div><div class="bj-grade" style="background:' + gc + '">' + bjGrade(R.total) + ' 등급</div><p>높음 <b>' + best.icon + ' ' + best.name + ' ' + best.score + '</b></p><p>낮음 <b>' + sorted[0].icon + ' ' + sorted[0].name + ' ' + sorted[0].score + '</b></p></div></div></section>' +
         '<section class="bj-box"><h3>🕸️ 6가지 한눈에</h3><div class="bj-radarwrap">' + bjRadar(R.items) + '</div></section>' +
         '<section class="bj-box"><h3>🏆 먼저 올릴 항목 TOP 3</h3>' + medals + '</section></div>' +
@@ -19505,7 +19505,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
 
     bsfRestoreOnStart();
     renderDashboard(dashboardData);
-    setView('rich-dad');
+    setView('cashflow-pattern');
     refitDashboardToViewport();
     if (window.lucide && typeof window.lucide.createIcons === 'function') {
       window.lucide.createIcons({ attrs: { width: 16, height: 16 } });
@@ -23397,6 +23397,7 @@ render();
     return M;
   }
   window.cfpModelFor = (keys) => model(keys); /* VR_PRAISE_V1 */
+  document.addEventListener('click', (e) => { const t = e.target; if (t && t.closest && t.closest('[data-bj-back]')) setView('cashflow-pattern'); });
   window.cfpModel = () => { const M = model(); const o = {}; Object.keys(M).forEach((k) => { if (!['list', 'ofIncome', 'avg', 'loanList', 'byMonth', 'astList', 'liaList'].includes(k)) o[k] = M[k]; }); return o; };
 
   const row = (name, val, tag, tagClass, key) => '<div class="bj-in"' + (key ? ' data-cfp="' + key + '" role="button" tabindex="0" title="' + esc(name + ' · ' + val) + ' · 누르면 상세 기준·근거 내역"' : ' title="' + esc(name + ' · ' + val) + '"') + '><span class="bj-in-n">' + esc(name) + '</span><span class="bj-in-v">' + esc(val) + '</span><span class="bj-in-s ' + (tagClass || 'mid') + '">' + esc(tag) + '</span></div>';
@@ -23468,34 +23469,34 @@ render();
       const medals = acts.slice(0, 3).map((a, i) => '<div class="bj-top"><span class="bj-medal">' + (i + 1) + '</span><div><b>' + esc(a[0]) + '</b><small>' + esc(a[1]) + '</small></div></div>').join('');
       const ringV = Math.max(0, Math.min(100, Math.round(M.cover * 100)));
 
+      /* CFP_MERGED_V1: 「부자 아빠」 6가지 점수를 「현금 흐름」 카드에 합친 5칸. 세부 점수·근거는 「6가지 실천 점수 상세」 버튼에서 본다. */
+      let BJR = null; try { BJR = bjCompute(M.keys); } catch (e) { BJR = null; }
+      const bjI = (id) => (BJR && BJR.items.find((x) => x.id === id)) || { score: 0, ins: [], color: '#999' };
+      const cls = (sc, mx) => { const r = mx ? sc / mx : 0; return r >= 0.8 ? 'ok' : r < 0.5 ? 'low' : 'mid'; };
+      const bjRow = (label, x) => (x ? row(label, String(x.val).replace(/\s*\(.*$/, ''), x.score + '/' + x.max, cls(x.score, x.max), null) : '');
+      const miniRing = (it) => bjRing(it.score, it.color, 46).replace(/<text[^>]*>\s*\/\s*100점\s*<\/text>/, '');
+      const b1 = bjI(1); const b2 = bjI(2); const b3 = bjI(3); const b4 = bjI(4); const b5 = bjI(5); const b6 = bjI(6);
+      const b15 = { score: Math.round((b1.score + b4.score) / 2), color: '#7fb26d' };
       const cards = [
-        card('💰', '돈의 출발점', '부자: 자산 → 소득 / 중산층: 직업 → 급여', C.invest, SOFT.invest, '',
-          row('자산 소득(임대·배당·이자·로열티)', won(M.assetIncome), share(M.assetIncome, M.totalIncome), M.assetIncome > 0 && M.assetIncome >= L.inc_job ? 'ok' : 'low', 'k_asset') +
-          row('급여(직업)', won(L.inc_job), share(L.inc_job, M.totalIncome), 'mid', 'k_job') +
+        card('💰', '소득·수입원', '부자 아빠 6 · 근로 외 수입', C.invest, SOFT.invest, miniRing(b6),
+          row('자산 소득(임대·배당·이자)', won(M.assetIncome), share(M.assetIncome, M.totalIncome), M.assetIncome > 0 && M.assetIncome >= L.inc_job ? 'ok' : 'low', 'k_asset') +
+          row('급여(직업)', won(L.inc_job), share(L.inc_job, M.totalIncome), 'mid', 'k_job') + bjRow('근로 외 수입 비중', b6.ins[1]), ''),
+        card('🧾', '지출 통제', '부자 아빠 5 · 구독 해지', C.consume, SOFT.consume, miniRing(b5),
           row('자산 소득 ÷ 총지출', M.cover < 0 ? '손실' : pct(M.cover), M.cover >= 1 ? '충당' : '부족', M.cover >= 1 ? 'ok' : 'low', 'k_cover') +
-          row('총소득 − 총지출', won(left), left >= 0 ? '남음' : '모자람', left >= 0 ? 'ok' : 'low', 'k_left'),
-          window.p22Fin ? '<b>임대·사업소득</b> 쉐어·A&B 수입−지출(재무 기준). 쉐어 공과금(J-3)은 이체라 빠지지 않음 [확인 필요]' : '<b>임대소득</b> 임대 수입−월세·공과금·운영비(보증금 제외) [확인 필요]'),
-        card('🧾', '지출 패턴', '부자: 세금·주택대출 / 중산층: 5줄', C.consume, SOFT.consume, '',
-          row('두 패턴 공통(세금·주택 대출)', won(L.exp_tax + L.exp_home), share(L.exp_tax + L.exp_home, M.spend), 'mid', 'k_common') +
-          row('중산층 추가(자동차·카드·학자금)', won(midExp), share(midExp, M.spend), midExp ? 'low' : 'ok', 'k_mid') +
-          row('부채 상환 합계', won(M.repay), M.list.repay.length + '건', 'mid', 'repay') +
-          row('소비·생활비 합계', won(M.consume), share(M.consume, M.spend), 'mid', 'consume'),
-          '<b>화살표</b> 중산층은 돈이 부채를 거쳐 지출로 빠져나갑니다.'),
-        card('⚖️', '자산·부채 칸', '부자: 자산 채움 / 중산층: 부채 중심', '#8fb2dd', '#e1ecf9', '',
-          row('도식의 자산 5항목 합', won(earning), share(earning, totalAst), earning > totalLia ? 'ok' : 'mid', 'k_earn') +
+          row('중산층 추가 지출', won(midExp), share(midExp, M.spend), midExp ? 'low' : 'ok', 'k_mid') + bjRow('구독·통신 비중', b5.ins[0]), ''),
+        card('⚖️', '자산·부채', '부자 아빠 2 · 자산·부채 구분', '#8fb2dd', '#e1ecf9', miniRing(b2),
           row('총부채 ÷ 총자산', pct(totalAst > 0 ? totalLia / totalAst : NaN), totalAst >= totalLia ? '자산 우위' : '부채 우위', totalAst >= totalLia ? 'ok' : 'low', 'k_ratio') +
-          row('순자산', won(totalAst - totalLia), '현재', 'mid', 'k_net') +
-          row('추정 월 이자 · 금리 미확인', won(M.monthlyInterest) + ' · ' + won(M.unrated), '추정', 'mid', 'k_int'),
-          '<b>주의</b> 거주용 부동산은 소득을 만들지 않을 수 있습니다 [확인 필요].'),
-        card('📈', '세 갈래 비율 추이', '소비 · 부채 상환 · 자산 구입', '#a99bd6', '#ece8f8', '',
-          '<div class="cfp-mixbox" data-cfp="k_mix" role="button" tabindex="0" title="월별 세 갈래 비율 · 누르면 상세 기준·근거 내역">' + monthSvg(M) + '<div class="cfp-legend"><i style="background:' + C.consume + '"></i>소비 ' + M.mix[0].toFixed(1) + '% <i style="background:' + C.repay + '"></i>상환 ' + M.mix[1].toFixed(1) + '% <i style="background:' + C.invest + '"></i>자산 구입 ' + M.mix[2].toFixed(1) + '%</div></div>' +
-          row('자산 구입 합계', won(M.invest), '총소득 ' + pct(M.ofIncome(M.invest), 0), 'mid', 'invest'),
-          '<b>보조 지표</b> 도식의 방향(자산→소득)을 키우는 돈이 자산 구입입니다.'),
+          row('순자산', won(totalAst - totalLia), '현재', 'mid', 'k_net') + bjRow('총자산 ÷ 총부채', b2.ins[2]), ''),
+        card('📈', '저축·투자 흐름', '부자 아빠 3 · 월급 나누기', '#a99bd6', '#ece8f8', miniRing(b3),
+          row('소비·상환·자산 구입', M.mix.map((v) => Math.round(v) + '%').join('·'), '추이', 'mid', 'k_mix') +
+          row('자산 구입 합계', won(M.invest), '총소득 ' + pct(M.ofIncome(M.invest), 0), 'mid', 'invest') + bjRow('저축·투자 배분', b3.ins[1]), ''),
+        card('📒', '기록·학습', '부자 아빠 1·4 · 기록, 공부', '#7fb26d', '#e8f3df', miniRing(b15),
+          bjRow('지출 기록일 비율', b1.ins[0]) + bjRow('미분류 금액 비중', b1.ins[1]) + bjRow('교육·도서 지출 개월', b4.ins[0]), ''),
       ].join('');
 
       const sel = bsfSelectedSources();
       root.innerHTML = '<div class="bj-page cfp-v2">' +
-        '<div class="bj-top-row"><h2>💸 현금 흐름 분석 <small>📘 1순위 기준: 현금흐름 패턴 「부자 대 중산층」 도식 · 손익계산서와 대차대조표에 우리 집 숫자를 대입</small></h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-cfp-rule>📘 패턴·분류 기준</button><div class="bj-period">' + esc(vrPeriodLabel(M.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일')) + '</div></div></div>' +
+        '<div class="bj-top-row"><h2>💸 현금 흐름 분석 <small>📘 1순위 기준: 현금흐름 패턴 「부자 대 중산층」 도식 · 손익계산서와 대차대조표에 우리 집 숫자를 대입</small></h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-cfp-bjview>🧾 6가지 실천 점수 상세</button><button type="button" class="bj-rulebtn" data-cfp-rule>📘 패턴·분류 기준</button><div class="bj-period">' + esc(vrPeriodLabel(M.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일')) + '</div></div></div>' +
         '<div class="cfp-hero">' +
           '<section class="bj-box cfp-imgbox"><h3>📘 기준 도식 <small>누르면 크게 보기</small></h3><div class="cfp-dgbar"><button type="button" data-cfp-dg="new" class="' + (cfpDg === 'new' ? 'on' : '') + '">🎨 새로 그린 도식</button><button type="button" data-cfp-dg="old" class="' + (cfpDg === 'old' ? 'on' : '') + '">🖼 기존 이미지</button></div><div class="cfp-dgbody">' + cfpDgBody(cfpDg) + '</div></section>' +
           '<section class="bj-box cfp-mine"><h3>🧮 우리 집에 대입 <small><i class="r"></i>부자 쪽 항목 <i class="m"></i>중산층 쪽 항목</small></h3>' +
@@ -23578,6 +23579,29 @@ render();
       paths.map((p, i) => '<path d="' + p.d + '" fill="none" stroke="' + p.f.color + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#cfpAr' + p.f.id + ')"/>' + ring(p.tail, p.f, i * 1.3) + ring(p.head, p.f, i * 1.3 + 2)).join('');
     sec.appendChild(svg);
   }
+  /* CFP_MINTEXT_V1: 가장 작은 글자가 「부자 아빠」 카드 글자(눈에 보이는 12.5px) 아래로 내려가지 않게 하고, 스크롤이 생기면 덜 중요한 요소부터 줄인다. */
+  const CFP_BASE = 12.5;
+  const cfpMinTarget = () => { const n = document.querySelector('.nav-item:not([hidden])'); if (!n) return CFP_BASE; const v = parseFloat(getComputedStyle(n).fontSize) * (n.offsetHeight > 0 ? n.getBoundingClientRect().height / n.offsetHeight : 1); return v > 0 ? CFP_BASE * Math.min(1, v / 11.5) : CFP_BASE; };
+  function cfpMinReset(pg) {
+    pg.querySelectorAll('[data-cfp-min]').forEach((e) => { e.style.fontSize = e.getAttribute('data-cfp-min'); e.removeAttribute('data-cfp-min'); });
+  }
+  function cfpMinText(pg) {
+    const CFP_MIN = cfpMinTarget(); const hf = pg.offsetHeight > 0 ? pg.getBoundingClientRect().height / pg.offsetHeight : 1; const f = hf > 0 ? hf : 1; const todo = [];
+    pg.querySelectorAll('*').forEach((e) => {
+      if (e.namespaceURI === 'http://www.w3.org/2000/svg') {
+        if (e.tagName.toLowerCase() !== 'text' || !e.textContent.trim()) return;
+        const sv = e.ownerSVGElement; const vb = sv && sv.viewBox && sv.viewBox.baseVal; if (!vb || !vb.width) return;
+        const k = sv.getBoundingClientRect().width / vb.width; const fs = parseFloat(getComputedStyle(e).fontSize); if (!(k > 0) || !(fs > 0)) return;
+        if (fs * k < CFP_MIN - 0.05) todo.push([e, CFP_MIN / k, true]);
+        return;
+      }
+      const tag = e.tagName.toLowerCase(); if (tag === 'script' || tag === 'style' || tag === 'svg') return;
+      if (!([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))) return;
+      const fs = parseFloat(getComputedStyle(e).fontSize); if (!(fs > 0)) return;
+      if (fs * f < CFP_MIN - 0.05) todo.push([e, CFP_MIN / f, false]);
+    });
+    todo.forEach(([e, v, svg]) => { e.setAttribute('data-cfp-min', e.style.fontSize || ''); e.style.setProperty('font-size', (Math.round(v * 100) / 100) + 'px', svg ? 'important' : ''); });
+  }
   function fit() {
     const panel = document.querySelector(VIEW + ' .bj-panel'); const pg = document.querySelector('#cfpRoot .bj-page');
     if (!panel || !pg || fitting || activeView !== 'cashflow-pattern') return;
@@ -23585,16 +23609,25 @@ render();
     if (panel.clientHeight < 200) return;
     fitting = true;
     try {
-      pg.style.zoom = ''; pg.style.minHeight = '';
       const over = () => pg.getBoundingClientRect().height > panel.getBoundingClientRect().height + 0.5 || panel.scrollHeight > panel.clientHeight ||
         [...pg.querySelectorAll('.bj-card,.bj-box,.cfp-q')].some((e) => e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 2);
-      for (let i = 0; i < 16; i += 1) {
-        const ratio = panel.getBoundingClientRect().height / pg.getBoundingClientRect().height; if (Math.abs(ratio - 1) < 0.008 && ratio <= 1.0001) break;
-        const cur = Number(pg.style.zoom) || 1; const next = Math.min(1.7, Math.max(0.4, cur * ratio * (ratio > 1 ? 0.995 : 0.99)));
-        if (Math.abs(next - cur) < 0.002) break;
-        pg.style.zoom = String(next);
+      const zoomFit = () => {
+        pg.style.zoom = ''; pg.style.minHeight = '';
+        for (let i = 0; i < 16; i += 1) {
+          const ratio = panel.getBoundingClientRect().height / pg.getBoundingClientRect().height; if (Math.abs(ratio - 1) < 0.008 && ratio <= 1.0001) break;
+          const cur = Number(pg.style.zoom) || 1; const next = Math.min(1.7, Math.max(0.4, cur * ratio * (ratio > 1 ? 0.995 : 0.99)));
+          if (Math.abs(next - cur) < 0.002) break;
+          pg.style.zoom = String(next);
+        }
+      };
+      const CL = ['cfp-t1', 'cfp-t2', 'cfp-t3'];
+      let done = false;
+      for (let lv = 0; lv <= CL.length && !done; lv += 1) {
+        CL.forEach((c, i) => pg.classList.toggle(c, i < lv));
+        cfpMinReset(pg); zoomFit();
+        for (let k = 0; k < 40; k += 1) { cfpMinReset(pg); cfpMinText(pg); if (!over()) { done = true; break; } pg.style.zoom = String((Number(pg.style.zoom) || 1) * 0.985); }
       }
-      for (let k = 0; k < 80 && over(); k += 1) pg.style.zoom = String((Number(pg.style.zoom) || 1) * 0.99);
+      cfpMinReset(pg); cfpMinText(pg);
       const gh = pg.getBoundingClientRect().height; const ph = panel.getBoundingClientRect().height;
       if (gh > 0 && ph > gh + 1) { pg.style.minHeight = Math.floor(pg.offsetHeight * ph / gh) + 'px'; if (panel.scrollHeight > panel.clientHeight) pg.style.minHeight = ''; }
     } finally { fitting = false; }
@@ -23690,38 +23723,37 @@ render();
   /* CFP_DIAGRAM_V1 (2026-12-20): 「현금흐름 패턴: 부자 대 중산층」 기준 도식을 원본 이미지를 쓰지 않고 SVG로 새로 그린 도표.
      원본 내용(손익계산서·대차대조표 항목, 직업→급여→부채→지출 흐름, 자산→소득 흐름)을 빠짐없이 옮겼다. 「기존 이미지」 버튼으로 원본도 볼 수 있다. */
   let cfpDg = 'new';
-  function cfpDiagram() {
-    const G = '#2F7D5B'; const O = '#C9763A'; const K = '#222';
-    const box = (x, y, w, h) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#fff" stroke="' + K + '" stroke-width="2.2"></rect>';
-    const t = (x, y, str, sz, wt, col, anc) => '<text x="' + x + '" y="' + y + '" font-size="' + (sz || 14) + '" font-weight="' + (wt || 400) + '" fill="' + (col || K) + '"' + (anc ? ' text-anchor="' + anc + '"' : '') + '>' + str + '</text>';
-    const items = (x, y0, arr, step, sz) => arr.map((a, i) => t(x, y0 + i * step, a, sz || 14)).join('');
-    const dot = (x, y, col) => '<circle cx="' + x + '" cy="' + y + '" r="6" fill="#fff" stroke="' + col + '" stroke-width="3"></circle>';
-    const arrow = (d, col) => '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="3.6" stroke-linecap="round" marker-end="url(#cfpAr' + (col === G ? 'G' : 'O') + ')"></path>';
-    const badge = (x, y, n, col) => '<circle cx="' + x + '" cy="' + y + '" r="12" fill="' + col + '"></circle>' + t(x, y + 5, n, 14, 800, '#fff', 'middle');
-    const pill = (x, y, w, str, col) => '<rect x="' + (x - w / 2) + '" y="' + (y - 15) + '" width="' + w + '" height="26" rx="13" fill="' + col + '"></rect>' + t(x, y + 4, str, 14, 800, '#fff', 'middle');
-    let g = '<defs><marker id="cfpArG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + G + '"></path></marker><marker id="cfpArO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + O + '"></path></marker></defs>';
-    g += t(360, 54, '현금흐름 패턴', 42, 800, K, 'middle') + '<line x1="40" y1="68" x2="680" y2="68" stroke="' + K + '" stroke-width="3"></line>' + t(360, 108, '부자 대 중산층', 30, 800, '#1b66b3', 'middle');
-    g += pill(185, 138, 150, '부자 패턴', G) + pill(550, 138, 170, '중산층 패턴', O);
-    // ── 부자 ──
-    g += t(185, 168, '손익계산서', 14, 400, '#777', 'middle') + box(60, 176, 250, 124) + t(72, 198, '소득', 17, 800) + items(72, 222, ['임대소득', '배당', '이자', '로열티'], 22) + box(60, 300, 250, 82) + t(72, 322, '지출', 17, 800) + items(72, 346, ['세금', '주택 대출 상환'], 22);
-    g += t(185, 424, '대차대조표', 14, 400, '#777', 'middle') + box(60, 432, 125, 176) + box(185, 432, 125, 176) + t(122, 456, '자산', 17, 800, K, 'middle') + t(247, 456, '부채', 17, 800, K, 'middle') + items(70, 484, ['부동산', '주식', '채권', '어음', '지식재산권'], 22) + items(194, 484, ['주택담보대출', '소비자 대출', '신용카드'], 22, 13);
-    g += arrow('M74,592 C 0,560 4,320 55,244', G) + dot(74, 592, G);
-    // ── 중산층 ──
-    g += t(550, 168, '손익계산서', 14, 400, '#777', 'middle') + t(386, 150, '직업', 14, 700, O, 'middle') + dot(386, 168, O);
-    g += box(410, 176, 280, 76) + t(422, 198, '소득', 17, 800) + t(452, 234, '급여', 14) + dot(432, 230, O);
-    g += box(410, 252, 280, 156) + t(422, 274, '지출', 17, 800) + items(422, 298, ['세금', '주택 대출 상환', '자동차 대출 상환', '카드 대금 상환', '학자금 대출 상환'], 22);
-    g += t(550, 436, '대차대조표', 14, 400, '#777', 'middle') + box(410, 444, 110, 164) + box(520, 444, 170, 164) + t(465, 468, '자산', 17, 800, K, 'middle') + t(605, 468, '부채', 17, 800, K, 'middle') + items(530, 496, ['주택담보대출', '자동차 대출', '카드 빚', '학자금 대출'], 24);
-    g += arrow('M391,172 C 408,180 422,200 429,222', O);
-    g += arrow('M427,236 C 350,290 322,470 360,570 C 400,648 650,648 692,580 C 706,540 696,500 682,474', O) + dot(676, 470, O);
-    g += arrow('M676,462 C 640,420 630,340 662,314 C 668,308 674,306 680,306', O) + dot(676, 306, O) + arrow('M682,306 L 726,306', O);
-    g += badge(338, 420, '1', O) + badge(540, 641, '2', O) + badge(710, 340, '3', O);
-    g += t(185, 678, '자산이 소득을 만들고,', 15, 700, G, 'middle') + t(185, 698, '그 소득이 지출을 덮습니다.', 15, 700, G, 'middle');
-    g += t(550, 678, '① 급여 → ② 부채 → ③ 지출', 15, 700, O, 'middle') + t(550, 698, '급여가 부채를 거쳐 밖으로 빠져나갑니다.', 14, 700, O, 'middle');
-    return '<svg viewBox="0 0 740 712" role="img" aria-label="현금흐름 패턴: 부자 대 중산층. 부자는 자산에서 소득이 나오고, 중산층은 직업의 급여가 부채를 거쳐 지출로 나감" font-family="Malgun Gothic,Apple SD Gothic Neo,sans-serif">' + g + '</svg>';
+  function cfpDiagram() { /* CFP_MERGED_V1: 카드 폭(약 440px)에 1:1로 맞춰 모든 글자가 13px 이상으로 보이게 다시 그린 도식 */
+    const G = '#2F7D5B'; const O = '#C9763A'; const K = '#222'; const F = 13;
+    const box = (x, y, w, h) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#fff" stroke="' + K + '" stroke-width="2"></rect>';
+    const t = (x, y, str, sz, wt, col, anc) => '<text x="' + x + '" y="' + y + '" font-size="' + (sz || F) + '" font-weight="' + (wt || 400) + '" fill="' + (col || K) + '"' + (anc ? ' text-anchor="' + anc + '"' : '') + '>' + str + '</text>';
+    const items = (x, y0, arr, step) => arr.map((a, k) => t(x, y0 + k * step, a, F)).join('');
+    const dot = (x, y, col) => '<circle cx="' + x + '" cy="' + y + '" r="5" fill="#fff" stroke="' + col + '" stroke-width="2.6"></circle>';
+    const arrow = (d, col) => '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="3" stroke-linecap="round" marker-end="url(#cfpAr' + (col === G ? 'G' : 'O') + ')"></path>';
+    const badge = (x, y, n) => '<circle cx="' + x + '" cy="' + y + '" r="9" fill="' + O + '"></circle>' + t(x, y + 5, n, F, 800, '#fff', 'middle');
+    const pill = (x, y, w, str, col) => '<rect x="' + (x - w / 2) + '" y="' + (y - 11) + '" width="' + w + '" height="22" rx="11" fill="' + col + '"></rect>' + t(x, y + 5, str, F, 800, '#fff', 'middle');
+    let g = '<defs><marker id="cfpArG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + G + '"></path></marker><marker id="cfpArO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + O + '"></path></marker></defs>';
+    g += pill(111, 14, 100, '부자 패턴', G) + pill(334, 14, 110, '중산층 패턴', O);
+    // 부자: 손익계산서(소득·지출) + 대차대조표(자산·부채), 자산 → 소득
+    g += t(111, 44, '손익계산서', F, 400, '#666', 'middle') + box(22, 50, 178, 100) + t(30, 68, '소득', 14, 800) + items(30, 86, ['임대소득', '배당', '이자', '로열티'], 18) + box(22, 150, 178, 62) + t(30, 168, '지출', 14, 800) + items(30, 186, ['세금', '주택 대출 상환'], 18);
+    g += t(111, 234, '대차대조표', F, 400, '#666', 'middle') + box(22, 240, 89, 122) + box(111, 240, 89, 122) + t(66, 258, '자산', 14, 800, K, 'middle') + t(155, 258, '부채', 14, 800, K, 'middle') + items(28, 277, ['부동산', '주식', '채권', '어음', '지식재산권'], 17) + items(117, 277, ['주택담보대출', '소비자 대출', '신용카드'], 17);
+    g += arrow('M30,354 C 4,336 -6,170 19,96', G) + dot(30, 354, G);
+    // 중산층: 직업 → 급여 → 부채 → 지출
+    g += t(334, 44, '손익계산서', F, 400, '#666', 'middle') + t(226, 38, '직업', F, 700, O, 'middle') + dot(226, 52, O);
+    g += box(238, 50, 192, 50) + t(246, 68, '소득', 14, 800) + t(266, 89, '급여', F) + dot(253, 84, O);
+    g += box(238, 100, 192, 122) + t(246, 118, '지출', 14, 800) + items(246, 136, ['세금', '주택 대출 상환', '자동차 대출 상환', '카드 대금 상환', '학자금 대출 상환'], 17);
+    g += t(334, 244, '대차대조표', F, 400, '#666', 'middle') + box(238, 250, 70, 112) + box(308, 250, 122, 112) + t(273, 268, '자산', 14, 800, K, 'middle') + t(369, 268, '부채', 14, 800, K, 'middle') + items(314, 287, ['주택담보대출', '자동차 대출', '카드 빚', '학자금 대출'], 17);
+    g += arrow('M230,56 C 240,62 248,70 251,78', O);
+    g += arrow('M247,90 C 214,130 208,330 232,372 C 262,396 436,396 448,330 C 454,300 436,278 424,262', O) + dot(420, 258, O);
+    g += arrow('M420,252 C 408,226 402,160 410,134', O) + dot(414, 128, O) + arrow('M420,128 L 452,128', O);
+    g += badge(222, 250, '1') + badge(340, 392, '2') + badge(452, 160, '3');
+    g += t(111, 392, '자산이 소득을 만들고,', F, 700, G, 'middle') + t(111, 410, '그 소득이 지출을 덮습니다.', F, 700, G, 'middle');
+    g += t(334, 420, '① 급여 → ② 부채 → ③ 지출', F, 700, O, 'middle') + t(334, 438, '급여가 부채를 거쳐 빠져나갑니다.', F, 700, O, 'middle');
+    return '<svg viewBox="-10 0 470 448" role="img" aria-label="현금흐름 패턴: 부자 대 중산층. 부자는 자산에서 소득이 나오고, 중산층은 직업의 급여가 부채를 거쳐 지출로 나감" font-family="Malgun Gothic,Apple SD Gothic Neo,sans-serif">' + g + '</svg>';
   }
   function cfpDgBody(mode) {
     return mode === 'old' ? '<img id="cfpImg" src="' + CFP_IMG + '" alt="현금흐름 패턴: 부자 대 중산층 (기존 이미지)"><small class="cfp-src">도식 원 출처 [확인 필요]</small>'
-      : '<div id="cfpImg" class="cfp-dg" role="button" tabindex="0">' + cfpDiagram() + '</div><small class="cfp-src">원본 도식의 내용을 학습해 새로 그린 도표</small>';
+      : '<div id="cfpImg" class="cfp-dg" role="button" tabindex="0">' + cfpDiagram() + '</div>';
   }
   function cfpSetDg(mode) {
     cfpDg = mode === 'old' ? 'old' : 'new';
@@ -23784,7 +23816,7 @@ render();
       '#cfpRulePop .cfp-tbl{width:100%;border-collapse:collapse;font-size:12px}#cfpRulePop .cfp-tbl th,#cfpRulePop .cfp-tbl td{border:1px solid #e6e0d0;padding:3px 6px;text-align:left}#cfpRulePop .cfp-tbl th{background:#f6f1e4}' +
       '#cfpRulePop{left:calc(50vw - 380px);top:60px;width:760px;height:min(720px,84vh)}';
     const P = VIEW + ' .cfp-v2 ';
-    css += P + '.cfp-hero{display:grid;grid-template-columns:490px minmax(0,1fr) 360px;gap:10px;margin-bottom:10px;align-items:stretch}' +
+    css += P + '.cfp-hero{display:grid;grid-template-columns:520px minmax(0,1fr) 330px;gap:10px;margin-bottom:10px;align-items:stretch}' +
       P + '.cfp-hero>.bj-box{min-width:0;margin:0}' + P + '.cfp-imgbox{display:flex;flex-direction:column;align-items:center}' + P + '.cfp-imgbox h3{align-self:flex-start}' +
       P + '#cfpImg{width:100%;max-width:468px;height:auto;aspect-ratio:717/718;cursor:zoom-in;border-radius:8px;margin:auto 0}' + P + '.cfp-src{font-size:10.5px;color:#888}' +
       P + '.cfp-mine h3 small i,' + P + '.cfp-li i{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 4px 1px 0;background:#c9c5bb}' + P + 'i.r{background:#2F7D5B!important}' + P + 'i.m{background:#B5543F!important}' +
@@ -23795,9 +23827,9 @@ render();
       P + '.cfp-li{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;line-height:1.9;white-space:nowrap}' + P + '.cfp-li .v{font-weight:700}' + P + '.cfp-li.zero{color:#aaa}' + P + '.cfp-li[data-cfp]:hover{background:#fff6dc}' +
       P + '.cfp-sum p{font-size:12.5px;margin:7px 0;line-height:1.5}' + P + '.cfp-sum .bj-totalrow{margin-bottom:4px}' + P + '.cfp-h3{margin-top:10px!important}' + P + '.cfp-sum .cfp-warn{background:#fde7df;color:#8c2f1d;border-radius:8px;padding:5px 8px;font-weight:700;font-size:12px}' +
       P + '.cfp-sum .bj-top b{font-size:12.5px}' + P + '.cfp-sum .bj-top small{font-size:11px}' +
-      P + '.cfp-cards{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:auto!important}' + P + '.cfp-cards .bj-in-n{min-width:0;overflow:hidden;text-overflow:ellipsis}' +
-      P + '.cfp-cards svg{height:64px!important}' +
-      '#cfpImg.cfp-dg{width:100%;max-width:468px;cursor:zoom-in;background:#fff;border-radius:8px;margin:auto 0}#cfpImg.cfp-dg svg{width:100%;height:auto;display:block}.cfp-dgbar{display:flex;gap:6px;margin:2px 0 6px}.cfp-dgbar button{font:inherit;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid #cfc7b2;background:#fff;color:#555;cursor:pointer}.cfp-dgbar button.on{background:#2F7D5B;border-color:#2F7D5B;color:#fff}.cfp-dgbody{display:flex;flex-direction:column;align-items:center;width:100%}#cfpImgPop .cfp-pop-body svg{height:92vh;width:auto;max-width:94vw;background:#fff;border-radius:10px;display:block}#cfpImgPop{position:fixed;inset:0;z-index:4000;background:rgba(20,18,30,.72);display:flex;align-items:center;justify-content:center}#cfpImgPop[hidden]{display:none}#cfpImgPop img{max-width:94vw;max-height:92vh;height:92vh;width:auto;background:#fff;border-radius:10px}#cfpImgPop button{position:absolute;top:16px;right:20px;border:0;border-radius:8px;background:#fff;font-size:16px;padding:6px 12px;cursor:pointer}';
+      P + '.cfp-cards{grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-template-rows:auto!important}' + P + '.cfp-cards .bj-in-n{min-width:0;overflow:hidden;text-overflow:ellipsis}' +
+      P + '.cfp-cards svg{height:46px!important;width:46px!important}' +
+      '#cfpRoot .cfp-cards{grid-template-columns:repeat(5,minmax(0,1fr))}#cfpRoot .cfp-cards .bj-tip:empty{display:none}#cfpRoot .cfp-cards .bj-ring{flex:0 0 auto}/* CFP_MERGED_V1 */#cfpRoot.cfp-t1 .cfp-src,#cfpRoot .cfp-t1 .cfp-src,#cfpRoot .cfp-t1 .cfp-cards .bj-head small,#cfpRoot .cfp-t1 .cfp-note,#cfpRoot .cfp-t1 .bj-top-row h2 small{display:none!important}#cfpRoot .cfp-t2 .cfp-sum .bj-top small,#cfpRoot .cfp-t2 .cfp-imgbox h3 small,#cfpRoot .cfp-t2 .cfp-cap small{display:none!important}#cfpRoot .cfp-t3 .cfp-cards .bj-in:nth-child(3){display:none!important}#cfpRoot .cfp-cards .bj-head{padding:4px 6px}#cfpImg.cfp-dg{width:100%;max-width:490px;cursor:zoom-in;background:#fff;border-radius:8px;margin:auto 0}#cfpImg.cfp-dg svg{width:100%;height:auto;display:block}.cfp-dgbar{display:flex;gap:6px;margin:2px 0 6px}.cfp-dgbar button{font:inherit;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid #cfc7b2;background:#fff;color:#555;cursor:pointer}.cfp-dgbar button.on{background:#2F7D5B;border-color:#2F7D5B;color:#fff}.cfp-dgbody{display:flex;flex-direction:column;align-items:center;width:100%}#cfpImgPop .cfp-pop-body svg{height:92vh;width:auto;max-width:94vw;background:#fff;border-radius:10px;display:block}#cfpImgPop{position:fixed;inset:0;z-index:4000;background:rgba(20,18,30,.72);display:flex;align-items:center;justify-content:center}#cfpImgPop[hidden]{display:none}#cfpImgPop img{max-width:94vw;max-height:92vh;height:92vh;width:auto;background:#fff;border-radius:10px}#cfpImgPop button{position:absolute;top:16px;right:20px;border:0;border-radius:8px;background:#fff;font-size:16px;padding:6px 12px;cursor:pointer}';
     const st = document.createElement('style'); st.id = 'cashflow-pattern-css'; st.textContent = css; document.head.appendChild(st);
   }
 
@@ -23805,6 +23837,7 @@ render();
     const t = e.target; if (!t.closest) return;
     if (t.closest('[data-cfp-rule]')) { const p = document.getElementById('cfpRulePop'); rulePop(p ? p.hidden : true); return; }
     if (t.closest('[data-cfp-close]')) { rulePop(false); return; }
+    if (t.closest('[data-cfp-bjview]')) { setView('rich-dad'); return; }
     const dg = t.closest('[data-cfp-dg]'); if (dg) { cfpSetDg(dg.getAttribute('data-cfp-dg')); return; }
     if (t.closest('#cfpImg')) { imgPop(true); return; }
     if (t.closest('#cfpImgPop')) { if (!t.closest('#cfpImgPop img,#cfpImgPop svg')) imgPop(false); return; }
