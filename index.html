@@ -22934,7 +22934,7 @@ render();
       root.innerHTML = '<div class="bj-page cfp-v2">' +
         '<div class="bj-top-row"><h2>💸 현금 흐름 분석 <small>📘 1순위 기준: 현금흐름 패턴 「부자 대 중산층」 도식 · 손익계산서와 대차대조표에 우리 집 숫자를 대입</small></h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-cfp-rule>📘 패턴·분류 기준</button><div class="bj-period">' + esc(vrPeriodLabel(M.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일')) + '</div></div></div>' +
         '<div class="cfp-hero">' +
-          '<section class="bj-box cfp-imgbox"><h3>📘 기준 도식 <small>누르면 크게 보기</small></h3><img id="cfpImg" src="' + CFP_IMG + '" alt="현금흐름 패턴: 부자 대 중산층. 부자는 자산에서 소득이 나오고, 중산층은 급여가 부채를 거쳐 지출로 나감"><small class="cfp-src">도식 원 출처 [확인 필요]</small></section>' +
+          '<section class="bj-box cfp-imgbox"><h3>📘 기준 도식 <small>누르면 크게 보기</small></h3><div class="cfp-dgbar"><button type="button" data-cfp-dg="new" class="' + (cfpDg === 'new' ? 'on' : '') + '">🎨 새로 그린 도식</button><button type="button" data-cfp-dg="old" class="' + (cfpDg === 'old' ? 'on' : '') + '">🖼 기존 이미지</button></div><div class="cfp-dgbody">' + cfpDgBody(cfpDg) + '</div></section>' +
           '<section class="bj-box cfp-mine"><h3>🧮 우리 집에 대입 <small><i class="r"></i>부자 쪽 항목 <i class="m"></i>중산층 쪽 항목</small></h3>' +
             '<div class="cfp-cap">손익계산서</div><div class="cfp-two">' + q('소득', incRows, won(M.totalIncome), 'inc') + q('지출', expRows, won(M.spend), 'exp') + '</div>' +
             '<div class="cfp-cap">대차대조표 <small>(현재 잔액)</small></div><div class="cfp-two">' + q('자산', sheet(AST, M.astLines, 'ast'), won(totalAst), 'ast') + q('부채', sheet(LIA, M.liaLines, 'lia'), won(totalLia), 'lia') + '</div></section>' +
@@ -23124,14 +23124,57 @@ render();
     showDetail(label, ['날짜', '엑셀', '타입', '대분류', '소분류', '내용', '금액', '결제수단'], [6], rows, sum(list, (x) => x.a), HOW[key] || '');
   }
 
+  /* CFP_DIAGRAM_V1 (2026-12-20): 「현금흐름 패턴: 부자 대 중산층」 기준 도식을 원본 이미지를 쓰지 않고 SVG로 새로 그린 도표.
+     원본 내용(손익계산서·대차대조표 항목, 직업→급여→부채→지출 흐름, 자산→소득 흐름)을 빠짐없이 옮겼다. 「기존 이미지」 버튼으로 원본도 볼 수 있다. */
+  let cfpDg = 'new';
+  function cfpDiagram() {
+    const G = '#2F7D5B'; const O = '#C9763A'; const K = '#222';
+    const box = (x, y, w, h) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#fff" stroke="' + K + '" stroke-width="2.2"></rect>';
+    const t = (x, y, str, sz, wt, col, anc) => '<text x="' + x + '" y="' + y + '" font-size="' + (sz || 14) + '" font-weight="' + (wt || 400) + '" fill="' + (col || K) + '"' + (anc ? ' text-anchor="' + anc + '"' : '') + '>' + str + '</text>';
+    const items = (x, y0, arr, step, sz) => arr.map((a, i) => t(x, y0 + i * step, a, sz || 14)).join('');
+    const dot = (x, y, col) => '<circle cx="' + x + '" cy="' + y + '" r="6" fill="#fff" stroke="' + col + '" stroke-width="3"></circle>';
+    const arrow = (d, col) => '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="3.6" stroke-linecap="round" marker-end="url(#cfpAr' + (col === G ? 'G' : 'O') + ')"></path>';
+    const badge = (x, y, n, col) => '<circle cx="' + x + '" cy="' + y + '" r="12" fill="' + col + '"></circle>' + t(x, y + 5, n, 14, 800, '#fff', 'middle');
+    const pill = (x, y, w, str, col) => '<rect x="' + (x - w / 2) + '" y="' + (y - 15) + '" width="' + w + '" height="26" rx="13" fill="' + col + '"></rect>' + t(x, y + 4, str, 14, 800, '#fff', 'middle');
+    let g = '<defs><marker id="cfpArG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + G + '"></path></marker><marker id="cfpArO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + O + '"></path></marker></defs>';
+    g += t(360, 54, '현금흐름 패턴', 42, 800, K, 'middle') + '<line x1="40" y1="68" x2="680" y2="68" stroke="' + K + '" stroke-width="3"></line>' + t(360, 108, '부자 대 중산층', 30, 800, '#1b66b3', 'middle');
+    g += pill(185, 138, 150, '부자 패턴', G) + pill(550, 138, 170, '중산층 패턴', O);
+    // ── 부자 ──
+    g += t(185, 168, '손익계산서', 14, 400, '#777', 'middle') + box(60, 176, 250, 124) + t(72, 198, '소득', 17, 800) + items(72, 222, ['임대소득', '배당', '이자', '로열티'], 22) + box(60, 300, 250, 82) + t(72, 322, '지출', 17, 800) + items(72, 346, ['세금', '주택 대출 상환'], 22);
+    g += t(185, 424, '대차대조표', 14, 400, '#777', 'middle') + box(60, 432, 125, 176) + box(185, 432, 125, 176) + t(122, 456, '자산', 17, 800, K, 'middle') + t(247, 456, '부채', 17, 800, K, 'middle') + items(70, 484, ['부동산', '주식', '채권', '어음', '지식재산권'], 22) + items(194, 484, ['주택담보대출', '소비자 대출', '신용카드'], 22, 13);
+    g += arrow('M74,592 C 0,560 4,320 55,244', G) + dot(74, 592, G);
+    // ── 중산층 ──
+    g += t(550, 168, '손익계산서', 14, 400, '#777', 'middle') + t(386, 150, '직업', 14, 700, O, 'middle') + dot(386, 168, O);
+    g += box(410, 176, 280, 76) + t(422, 198, '소득', 17, 800) + t(452, 234, '급여', 14) + dot(432, 230, O);
+    g += box(410, 252, 280, 156) + t(422, 274, '지출', 17, 800) + items(422, 298, ['세금', '주택 대출 상환', '자동차 대출 상환', '카드 대금 상환', '학자금 대출 상환'], 22);
+    g += t(550, 436, '대차대조표', 14, 400, '#777', 'middle') + box(410, 444, 110, 164) + box(520, 444, 170, 164) + t(465, 468, '자산', 17, 800, K, 'middle') + t(605, 468, '부채', 17, 800, K, 'middle') + items(530, 496, ['주택담보대출', '자동차 대출', '카드 빚', '학자금 대출'], 24);
+    g += arrow('M391,172 C 408,180 422,200 429,222', O);
+    g += arrow('M427,236 C 350,290 322,470 360,570 C 400,648 650,648 692,580 C 706,540 696,500 682,474', O) + dot(676, 470, O);
+    g += arrow('M676,462 C 640,420 630,340 662,314 C 668,308 674,306 680,306', O) + dot(676, 306, O) + arrow('M682,306 L 726,306', O);
+    g += badge(338, 420, '1', O) + badge(540, 641, '2', O) + badge(710, 340, '3', O);
+    g += t(185, 678, '자산이 소득을 만들고,', 15, 700, G, 'middle') + t(185, 698, '그 소득이 지출을 덮습니다.', 15, 700, G, 'middle');
+    g += t(550, 678, '① 급여 → ② 부채 → ③ 지출', 15, 700, O, 'middle') + t(550, 698, '급여가 부채를 거쳐 밖으로 빠져나갑니다.', 14, 700, O, 'middle');
+    return '<svg viewBox="0 0 740 712" role="img" aria-label="현금흐름 패턴: 부자 대 중산층. 부자는 자산에서 소득이 나오고, 중산층은 직업의 급여가 부채를 거쳐 지출로 나감" font-family="Malgun Gothic,Apple SD Gothic Neo,sans-serif">' + g + '</svg>';
+  }
+  function cfpDgBody(mode) {
+    return mode === 'old' ? '<img id="cfpImg" src="' + CFP_IMG + '" alt="현금흐름 패턴: 부자 대 중산층 (기존 이미지)"><small class="cfp-src">도식 원 출처 [확인 필요]</small>'
+      : '<div id="cfpImg" class="cfp-dg" role="button" tabindex="0">' + cfpDiagram() + '</div><small class="cfp-src">원본 도식의 내용을 학습해 새로 그린 도표</small>';
+  }
+  function cfpSetDg(mode) {
+    cfpDg = mode === 'old' ? 'old' : 'new';
+    const b = document.querySelector('#cfpRoot .cfp-dgbody'); if (b) b.innerHTML = cfpDgBody(cfpDg);
+    document.querySelectorAll('#cfpRoot [data-cfp-dg]').forEach((x) => x.classList.toggle('on', x.getAttribute('data-cfp-dg') === cfpDg));
+    const pop = document.getElementById('cfpImgPop'); if (pop && !pop.hidden) imgPop(true);
+  }
   function imgPop(show) {
     let pop = document.getElementById('cfpImgPop');
     if (!pop) {
       if (!show) return;
       pop = document.createElement('div'); pop.id = 'cfpImgPop'; pop.hidden = true;
-      pop.innerHTML = '<button type="button" data-cfp-imgclose aria-label="닫기">✕</button><img src="' + CFP_IMG + '" alt="현금흐름 패턴: 부자 대 중산층">';
+      pop.innerHTML = '<button type="button" data-cfp-imgclose aria-label="닫기">✕</button><div class="cfp-pop-body"></div>';
       document.body.appendChild(pop);
     }
+    const body = pop.querySelector('.cfp-pop-body'); if (body && show) body.innerHTML = cfpDg === 'old' ? '<img src="' + CFP_IMG + '" alt="현금흐름 패턴: 부자 대 중산층 (기존 이미지)">' : cfpDiagram();
     pop.hidden = !show;
   }
 
@@ -23191,7 +23234,7 @@ render();
       P + '.cfp-sum .bj-top b{font-size:12.5px}' + P + '.cfp-sum .bj-top small{font-size:11px}' +
       P + '.cfp-cards{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:auto!important}' + P + '.cfp-cards .bj-in-n{min-width:0;overflow:hidden;text-overflow:ellipsis}' +
       P + '.cfp-cards svg{height:64px!important}' +
-      '#cfpImgPop{position:fixed;inset:0;z-index:4000;background:rgba(20,18,30,.72);display:flex;align-items:center;justify-content:center}#cfpImgPop[hidden]{display:none}#cfpImgPop img{max-width:94vw;max-height:92vh;height:92vh;width:auto;background:#fff;border-radius:10px}#cfpImgPop button{position:absolute;top:16px;right:20px;border:0;border-radius:8px;background:#fff;font-size:16px;padding:6px 12px;cursor:pointer}';
+      '#cfpImg.cfp-dg{width:100%;max-width:468px;cursor:zoom-in;background:#fff;border-radius:8px;margin:auto 0}#cfpImg.cfp-dg svg{width:100%;height:auto;display:block}.cfp-dgbar{display:flex;gap:6px;margin:2px 0 6px}.cfp-dgbar button{font:inherit;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid #cfc7b2;background:#fff;color:#555;cursor:pointer}.cfp-dgbar button.on{background:#2F7D5B;border-color:#2F7D5B;color:#fff}.cfp-dgbody{display:flex;flex-direction:column;align-items:center;width:100%}#cfpImgPop .cfp-pop-body svg{height:92vh;width:auto;max-width:94vw;background:#fff;border-radius:10px;display:block}#cfpImgPop{position:fixed;inset:0;z-index:4000;background:rgba(20,18,30,.72);display:flex;align-items:center;justify-content:center}#cfpImgPop[hidden]{display:none}#cfpImgPop img{max-width:94vw;max-height:92vh;height:92vh;width:auto;background:#fff;border-radius:10px}#cfpImgPop button{position:absolute;top:16px;right:20px;border:0;border-radius:8px;background:#fff;font-size:16px;padding:6px 12px;cursor:pointer}';
     const st = document.createElement('style'); st.id = 'cashflow-pattern-css'; st.textContent = css; document.head.appendChild(st);
   }
 
@@ -23199,8 +23242,9 @@ render();
     const t = e.target; if (!t.closest) return;
     if (t.closest('[data-cfp-rule]')) { const p = document.getElementById('cfpRulePop'); rulePop(p ? p.hidden : true); return; }
     if (t.closest('[data-cfp-close]')) { rulePop(false); return; }
+    const dg = t.closest('[data-cfp-dg]'); if (dg) { cfpSetDg(dg.getAttribute('data-cfp-dg')); return; }
     if (t.closest('#cfpImg')) { imgPop(true); return; }
-    if (t.closest('#cfpImgPop')) { if (!t.closest('#cfpImgPop img')) imgPop(false); return; }
+    if (t.closest('#cfpImgPop')) { if (!t.closest('#cfpImgPop img,#cfpImgPop svg')) imgPop(false); return; }
     if (t.closest('.nav-item') && !t.closest('[data-view="cashflow-pattern"]')) rulePop(false);
     const hit = t.closest(VIEW + ' [data-cfp]'); if (hit) openDetail(hit.getAttribute('data-cfp'), hit.getAttribute('data-sub'));
   });
