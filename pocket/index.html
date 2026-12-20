@@ -19890,26 +19890,26 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const gw = (W - padL - padR) / (nm + 1); const slot = (gw - 10) / 5; const bw = Math.max(8, slot - 3); const fw = Math.max(5, bw - 6);
     const halo = 'paint-order="stroke" stroke="#fffefb" stroke-width="3" stroke-linejoin="round"';
     let g = `<rect x="${padL - 4}" y="${top - 14}" width="${gw}" height="${bot - top + 24}" rx="8" fill="#f3f4f6"></rect><line x1="${padL - 6}" x2="${W - padR + 6}" y1="${y0}" y2="${y0}" stroke="#334155" stroke-width="2.6"></line>`;
-    const drawGroup = (gx, st, sc, label, sum) => {
+    const drawGroup = (gx, st, sc, label, sum, gkey) => {
       g += `<text x="${gx + gw / 2}" y="${H - 12}" text-anchor="middle" font-size="14" font-weight="800" fill="#334155">${label}</text>`;
       const ext = extOf(st);
       st.forEach(([inc, exp], i) => {
         const col = PKG[i][3]; const net = inc - exp; const cx = gx + 5 + slot * i + slot / 2; const [hi, lo] = ext[i];
         const yT = Y(hi * sc); const yB = Y(lo * sc); const yN = Y(net * sc); const alt = i % 2 ? 11 : 0;
-        g += `<rect x="${cx - bw / 2}" y="${Math.min(yT, yB)}" width="${bw}" height="${Math.max(2, Math.abs(yB - yT))}" fill="#fff" fill-opacity=".55" stroke="${col}" stroke-width="1.6"></rect>`;
-        g += `<rect x="${cx - fw / 2}" y="${Math.min(y0, yN)}" width="${fw}" height="${Math.max(1.5, Math.abs(yN - y0))}" fill="${col}"></rect>`;
-        const lab = (y, t, sz, wt) => `<text x="${cx}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="${wt}" fill="${col}" ${halo}>${t}</text>`;
+        g += `<rect x="${cx - bw / 2}" y="${Math.min(yT, yB)}" width="${bw}" height="${Math.max(2, Math.abs(yB - yT))}" fill="#fff" fill-opacity=".55" stroke="${col}" stroke-width="1.6" data-pkc="${gkey}|${PKG[i][0]}|net" style="cursor:pointer"></rect>`;
+        g += `<rect x="${cx - fw / 2}" y="${Math.min(y0, yN)}" width="${fw}" height="${Math.max(1.5, Math.abs(yN - y0))}" fill="${col}" data-pkc="${gkey}|${PKG[i][0]}|net" style="cursor:pointer"></rect>`;
+        const lab = (y, t, sz, wt, kd) => `<text x="${cx}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="${wt}" fill="${col}" ${halo} data-pkc="${gkey}|${PKG[i][0]}|${kd}" style="cursor:pointer">${t}</text>`;
         const gapUp = net >= 0 ? yN - yT : 99; const gapDn = net < 0 ? yB - yN : 99;
         if (net >= 0) {
-          if (gapUp < 14) g += lab(yT - 4 - alt, mn(net), 11, 800); else { if (inc > 0) g += lab(yT - 4 - alt, mn(inc), 10, 700); g += lab(yN - 4, mn(net), 11, 800); }
-          if (exp > 0) g += lab(yB + 11 + alt, mn(-exp), 10, 700);
+          if (gapUp < 14) g += lab(yT - 4 - alt, mn(net), 11, 800, 'net'); else { if (inc > 0) g += lab(yT - 4 - alt, mn(inc), 10, 700, 'inc'); g += lab(yN - 4, mn(net), 11, 800, 'net'); }
+          if (exp > 0) g += lab(yB + 11 + alt, mn(-exp), 10, 700, 'exp');
         } else {
-          if (inc > 0) g += lab(yT - 4 - alt, mn(inc), 10, 700);
-          if (gapDn < 14) g += lab(yB + 12 + alt, mn(net), 11, 800); else { g += lab(yN + 12, mn(net), 11, 800); g += lab(yB + 11 + alt, mn(-exp), 10, 700); }
+          if (inc > 0) g += lab(yT - 4 - alt, mn(inc), 10, 700, 'inc');
+          if (gapDn < 14) g += lab(yB + 12 + alt, mn(net), 11, 800, 'net'); else { g += lab(yN + 12, mn(net), 11, 800, 'net'); g += lab(yB + 11 + alt, mn(-exp), 10, 700, 'exp'); }
         }
       });
     };
-    drawGroup(padL - 4, sumSt, f, `합계 ${nm}${ym !== 'm' ? '개년' : '개월'}`, true);
+    drawGroup(padL - 4, sumSt, f, `합계 ${nm}${ym !== 'm' ? '개년' : '개월'}`, true, '*');
     g += `<text x="${padL - 4 + gw / 2}" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="#6b7280">합계 눈금 ${f < 0.995 ? '1/' + (1 / f).toFixed(1).replace(/\.0$/, '') : '동일'}</text>`;
     keys.forEach((k, mi) => {
       const gx = padL - 4 + gw * (mi + 1) + 4; const label = ym !== 'm' ? `${k.slice(0, 4)}년` : `${Number(k.slice(5, 7))}월`;
@@ -19917,15 +19917,32 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         g += `<line x1="${gx}" x2="${gx}" y1="${top - 14}" y2="${bot + 10}" stroke="#fbbf77" stroke-width="1.4" stroke-dasharray="6 5"></line>`;
         g += `<rect x="${gx + 2}" y="6" width="42" height="22" rx="4" fill="#BDBDBD"></rect><text x="${gx + 23}" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${k.slice(2, 4)}년</text>`;
       }
-      drawGroup(gx - 4, months[mi], 1, label, false);
+      drawGroup(gx - 4, months[mi], 1, label, false, k);
     });
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%" role="img" aria-label="전체 합계와 월별 총계·근로·사업·주식·부동산 손익 차트">${g}</svg>`;
   }
+  let pkKeys = [];
+  function pkChartClick(e) {
+    const t = e.target.closest && e.target.closest('[data-pkc]'); if (!t) return;
+    const [gk, pk, kd] = t.getAttribute('data-pkc').split('|'); const ks = gk === '*' ? pkKeys : [gk];
+    const set = new Set(ks);
+    const rows = dashboardData.transactionRecords.filter((r) => {
+      if (r.type !== '수입' && r.type !== '지출') return false;
+      if (kd === 'inc' && r.type !== '수입') return false;
+      if (kd === 'exp' && r.type !== '지출') return false;
+      if (pk !== 'total' && r.pk !== pk) return false;
+      return set.has(r.monthKey);
+    });
+    const per = gk === '*' ? `합계 ${ks.length}개월` : `${gk.slice(2, 4)}.${gk.slice(5, 7)}`;
+    const pkl = pk === 'total' ? '전체' : pkName(pk);
+    openRows([per, kd === 'inc' ? '수입' : kd === 'exp' ? '지출' : '수입·지출(손익)', pkl], rows);
+  }
   function pkGridShow(keys) {
+    if (keys) pkKeys = keys.slice();
     const cv = document.getElementById('overviewTrend'); const box = cv?.parentElement; if (!box) return;
     let el = document.getElementById('p22PkGrid');
     if (!keys) { if (el) el.hidden = true; box.classList.remove('p22-pkg-on'); if (cv) cv.style.visibility = ''; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = ''; return; }
-    if (!el) { el = document.createElement('div'); el.id = 'p22PkGrid'; el.style.cssText = 'position:absolute;inset:50px 0 0 0;z-index:5;background:#fffefb;border-radius:14px;display:flex;flex-direction:column;padding:4px 6px 4px'; box.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.id = 'p22PkGrid'; el.addEventListener('click', pkChartClick); el.style.cssText = 'position:absolute;inset:50px 0 0 0;z-index:5;background:#fffefb;border-radius:14px;display:flex;flex-direction:column;padding:4px 6px 4px'; box.appendChild(el); }
     el.hidden = false; box.classList.add('p22-pkg-on'); cv.style.visibility = 'hidden'; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = 'none';
     const legend = PKG.map(([, , lb, col]) => `<span style="display:inline-flex;align-items:center;gap:6px;font:700 13px/1 Pretendard,sans-serif;color:#555"><i style="width:15px;height:15px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</span>`).join('');
     const W = 1100; const rw = el.clientWidth || 1100; const rh = Math.max(200, (el.clientHeight || 560) - 34); const H = Math.round(W * rh / rw);
@@ -19967,12 +19984,13 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
 
   /* 임의의 거래 목록을 근거 팝업(재무 열)으로 연다 */
   function openRows(label, rows) {
+    const parts = Array.isArray(label) ? label : [label]; label = parts.join(' · ');
     openRawDataPopup({ title: label, type: '__none__' });
     const sorted = rows.slice().sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
     const total = sum(sorted);
     rawPopupState.rows = sorted; rawPopupState.page = 1;
-    document.getElementById('rawDataPopupMeta').innerHTML = [label, `${krw.format(sorted.length)}건`, `합계 ${Math.round(total).toLocaleString('ko-KR')}원`]
-      .map((t, i) => `<button class="raw-data-popup-summary-chip${i === 2 ? ` ${total < 0 ? 'total-negative' : 'total-positive'}` : ''}" type="button" disabled>${esc(t)}</button>`).join(' ');
+    document.getElementById('rawDataPopupMeta').innerHTML = [...parts, `${krw.format(sorted.length)}건`, `합계 ${Math.round(total).toLocaleString('ko-KR')}원`]
+      .map((t, i) => `<button class="raw-data-popup-summary-chip${i === parts.length + 1 ? ` ${total < 0 ? 'total-negative' : 'total-positive'}` : ''}" type="button" disabled>${esc(t)}</button>`).join(' ');
     renderRawDataPopupPage();
   }
 
