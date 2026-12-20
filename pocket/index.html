@@ -4155,6 +4155,15 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 :is(#view-value-report,#vrPrintHost) .vr-tight .vr-grid1,:is(#view-value-report,#vrPrintHost) .vr-tight .vr-grid2,:is(#view-value-report,#vrPrintHost) .vr-tight .vr-grid3{gap:5px}
 :is(#view-value-report,#vrPrintHost) .vr-tight .vr-grid3{margin-top:4px}
 :is(#view-value-report,#vrPrintHost) .vr-tight .vr-note{min-height:0}
+/* VR_NOSCROLL_V1 */
+:is(#view-value-report,#vrPrintHost) .vr-top-row .vr-actions{margin:0;gap:6px;flex:0 0 auto}
+:is(#view-value-report,#vrPrintHost) .vr-side .vr-top>div{display:flex;gap:5px;align-items:baseline;flex-wrap:wrap}
+:is(#view-value-report,#vrPrintHost) .vr-side .vr-note{height:30px;min-height:0;resize:none}
+:is(#view-value-report,#vrPrintHost) .vr-t2 .vr-pr-sub,:is(#view-value-report,#vrPrintHost) .vr-t2 .vr-foot,:is(#view-value-report,#vrPrintHost) .vr-t2 .vr-retro-ph{display:none}
+:is(#view-value-report,#vrPrintHost) .vr-t3 .vr-photo,:is(#view-value-report,#vrPrintHost) .vr-t3 .vr-vcard .vr-mini{display:none}
+:is(#view-value-report,#vrPrintHost) .vr-t4 .vr-donut{width:90px;height:90px}
+:is(#view-value-report,#vrPrintHost) .vr-t4 .vr-note{height:26px;min-height:0;resize:none}
+:is(#view-value-report,#vrPrintHost) .vr-t4 .vr-retro-t{height:48px}
 :is(#view-value-report,#vrPrintHost) .vr-grid3{display:grid;grid-template-columns:1.45fr 1fr;gap:10px;margin-top:8px}
 :is(#view-value-report,#vrPrintHost) .vr-retro{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:start}
 :is(#view-value-report,#vrPrintHost) .vr-retro .vr-photo{margin:0;height:92px;aspect-ratio:auto}
@@ -18874,17 +18883,17 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       vrRendering = true;
       try { if (root.contains(document.activeElement) && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* 무시 */ }
       root.innerHTML = '<div class="vr-page">' +
-        '<div class="vr-top-row"><h2>☀️ 이번 달, 나의 돈은 어떤 가치를 실천하고 어떤 삶을 만들었을까?</h2><div class="vr-month vr-noprint"><button type="button" data-vr-nav="-1">‹</button><b>' + vrPeriodLabel(c.keys) + '</b><button type="button" data-vr-nav="1">›</button></div></div>' +
+        '<div class="vr-top-row"><h2>☀️ 이번 달, 나의 돈은 어떤 가치를 실천하고 어떤 삶을 만들었을까?</h2><div class="vr-month vr-noprint"><button type="button" data-vr-nav="-1">‹</button><b>' + vrPeriodLabel(c.keys) + '</b><button type="button" data-vr-nav="1">›</button></div><div class="vr-actions vr-noprint"><button type="button" data-vr-edit-map>' + (vrEditMap ? '가치 분류 기준 닫기' : '가치 분류 기준 편집') + '</button><button type="button" data-vr-print>PDF로 저장(인쇄)</button><span class="vr-msg">' + vrEsc(vrMsgText) + '</span></div></div>' +
         '<div class="vr-print-month">' + vrPeriodLabel(c.keys) + '</div>' +
         vrPrHtml(c) +
         '<div class="vr-grid1"><section class="vr-box"><h3>📊 돈의 흐름</h3><div class="vr-flow"><div class="vr-pop" data-vr-pop="inc"><span>총수입</span><b>' + vrWon(c.income) + '</b></div><div class="vr-pop" data-vr-pop="exp"><span>총지출</span><b>' + vrWon(c.spend) + '</b></div><div class="vr-pop" data-vr-pop="sav"><span>저축·투자 (' + (window.p22Fin ? '이체: 저축·예적금' : '총지출에 포함') + ')</span><b>' + vrWon(c.saving) + '</b></div><div class="vr-bal"><span>잔액 (수입−지출)</span><b>' + vrWon(c.balance) + '</b></div></div></section>' +
         '<section class="vr-box"><h3>♻️ 핵심가치별 지출</h3><div class="vr-dn">' + vrDonut(c) + '<div class="vr-legs">' + legend + '</div></div></section>' +
         '<section class="vr-box"><h3>📶 한눈에 보는 가치 실천도</h3>' + bars + '<div class="vr-foot">실천도 = 가치별 지출 ÷ 월 목표 (기본 목표: 직전 3개월 평균, 직접 수정 가능)</div></section></div>' +
         warn + srcNote +
-        '<h3 class="vr-h3">💛 돈으로 실현한 나의 가치와 삶</h3><div class="vr-grid2"><div class="vr-cards">' + cards + '</div><div class="vr-side"><section class="vr-box"><h3>🏆 잘 쓴 돈 TOP 3</h3>' + medals + '</section><section class="vr-box"><h3>🙁 조금 아쉬웠던 지출</h3>' + regret + '</section></div></div>' +
-        '<div class="vr-grid3"><section class="vr-box"><h3>📝 이 달의 회고</h3><div class="vr-retro"><div class="vr-retro-ph">' + vrPhoto('retro', st, { icon: '🌅', bg: '#fbeedc' }) + '</div><div><textarea class="vr-note vr-retro-t" rows="4" data-vr-retro>' + vrEsc(retro) + '</textarea><button type="button" class="vr-mini vr-noprint" data-vr-retro-reset>자동 문구로 되돌리기</button></div></div></section>' +
+        '<div class="vr-grid2"><div class="vr-cards">' + cards + '</div><div class="vr-side"><section class="vr-box"><h3>🏆 잘 쓴 돈 TOP 3</h3>' + medals + '</section><section class="vr-box"><h3>🙁 조금 아쉬웠던 지출</h3>' + regret + '</section></div></div>' +
+        '<div class="vr-grid3"><section class="vr-box"><h3>📝 이 달의 회고</h3><div class="vr-retro"><div class="vr-retro-ph">' + vrPhoto('retro', st, { icon: '🌅', bg: '#fbeedc' }) + '</div><div><textarea class="vr-note vr-retro-t" rows="5" data-vr-retro>' + vrEsc(retro) + '</textarea><button type="button" class="vr-mini vr-noprint" data-vr-retro-reset>자동 문구로 되돌리기</button></div></div></section>' +
         '<section class="vr-box"><h3>🎯 다음 달 실천 계획</h3>' + plan + '</section></div>' +
-        '<div class="vr-actions vr-noprint"><button type="button" data-vr-edit-map>' + (vrEditMap ? '가치 분류 기준 닫기' : '가치 분류 기준 편집') + '</button><button type="button" data-vr-print>PDF로 저장(인쇄)</button><span class="vr-msg">' + vrEsc(vrMsgText) + '</span></div>' + mapPanel +
+        mapPanel +
         '<input type="file" accept="image/*" id="vrFile" hidden></div>';
       vrRendering = false; vrMsgText = '';
       vrFit(); setTimeout(vrFit, 200);
@@ -18926,7 +18935,9 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     }
     /* VR_MINTEXT_V1 (2026-12-20): 가치 가계부에서 가장 작은 글자가 사이드바 메뉴(「가치 가계부」) 글자 크기보다 작아 보이지 않도록 보정한다.
        화면 배율(zoom)을 반영한 ‘눈에 보이는 크기’ 기준. 보정한 요소는 data-vr-min에 원래 값을 기록해 두었다가 다시 맞출 때·인쇄할 때 되돌린다. */
+    function vrAutoTa(root) { root.querySelectorAll('textarea').forEach((t) => { t.style.height = '0px'; t.style.height = (t.scrollHeight + 2) + 'px'; }); }
     function vrMinReset(root) {
+      root.querySelectorAll('textarea').forEach((t) => { t.style.height = ''; });
       root.querySelectorAll('[data-vr-min]').forEach((e) => {
         e.style.fontSize = e.getAttribute('data-vr-min');
         e.removeAttribute('data-vr-min');
@@ -18959,17 +18970,18 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       todo.forEach(([e, v, svg]) => {
         e.setAttribute('data-vr-min', e.style.fontSize || ''); e.style.setProperty('font-size', (Math.round(v * 100) / 100) + 'px', svg ? 'important' : '');
       });
-      if (!todo.length) return;
+      vrAutoTa(pg);
       let photo = parseInt(getComputedStyle(pg).getPropertyValue('--vr-ph'), 10) || 120;
       while (panel.scrollHeight > panel.clientHeight && photo > 14) { photo -= 6; pg.style.setProperty('--vr-ph', photo + 'px'); }
-      if (panel.scrollHeight > panel.clientHeight) pg.classList.add('vr-tight');
+      /* VR_NOSCROLL_V1: 세로 스크롤이 절대 생기지 않도록, 넘치면 덜 중요한 요소부터 단계적으로 줄인다. */
+      ['vr-tight', 'vr-t2', 'vr-t3', 'vr-t4'].forEach((cl) => { if (panel.scrollHeight > panel.clientHeight) { pg.classList.add(cl); if (cl === 'vr-t3') pg.style.setProperty('--vr-ph', '0px'); vrAutoTa(pg); } });
     }
     function vrFit() {
       const panel = document.querySelector('#view-value-report .vr-panel'); const pg = document.querySelector('#vrRoot .vr-page');
       if (!panel || !pg) return;
       if (!vrObs && window.ResizeObserver) { vrObs = new ResizeObserver(() => { if (activeView === 'value-report') vrFit(); }); vrObs.observe(panel); }
       vrMinReset(pg);
-      pg.classList.remove('vr-tight');
+      ['vr-tight', 'vr-t2', 'vr-t3', 'vr-t4'].forEach((cl) => pg.classList.remove(cl));
       if (panel.clientHeight < 200) return;
       pg.style.zoom = ''; pg.style.removeProperty('--vr-ph');
       const over = () => panel.scrollHeight > panel.clientHeight;
