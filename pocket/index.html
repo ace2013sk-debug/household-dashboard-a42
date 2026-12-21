@@ -4396,9 +4396,9 @@ body.p22-ym #globalMonthSlicer .period-year-months{display:none}
 body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
 </style>
 <style id="p22PkModeCss">/* P22_PKMODE_V1: 월별 차트 「주머니별 보기」 버튼 */
-.panel-title-row:has(#p22TitleLegend){justify-content:flex-start!important;gap:22px}
+.panel-title-row:has(#p22TitleLegend){justify-content:flex-start!important;gap:22px;position:relative;z-index:30}
 .p22-pk-mode-btn{pointer-events:auto;margin-left:0;border:1px solid #cbd5e1;background:#fff;color:#334155;font:700 12px/1 Pretendard,sans-serif;padding:7px 12px;border-radius:999px;cursor:pointer}
-.p22-pkg-on>*:not(#p22PkGrid){visibility:hidden!important}
+.p22-pkg-on>*:not(#p22PkGrid):not(#p22TitleLegend){visibility:hidden!important}
 .p22-pk-mode-btn:hover{border-color:#405de6;color:#405de6}
 .p22-pk-mode-btn[aria-pressed="true"]{background:#405de6;border-color:#405de6;color:#fff}
 </style>
@@ -19916,16 +19916,21 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     return Object.fromEntries(PK4.map((k) => [k, (labels || []).map((l) => ((seg[`수입|${l}`] || {})[k] || 0) - ((seg[`지출|${l}`] || {})[k] || 0))]));
   }
   /* P22_PKGRID_V1: 「주머니별 보기」 = 월마다 막대 5개(총계·근로·사업·주식·부동산)의 작은 차트. 상자는 수입(위)~지출(아래), 안쪽 막대와 큰 숫자는 손익(수입+지출). 값은 segments()와 같은 원장 합계 */
-  const PKG = [['total', '총계', '총 소득', '#0A6B4E'], ['①', '근로', '근로', '#405DE6'], ['②', '사업', '사업', '#8B3BBE'], ['③', '주식', '주식', '#E4336F'], ['④', '부동산', '부동산', '#FDAF43']];
+  const PKG_FULL = [['total', '총계', '총 소득', '#0A6B4E'], ['①', '근로', '근로', '#405DE6'], ['②', '사업', '사업', '#8B3BBE'], ['③', '주식', '주식', '#E4336F'], ['④', '부동산', '부동산', '#FDAF43']];
+  /* 「근로·사업 합치기」 버튼: ①근로와 ②사업을 하나의 막대('M', 근로 색)로 본다 */
+  let pkMerge = false;
+  const pkgList = () => (pkMerge ? [PKG_FULL[0], ['M', '근로&사업', '근로&사업', PKG_FULL[1][3]], PKG_FULL[3], PKG_FULL[4]] : PKG_FULL);
   function pkMonthStats(key) {
+    const PKG = pkgList();
     const seg = segments(); const I = seg[`수입|${key}`] || {}; const X = seg[`지출|${key}`] || {};
     const sumAll = (o) => Object.values(o).reduce((a, b) => a + b, 0);
     const only4 = (o) => ['①', '②', '③', '④'].reduce((t, k) => t + (o[k] || 0), 0);
-    return PKG.map(([k]) => (k === 'total' ? [only4(I), only4(X)] : [I[k] || 0, X[k] || 0]));
+    return PKG.map(([k]) => (k === 'total' ? [only4(I), only4(X)] : k === 'M' ? [(I['①'] || 0) + (I['②'] || 0), (X['①'] || 0) + (X['②'] || 0)] : [I[k] || 0, X[k] || 0]));
   }
   const mn = (v) => { const m = Math.round(v / 10000); return (m < 0 ? '-' : '') + Math.abs(m).toLocaleString('ko-KR'); };
   /* P22_PKGRID_V2: 모든 연월을 하나의 Y=0 축에 나란히 놓고, 월마다 5개 막대(상자 = 수입~지출, 안쪽 막대·큰 숫자 = 손익)를 그린다 */
   function pkChartSvg(keys, W, H) {
+    const PKG = pkgList();
     const months = keys.map(pkMonthStats); const nm = keys.length; const padL = 14; const padR = 14; const top = 20; const bot = H - 44;
     const sumSt = PKG.map((_, i) => [months.reduce((a, m) => a + m[i][0], 0), months.reduce((a, m) => a + m[i][1], 0)]);
     const extOf = (st) => st.map(([inc, exp]) => { const net = inc - exp; return [Math.max(inc, net, 0), Math.min(-exp, net, 0)]; });
@@ -19935,7 +19940,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     /* 합계 묶음은 같은 Y=0 축을 쓰되, 월 막대가 눌리지 않도록 눈금만 줄여(f배) 그린다 — 숫자는 실제 합계 */
     let sh = 1; let sl = 0; extOf(sumSt).forEach(([h, l]) => { sh = Math.max(sh, h); sl = Math.min(sl, l); });
     const f = 0.86 * Math.min(1, vmax / sh, sl < 0 ? vmin / sl : 1);
-    const gw = (W - padL - padR) / (nm + 1); const slot = (gw - 10) / 5; const bw = Math.max(8, slot - 3); const fw = Math.max(5, bw - 6);
+    const gw = (W - padL - padR) / (nm + 1); const slot = (gw - 10) / PKG.length; const bw = Math.max(8, slot - 3); const fw = Math.max(5, bw - 6);
     const halo = 'paint-order="stroke" stroke="#fffefb" stroke-width="3" stroke-linejoin="round"';
     let g = `<rect x="${padL - 4}" y="${top - 14}" width="${gw}" height="${bot - top + 24}" rx="8" fill="#f3f4f6"></rect><line x1="${padL - 6}" x2="${W - padR + 6}" y1="${y0}" y2="${y0}" stroke="#334155" stroke-width="2.6"></line>`;
     let netTop = ''; /* 손익(안쪽 막대) 숫자는 맨 마지막에 그려 항상 최상단에 보이게 한다 */
@@ -19970,6 +19975,12 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%" role="img" aria-label="전체 합계와 월별 총계·근로·사업·주식·부동산 손익 차트">${g}</svg>`;
   }
   let pkKeys = [];
+  document.addEventListener('click', (e) => {
+    if (!(e.target.closest && e.target.closest('#p22PkMergeBtn'))) return;
+    pkMerge = !pkMerge; crCache = { base: null, list: [] };
+    const g = document.getElementById('p22PkGrid'); if (g) g.dataset.html = '';
+    pkGridShow(pkKeys);
+  });
   function pkChartClick(e) {
     const t = e.target.closest && e.target.closest('[data-pkc]'); if (!t) return;
     const [gk, pk, kd] = t.getAttribute('data-pkc').split('|'); const ks = gk === '*' ? pkKeys : [gk];
@@ -19978,11 +19989,11 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       if (!['①', '②', '③', '④'].includes(r.pk)) return false;
       if (kd === 'inc' && r.type !== '수입') return false;
       if (kd === 'exp' && r.type !== '지출') return false;
-      if (pk !== 'total' && r.pk !== pk) return false;
+      if (pk === 'M' ? !['①', '②'].includes(r.pk) : pk !== 'total' && r.pk !== pk) return false;
       return set.has(r.monthKey);
     });
     const per = gk === '*' ? `합계 ${ks.length}개월` : `${gk.slice(2, 4)}.${gk.slice(5, 7)}`;
-    const pkl = pk === 'total' ? '전체' : pkName(pk);
+    const pkl = pk === 'total' ? '전체' : pk === 'M' ? '① 근로 + ② 사업' : pkName(pk);
     openRows([per, kd === 'inc' ? '수입' : kd === 'exp' ? '지출' : '수입·지출(손익)', pkl], rows);
   }
   function pkGridShow(keys) {
@@ -19992,9 +20003,9 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     if (!keys) { if (el) el.hidden = true; const tl0 = document.getElementById('p22TitleLegend'); if (tl0) tl0.style.display = 'none'; box.classList.remove('p22-pkg-on'); if (cv) cv.style.visibility = ''; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = ''; return; }
     if (!el) { el = document.createElement('div'); el.id = 'p22PkGrid'; el.addEventListener('click', pkChartClick); el.style.cssText = 'position:absolute;inset:32px 0 0 0;z-index:5;background:#fffefb;border-radius:14px;display:flex;flex-direction:column;padding:4px 6px 4px'; box.appendChild(el); }
     el.hidden = false; box.classList.add('p22-pkg-on'); cv.style.visibility = 'hidden'; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = 'none';
-    const legend = PKG.map(([, , lb, col]) => `<span style="display:inline-flex;align-items:center;gap:6px;font:700 13px/1 Pretendard,sans-serif;color:#555"><i style="width:15px;height:15px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</span>`).join('');
+    const legend = pkgList().map(([, , lb, col]) => `<span style="display:inline-flex;align-items:center;gap:6px;font:700 13px/1 Pretendard,sans-serif;color:#555"><i style="width:15px;height:15px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</span>`).join('') + `<button type="button" id="p22PkMergeBtn" aria-pressed="${pkMerge}" style="margin-left:6px;padding:5px 12px;border-radius:999px;border:1px solid #405DE6;background:${pkMerge ? '#405DE6' : '#fff'};color:${pkMerge ? '#fff' : '#405DE6'};font:700 12px/1 Pretendard,sans-serif;cursor:pointer">${pkMerge ? '근로·사업 분리' : '근로·사업 합치기'}</button>`;
     const tr = box.closest('.chart-panel')?.querySelector('.panel-title-row');
-    if (tr) { let tl = document.getElementById('p22TitleLegend'); if (!tl) { tl = document.createElement('div'); tl.id = 'p22TitleLegend'; tl.style.cssText = 'display:flex;align-items:center;gap:14px;flex-wrap:wrap'; tr.appendChild(tl); } tl.style.display = 'flex'; if (tl.dataset.html !== legend) { tl.dataset.html = legend; tl.innerHTML = legend; } }
+    if (tr) { let tl = document.getElementById('p22TitleLegend'); if (!tl) { tl = document.createElement('div'); tl.id = 'p22TitleLegend'; tl.style.cssText = 'display:flex;align-items:center;gap:14px;flex-wrap:nowrap;position:absolute;left:170px;top:0;height:26px;z-index:8'; box.appendChild(tl); } tl.style.display = 'flex'; if (tl.dataset.html !== legend) { tl.dataset.html = legend; tl.innerHTML = legend; } }
     const W = 1100; const rw = el.clientWidth || 1100; const rh = Math.max(200, (el.clientHeight || 560) - 4); const H = Math.round(W * rh / rw);
     const html = `<div style="flex:1;min-height:0">${pkChartSvg(keys, W, H)}</div>`;
     if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
