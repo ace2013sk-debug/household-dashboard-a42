@@ -4389,6 +4389,8 @@ body.p22-ym #globalMonthSlicer .period-year-months{display:none}
 .p22-scope .p22-sb.active{border-color:var(--amber,#fcaf45);background:var(--amber,#fcaf45);color:#fff;box-shadow:0 6px 14px rgba(252,175,69,.2)}
 .p22-scope .p22-sb.wide{padding:0 14px}
 .p22-scope .p22-sep{width:1px;height:18px;background:rgba(100,116,139,.3);margin:0 4px}
+/* P22_TOPBAR_V1: 상단 바 2개(집계 기준 / 기간·월 선택)를 한 장의 카드로 합친다. 기능·버튼은 그대로이고 두 줄 사이 간격·테두리만 없앤다 */
+.p22-scope{margin:0 !important;padding:6px 14px 5px !important;border-radius:18px 18px 0 0 !important;background:rgba(255,255,255,.9) !important;border:1.28px solid rgb(225,230,242);border-bottom:1px dashed rgba(100,116,139,.28);box-shadow:none !important}
 .p22-scope .p22-sn{margin-left:auto;font-size:11px;color:#64748b;font-weight:600}
 .p22-scope .p22-sn b{color:#0f172a}
 </style>
@@ -21485,6 +21487,8 @@ setTimeout(apply,800);setTimeout(apply,2500);
 <style id="topbar-unify-a41">
 html body main.content{padding:14px 22px 14px!important;gap:10px!important}
 html body main.content>#globalPeriodBar.global-period-bar{flex:0 0 auto!important;height:auto!important;min-height:45px!important;padding:0 14px!important;margin:0!important;border-radius:18px!important;background:rgba(255,255,255,.9)!important;border:1px solid rgb(225,230,242)!important;box-shadow:0 12px 28px rgba(64,93,230,.07)!important;align-items:center!important}
+html body main.content>#globalPeriodBar.global-period-bar{border-top:0!important;border-radius:0 0 18px 18px!important;margin-top:-10px!important}/* P22_TOPBAR_V1 */
+html body main.content>.p22-scope{margin:0!important}
 html body #view-personal.personal-view{grid-template-rows:auto minmax(0,1fr)!important;gap:10px!important}
 html body #personalHeaderHost.personal-header-host{overflow:visible!important}
 html body #personalHeaderHost .topline.personal-info-panel{height:auto!important;min-height:45px!important;padding:5px 14px!important;margin:0!important;border-radius:18px!important;background:rgba(255,255,255,.9)!important;border:1px solid rgb(225,230,242)!important;box-shadow:0 12px 28px rgba(64,93,230,.07)!important;align-items:center!important}
