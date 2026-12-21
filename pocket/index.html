@@ -19628,6 +19628,17 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   const SAVING = /^(8-1|5-4)\./;
   const POCKET_NAME = { '①': '① 근로', '②': '② 사업', '③': '③ 투자·주식', '④': '④ 부동산', '⑤': '⑤ 가족', '⑥': '⑥ 이체', '②③': '② 42/72 · ③ 30/72' };
   const pocket = { 'income-detail': '', 'expense-detail': '' };
+  /* P22_DLG_V1: 상세 3화면 카드 제목줄의 주머니 범례 선택(복수/단수). 핵심 요약 범례와 같은 방식 */
+  const LG_ITEMS = {
+    'income-detail': [['①', '근로', '#405DE6'], ['②', '사업', '#8B3BBE'], ['③', '주식', '#E4336F'], ['④', '부동산', '#FDAF43']],
+    'expense-detail': [['①', '근로', '#405DE6'], ['②', '사업', '#8B3BBE'], ['③', '주식', '#E4336F'], ['④', '부동산', '#FDAF43']],
+    'transfer-detail': [['⑤', '가족', '#64748b'], ['⑥', '이체', '#94a3b8']],
+  };
+  const LG_KIND = { 'income-detail': '수입', 'expense-detail': '지출', 'transfer-detail': '이체' };
+  const lgHidden = { 'income-detail': new Set(), 'expense-detail': new Set(), 'transfer-detail': new Set() };
+  const lgSingle = { 'income-detail': false, 'expense-detail': false, 'transfer-detail': false };
+  const lgReset = () => { Object.values(lgHidden).forEach((x) => x.clear()); };
+  const lgOnly = (view, k) => { lgHidden[view].clear(); LG_ITEMS[view].forEach(([x]) => { if (x !== k) lgHidden[view].add(x); }); };
   let excludeEtc = false;
   const sources = () => {
     const map = {};
@@ -19655,19 +19666,20 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   }
   function build(view) {
     const src = sources();
-    const sel = pocket[view] || '';
-    const kind = view === 'income-detail' ? '수입' : view === 'expense-detail' ? '지출' : '';
+    const H = lgHidden[view]; const hOn = !!(H && H.size); const kind = LG_KIND[view] || '';
     const out = [];
     const Yv = ym !== 'm' && YM_VIEWS.has(view || activeView);
     const T = (r, sr, a) => (Yv ? yrec(toRecord(r, sr, a), r) : toRecord(r, sr, a));
     (Yv ? ALL.rows : RAW.rows).forEach((r) => {
-      if (sel && r[C.t] === kind) {
+      if (hOn && r[C.t] === kind) {
         if (r[C.pk] === '②③') {
-          if (sel === '②') out.push({ ...T(r, src, r[C.sp]), pk: '②' });
-          if (sel === '③') out.push({ ...T(r, src, r[C.a] - r[C.sp]), pk: '③' });
-          return;
-        }
-        if (r[C.pk] !== sel) return;
+          const a2 = !H.has('②'); const b3 = !H.has('③');
+          if (!(a2 && b3)) {
+            if (a2) out.push({ ...T(r, src, r[C.sp]), pk: '②' });
+            if (b3) out.push({ ...T(r, src, r[C.a] - r[C.sp]), pk: '③' });
+            return;
+          }
+        } else if (H.has(r[C.pk])) return;
       }
       if (view === 'transfer-detail' && excludeEtc && r[C.t] === '이체' && /^9-/.test(r[C.c0])) return;
       out.push(T(r, src));
@@ -19675,7 +19687,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     // 성현·지혜 선택은 여기에서 걸러야 카드·차트·팝업이 모두 같은 범위가 된다
     const filtered = transactionRecordsForSelectedRawSources({ ...dashboardData, transactionRecords: out });
     if (filtered.length !== out.length) return filtered; /* 한 명만 선택하면 엑셀(부부 합산) 보정은 더하지 않는다 */
-    const extra = excelExtras(Yv, Yv ? ALL.rows : RAW.rows).filter((r) => !sel || r.type !== kind || r.pk === sel);
+    const extra = excelExtras(Yv, Yv ? ALL.rows : RAW.rows).filter((r) => !hOn || r.type !== kind || !H.has(r.pk));
     return filtered.concat(extra);
   }
   function put(obj, records) {
@@ -19751,6 +19763,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   }
   function renderBar() {
     renderStrips();
+    try { lgEnsure(); } catch (e) { /* 범례는 다음 렌더에서 다시 시도 */ }
     const bar = document.getElementById('globalPeriodBar');
     if (!bar) return;
     let box = document.getElementById('p22Bar');
@@ -19763,7 +19776,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         e.stopPropagation();
         if (b.dataset.p22 === 'info') return info();
         if (b.dataset.p22 === 'etc') excludeEtc = !excludeEtc;
-        else if (b.dataset.pk !== undefined) pocket[activeView] = b.dataset.pk;
+        else if (b.dataset.pk !== undefined) { if (b.dataset.pk) lgOnly(activeView, b.dataset.pk); else lgHidden[activeView].clear(); }
         reapply();
       });
       (bar.querySelector('.period-control-row') || bar).appendChild(box);
@@ -19773,7 +19786,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const SHORT = { '①': '①근로', '②': '②사업', '③': '③투자', '④': '④부동산' };
     if (activeView === 'income-detail' || activeView === 'expense-detail') {
       const list = activeView === 'income-detail' ? ['①', '②'] : ['①', '②', '③', '④'];
-      const cur = pocket[activeView];
+      const vis = LG_ITEMS[activeView].filter(([k]) => !lgHidden[activeView].has(k)).map(([k]) => k); const cur = vis.length === 1 && lgHidden[activeView].size ? vis[0] : '';
       parts.push(chip('data-pk=""', '전체', !cur, '전체 주머니'), ...list.map((k) => chip(`data-pk="${k}"`, SHORT[k], cur === k, `${POCKET_NAME[k]} 주머니만 보기`)));
     }
     if (activeView === 'transfer-detail') {
@@ -20118,6 +20131,48 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   }
 
   /* ───── 상세 3화면: 타입 → 주머니 → 구분_0 구성 띠 + 전체 구성표 ───── */
+  function lgHtml(view) {
+    const H = lgHidden[view]; const single = lgSingle[view];
+    const chips = LG_ITEMS[view].map(([k, lb, col]) => { const off = H.has(k); return `<button type="button" data-lg="${k}" aria-pressed="${!off}" title="${lb} ${off ? '켜기' : '끄기'}" style="display:inline-flex;align-items:center;gap:4px;font:700 11px/1 Pretendard,sans-serif;color:${off ? '#aaa' : '#555'};background:none;border:0;padding:2px 3px;cursor:pointer;opacity:${off ? '.45' : '1'};text-decoration:${off ? 'line-through' : 'none'};white-space:nowrap"><i style="width:9px;height:9px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</button>`; }).join('');
+    const mb = (id, lb, on) => `<button type="button" data-lgm="${id}" aria-pressed="${on}" style="padding:3px 8px;border-radius:999px;border:1px solid #F59E0B;font:700 10px/1 Pretendard,sans-serif;cursor:pointer;background:${on ? '#F59E0B' : '#fff'};color:${on ? '#fff' : '#B45309'};white-space:nowrap">${lb}</button>`;
+    return chips + mb('single', '단수', single) + mb('multi', '복수', !single);
+  }
+  function lgPlace(card, h, box) {
+    const cr = card.getBoundingClientRect(); const z = (cr.width / (card.offsetWidth || 1)) || 1;
+    const rg = document.createRange(); rg.selectNodeContents(h); const hr = h.getBoundingClientRect(); const tr = rg.getBoundingClientRect();
+    const right = (tr.width ? tr.right : hr.right) - cr.left;
+    box.style.left = `${Math.round(right / z + 12)}px`;
+    box.style.top = `${Math.round((hr.top - cr.top) / z + (hr.height / z - box.offsetHeight) / 2)}px`;
+  }
+  function lgEnsure() {
+    const view = activeView; const cfg = LG_ITEMS[view];
+    document.querySelectorAll('.p22-lg').forEach((b) => { if (!cfg || !b.closest(`#view-${view}`)) b.remove(); });
+    if (!cfg) return;
+    const root = document.getElementById(`view-${view}`); if (!root) return;
+    const html = lgHtml(view);
+    root.querySelectorAll('h2').forEach((h) => {
+      const card = h.closest('.panel'); if (!card || !card.offsetWidth || h.offsetParent === null) return;
+      if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
+      let box = card.querySelector(':scope > .p22-lg');
+      if (!box) { box = document.createElement('div'); box.className = 'p22-lg'; box.style.cssText = 'position:absolute;z-index:6;display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap;pointer-events:auto'; card.appendChild(box); }
+      if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
+      lgPlace(card, h, box);
+      if (!box._ro) { box._ro = true; const again = () => { try { if (box.isConnected) lgPlace(card, h, box); } catch (e) { /* 위치 갱신 실패는 무시 */ } }; if (window.ResizeObserver) { const ro = new ResizeObserver(again); ro.observe(card); ro.observe(h); } new MutationObserver(again).observe(h, { childList: true, characterData: true, subtree: true }); }
+    });
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest && e.target.closest('.p22-lg [data-lg], .p22-lg [data-lgm]'); if (!t) return;
+    e.stopPropagation(); const view = activeView; if (!LG_ITEMS[view]) return;
+    const H = lgHidden[view];
+    if (t.dataset.lgm) {
+      const want = t.dataset.lgm === 'single';
+      if (want !== lgSingle[view]) { lgSingle[view] = want; if (want) lgOnly(view, (LG_ITEMS[view].find(([k]) => !H.has(k)) || LG_ITEMS[view][0])[0]); }
+    } else {
+      const k = t.dataset.lg;
+      if (lgSingle[view]) lgOnly(view, k); else if (H.has(k)) H.delete(k); else H.add(k);
+    }
+    reapply();
+  }, true);
   let stripRows = {};
   function renderStrips() {
     /* P22_STRIP_OFF: 타입·주머니·구분_0 구성 띠는 화면에서 삭제(2026-12-21 요청) */
@@ -20404,7 +20459,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     transactionPageMonthSelection = null; pendingRawMonthKey = '';
     transactionMonthKeySelection = new Set(); transactionSelectionMayBeEmpty = false;
     rawState.filters = {}; rawState.q = ''; rawPage = 1;
-    pocket['income-detail'] = ''; pocket['expense-detail'] = '';
+    pocket['income-detail'] = ''; pocket['expense-detail'] = ''; lgReset();
     apply(dashboardData);
     renderDashboard(dashboardData);
     Object.values(typeDrillState).forEach((st) => { st.major = null; st.sub = null; st.subChartMajor = null; });
@@ -20416,7 +20471,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     ym = next;
     transactionPageMonthSelection = null; pendingRawMonthKey = '';
     transactionMonthKeySelection = new Set(); transactionSelectionMayBeEmpty = false;
-    pocket['income-detail'] = ''; pocket['expense-detail'] = '';
+    pocket['income-detail'] = ''; pocket['expense-detail'] = ''; lgReset();
     apply(dashboardData);
     renderDashboard(dashboardData);
     Object.values(typeDrillState).forEach((st) => { st.major = null; st.sub = null; st.subChartMajor = null; });
