@@ -24196,6 +24196,31 @@ render();
 })();
 </script>
 
+<script id="p22-rowtint">
+/* P22_ROWTINT_V1: 「주머니」 열이 있는 모든 표(팝업 포함)의 행 글자색을 차트 범례의 주머니 색과 같게 한다 */
+(() => {
+  const COL = { '①': '#405DE6', '②': '#8B3BBE', '③': '#E4336F', '④': '#FDAF43', '⑤': '#64748b', '⑥': '#94a3b8' };
+  const keyOf = (t) => { const m = /^\s*(②③|①|②|③|④|⑤|⑥)/.exec(t || ''); return m ? (m[1] === '②③' ? '②' : m[1]) : ''; };
+  function tint() {
+    document.querySelectorAll('table').forEach((tb) => {
+      const ths = tb.tHead && tb.tHead.rows.length ? [...tb.tHead.rows[tb.tHead.rows.length - 1].cells] : [];
+      const ix = ths.findIndex((h) => h.textContent.trim() === '주머니');
+      if (ix < 0) return;
+      [...tb.tBodies].forEach((bd) => [...bd.rows].forEach((tr) => {
+        if (tr.dataset.pkt) return;
+        const c = tr.cells[ix]; if (!c) return;
+        const col = COL[keyOf(c.textContent)];
+        tr.dataset.pkt = '1';
+        if (col) [...tr.cells].forEach((td) => td.style.setProperty('color', col, 'important'));
+      }));
+    });
+  }
+  let q = 0;
+  const sched = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; try { tint(); } catch (e) {} }); };
+  new MutationObserver(sched).observe(document.documentElement, { childList: true, subtree: true });
+  sched();
+})();
+</script>
 </body>
 </html>
 
