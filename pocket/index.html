@@ -19645,7 +19645,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       member: r[C.o], sourceName: src[r[C.o]] || r[C.o], amount: a, inflow: Math.max(a, 0), outflow: Math.max(-a, 0),
       group: type === '수입' ? '근로/주수입' : type === '지출' ? '생활소비' : saving ? '저축/투자' : '이체/대체',
       category: c0, living, fixed: type === '수입' ? '수입' : living && /월세|공과금|통신|구독|관리사/.test(c1) ? '고정' : '변동',
-      pk: r[C.pk], ho: r[C.ho], mk: r[C.mk], g3: r[C.g3],
+      pk: r[C.pk], ho: r[C.ho], mk: r[C.mk], g3: r[C.g3], sp: r[C.sp],
     };
   }
   function build(view) {
@@ -19819,17 +19819,41 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   }
   /* 월별 수입·지출 막대를 주머니별 구간으로 칠한다 (막대 길이·값은 그대로) */
   let segCache = { src: null, map: null };
-  function segments() {
-    const rec = dashboardData.transactionRecords;
-    if (segCache.src === rec) return segCache.map;
-    const map = {};
-    rec.forEach((r) => {
+  /* P22_EXCEL_BASIS: 차트 금액의 기준은 엑셀 「1.리뷰_26년」이다.
+     ① ②③ 공유 지출(H-4-3 신용 이자)은 엑셀과 같이 ②·③으로 나누고(sp = ② 몫)
+     ② 엑셀에만 있는 외부 연결 수입(③ 주식 실현수익_지혜, ④ 부동산 시세상승)을 원장 기록과 같은 형식으로 더한다. */
+  let crCache = { base: null, list: [] };
+  function chartRecords() {
+    const base = dashboardData.transactionRecords;
+    if (crCache.base === base) return crCache.list;
+    const list = [];
+    base.forEach((r) => {
       if (r.type !== '수입' && r.type !== '지출') return;
+      if (r.pk === '②③' && Number.isFinite(r.sp)) {
+        list.push({ ...r, pk: '②', amount: r.sp }); list.push({ ...r, pk: '③', amount: r.amount - r.sp });
+      } else list.push(r);
+    });
+    const months = new Set(base.map((r) => r.monthKey));
+    const ext = (list0, pk, mainCat, subCat, desc) => RECENT.forEach((m, i) => {
+      const v = Number(list0 && list0[i]) || 0; if (!v || !months.has(m)) return;
+      const [year, month] = m.split('-').map(Number);
+      list.push({ fin: true, ext: true, date: `${m}-01`, dt: `${m}-01`, dateLabel: `${String(year).slice(2)}.${String(month).padStart(2, '0')}`, year, month, monthKey: m, hour: 0, type: '수입', mainCat, subCat, desc, payment: '엑셀 1.리뷰_26년 (외부 연결)', member: '-', sourceName: '엑셀 1.리뷰_26년', amount: v, inflow: Math.max(v, 0), outflow: Math.max(-v, 0), group: '근로/주수입', category: mainCat, living: false, fixed: '수입', pk, ho: '', mk: '', g3: '', sp: 0 });
+    });
+    ext(ALL.ref && ALL.ref.stock, '③', '주식', '실현수익_지혜', '주식 실현수익_지혜 (외부 연결)');
+    ext(ALL.ref && ALL.ref.estate, '④', '부동산', '시세상승', '부동산 시세상승 (외부 연결)');
+    crCache = { base, list };
+    return list;
+  }
+  function segments() {
+    const base = dashboardData.transactionRecords;
+    if (segCache.src === base) return segCache.map;
+    const map = {};
+    chartRecords().forEach((r) => {
       const v = r.type === '지출' ? -(Number(r.amount) || 0) : (Number(r.amount) || 0);
       const key = `${r.type}|${r.monthKey}`; const o = map[key] || (map[key] = {});
       o[r.pk] = (o[r.pk] || 0) + v;
     });
-    segCache = { src: rec, map };
+    segCache = { src: base, map };
     return map;
   }
   const segmentsPlugin = {
@@ -19873,7 +19897,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   function pkMonthStats(key) {
     const seg = segments(); const I = seg[`수입|${key}`] || {}; const X = seg[`지출|${key}`] || {};
     const sumAll = (o) => Object.values(o).reduce((a, b) => a + b, 0);
-    return PKG.map(([k]) => (k === 'total' ? [sumAll(I), sumAll(X)] : [I[k] || 0, X[k] || 0]));
+    const only4 = (o) => ['①', '②', '③', '④'].reduce((t, k) => t + (o[k] || 0), 0);
+    return PKG.map(([k]) => (k === 'total' ? [only4(I), only4(X)] : [I[k] || 0, X[k] || 0]));
   }
   const mn = (v) => { const m = Math.round(v / 10000); return (m < 0 ? '-' : '') + Math.abs(m).toLocaleString('ko-KR'); };
   /* P22_PKGRID_V2: 모든 연월을 하나의 Y=0 축에 나란히 놓고, 월마다 5개 막대(상자 = 수입~지출, 안쪽 막대·큰 숫자 = 손익)를 그린다 */
@@ -19926,8 +19951,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const t = e.target.closest && e.target.closest('[data-pkc]'); if (!t) return;
     const [gk, pk, kd] = t.getAttribute('data-pkc').split('|'); const ks = gk === '*' ? pkKeys : [gk];
     const set = new Set(ks);
-    const rows = dashboardData.transactionRecords.filter((r) => {
-      if (r.type !== '수입' && r.type !== '지출') return false;
+    const rows = chartRecords().filter((r) => {
+      if (!['①', '②', '③', '④'].includes(r.pk)) return false;
       if (kd === 'inc' && r.type !== '수입') return false;
       if (kd === 'exp' && r.type !== '지출') return false;
       if (pk !== 'total' && r.pk !== pk) return false;
@@ -20228,7 +20253,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     pocketName: pkName,
     majorLabel: (r) => `${r.pk} ${r.mainCat}`,
     colorMap, colorList, pkOf, pkSolid, segmentsPlugin,
-    pkMode: () => pkMode, pkNets, pkGridShow, pkNames: () => PK4.map((k) => POCKET_NAME[k]), setPkMode,
+    pkMode: () => pkMode, pkNets, pkGridShow, pkMonthStats, pkNames: () => PK4.map((k) => POCKET_NAME[k]), setPkMode,
     subLabel: (r) => `${r.pk} ${r.subCat}`,
     get data() { return RAW; },
     ym: () => ym,
