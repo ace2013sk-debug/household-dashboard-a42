@@ -19896,16 +19896,16 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       st.forEach(([inc, exp], i) => {
         const col = PKG[i][3]; const net = inc - exp; const cx = gx + 5 + slot * i + slot / 2; const [hi, lo] = ext[i];
         const yT = Y(hi * sc); const yB = Y(lo * sc); const yN = Y(net * sc); const alt = i % 2 ? 11 : 0;
-        g += `<rect x="${cx - bw / 2}" y="${Math.min(yT, yB)}" width="${bw}" height="${Math.max(2, Math.abs(yB - yT))}" fill="#fff" fill-opacity=".55" stroke="${col}" stroke-width="1.6" data-pkc="${gkey}|${PKG[i][0]}|net" style="cursor:pointer"></rect>`;
+        g += `<rect x="${cx - bw / 2}" y="${Math.min(yT, yB)}" width="${bw}" height="${Math.max(2, Math.abs(yB - yT))}" fill="#fff" fill-opacity=".55" stroke="${col}" stroke-opacity=".5" stroke-width="0.8" data-pkc="${gkey}|${PKG[i][0]}|net" style="cursor:pointer"></rect>`;
         g += `<rect x="${cx - fw / 2}" y="${Math.min(y0, yN)}" width="${fw}" height="${Math.max(1.5, Math.abs(yN - y0))}" fill="${col}" data-pkc="${gkey}|${PKG[i][0]}|net" style="cursor:pointer"></rect>`;
         const lab = (y, t, sz, wt, kd) => `<text x="${cx}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="${wt}" fill="${col}" ${halo} data-pkc="${gkey}|${PKG[i][0]}|${kd}" style="cursor:pointer">${t}</text>`;
         const gapUp = net >= 0 ? yN - yT : 99; const gapDn = net < 0 ? yB - yN : 99;
         if (net >= 0) {
-          if (gapUp < 14) g += lab(yT - 4 - alt, mn(net), 11, 800, 'net'); else { if (inc > 0) g += lab(yT - 4 - alt, mn(inc), 10, 700, 'inc'); g += lab(yN - 4, mn(net), 11, 800, 'net'); }
-          if (exp > 0) g += lab(yB + 11 + alt, mn(-exp), 10, 700, 'exp');
+          if (gapUp < 16) g += lab(yT - 4 - alt, mn(net), 13.2, 800, 'net'); else { if (inc > 0) g += lab(yT - 4 - alt, mn(inc), 8, 700, 'inc'); g += lab(yN - 5, mn(net), 13.2, 800, 'net'); }
+          if (exp > 0) g += lab(yB + 11 + alt, mn(-exp), 8, 700, 'exp');
         } else {
-          if (inc > 0) g += lab(yT - 4 - alt, mn(inc), 10, 700, 'inc');
-          if (gapDn < 14) g += lab(yB + 12 + alt, mn(net), 11, 800, 'net'); else { g += lab(yN + 12, mn(net), 11, 800, 'net'); g += lab(yB + 11 + alt, mn(-exp), 10, 700, 'exp'); }
+          if (inc > 0) g += lab(yT - 4 - alt, mn(inc), 8, 700, 'inc');
+          if (gapDn < 16) g += lab(yB + 12 + alt, mn(net), 13.2, 800, 'net'); else { g += lab(yN + 14, mn(net), 13.2, 800, 'net'); g += lab(yB + 11 + alt, mn(-exp), 8, 700, 'exp'); }
         }
       });
     };
