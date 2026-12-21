@@ -4389,6 +4389,7 @@ body.p22-ym #globalMonthSlicer .period-year-months{display:none}
 .p22-scope .p22-sb.active{border-color:var(--amber,#fcaf45);background:var(--amber,#fcaf45);color:#fff;box-shadow:0 6px 14px rgba(252,175,69,.2)}
 .p22-scope .p22-sb.wide{padding:0 14px}
 .p22-scope .p22-sep{width:1px;height:18px;background:rgba(100,116,139,.3);margin:0 4px}
+.p22-strip{display:none!important}
 /* P22_TOPBAR_V2: 집계 기준(최근 12개월·연도 드롭박스·보기 방식)을 기간 바 안으로 흡수해 상단 바를 1개로 */
 .p22-scope{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;flex-wrap:nowrap!important;gap:4px!important;white-space:nowrap}
 .p22-scope .p22-sep{margin:0 1px}
@@ -19558,7 +19559,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
 #p22Info td:nth-child(n+3),#p22Info th:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
 #p22Info [data-p22-close]{float:right;border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer}
 /* 상세 화면 구성 띠 */
-.type-detail-view.active{grid-template-rows:72px 30px minmax(0,1fr)}
+.type-detail-view.active{grid-template-rows:72px minmax(0,1fr)}
 .p22-strip{display:flex;align-items:center;gap:5px;min-width:0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;font:600 11px/1.3 Pretendard,sans-serif;scrollbar-width:thin}
 .p22-strip .lv{color:#64748b;margin-left:6px}
 .p22-strip button{border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;padding:4px 9px;font:600 11px/1.3 Pretendard,sans-serif;cursor:pointer;flex:0 0 auto}
@@ -20119,6 +20120,9 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   /* ───── 상세 3화면: 타입 → 주머니 → 구분_0 구성 띠 + 전체 구성표 ───── */
   let stripRows = {};
   function renderStrips() {
+    /* P22_STRIP_OFF: 타입·주머니·구분_0 구성 띠는 화면에서 삭제(2026-12-21 요청) */
+    document.querySelectorAll('.p22-strip').forEach((e) => e.remove());
+    return;
     const cfg = DETAIL[activeView];
     if (!cfg) return;
     const [prefix, type] = cfg;
