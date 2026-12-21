@@ -19948,9 +19948,11 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const PKG = pkgList();
     const months = keys.map(pkMonthStats); const nm = keys.length; const padL = 14; const padR = 14; const top = 54; const bot = H - 16;
     const sumSt = PKG.map((_, i) => [months.reduce((a, m) => a + m[i][0], 0), months.reduce((a, m) => a + m[i][1], 0)]);
-    const vis = (i) => !pkHidden.has(PKG[i][0]); const cumOn = !pkHidden.has('cum');
+    const vis = (i) => !pkHidden.has(PKG[i][0]); const cumOn0 = !pkHidden.has('cum'); const visI = PKG.findIndex((_, i) => vis(i));
+    /* 단수: 선택한 항목의 누적 물결선을 함께 표시(총 소득은 기존 누적 총 소득, 나머지는 항목 색상) · 복수: 기존 누적 총 소득 */
+    const ci = pkSingle ? (visI >= 0 ? visI : 0) : 0; const cumOn = pkSingle ? true : cumOn0; const cumCol = ci === 0 ? '#0A6B4E' : PKG[ci][3]; const cumNm = ci === 0 ? '누적 총 소득' : `누적 ${PKG[ci][2]}`;
     const extOf = (st) => st.map(([inc, exp], i) => { if (!vis(i)) return [0, 0]; const net = inc - exp; return [Math.max(inc, net, 0), Math.min(-exp, net, 0)]; });
-    let vmax = 1; let vmin = 0; months.forEach((st) => extOf(st).forEach(([h, l]) => { vmax = Math.max(vmax, h); vmin = Math.min(vmin, l); })); if (cumOn) { let c0 = 0; months.forEach((m) => { c0 += m[0][0] - m[0][1]; vmax = Math.max(vmax, c0); vmin = Math.min(vmin, c0); }); }
+    let vmax = 1; let vmin = 0; months.forEach((st) => extOf(st).forEach(([h, l]) => { vmax = Math.max(vmax, h); vmin = Math.min(vmin, l); })); if (cumOn) { let c0 = 0; months.forEach((m) => { c0 += m[ci][0] - m[ci][1]; vmax = Math.max(vmax, c0); vmin = Math.min(vmin, c0); }); }
     const padV = (vmax - vmin) * 0.07; vmax += padV; vmin -= padV; const range = (vmax - vmin) || 1;
     const Y = (v) => top + (vmax - v) / range * (bot - top); const y0 = Y(0);
     /* 합계 묶음은 같은 Y=0 축을 쓰되, 월 막대가 눌리지 않도록 눈금만 줄여(f배) 그린다 — 숫자는 실제 합계 */
@@ -19991,14 +19993,14 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       drawGroup(gx - 4, months[mi], 1, label, false, k);
     });
     /* 누적 총 소득: 월별 총계 손익을 차례로 더한 값을 같은 Y축 위에 부드러운 선으로 그린다(합계 묶음 제외) */
-    { let cum = 0; const pts = months.map((m, mi) => { cum += m[0][0] - m[0][1]; return [padL - 4 + gw * (mi + 1) + gw / 2, Y(cum), cum]; });
+    { let cum = 0; const pts = months.map((m, mi) => { cum += m[ci][0] - m[ci][1]; return [padL - 4 + gw * (mi + 1) + gw / 2, Y(cum), cum]; });
       if (cumOn && pts.length) {
         let d = `M${pts[0][0]},${pts[0][1]}`;
         for (let i = 0; i < pts.length - 1; i += 1) {
           const p0 = pts[i - 1] || pts[i]; const p1 = pts[i]; const p2 = pts[i + 1]; const p3 = pts[i + 2] || p2; const t = 0.18;
           d += ` C${p1[0] + (p2[0] - p0[0]) * t},${p1[1] + (p2[1] - p0[1]) * t} ${p2[0] - (p3[0] - p1[0]) * t},${p2[1] - (p3[1] - p1[1]) * t} ${p2[0]},${p2[1]}`;
         }
-        g += `<g style="pointer-events:none"><path d="${d}" fill="none" stroke="#0A6B4E" stroke-width="2.8" stroke-linecap="round"></path>${pts.map((q) => `<circle cx="${q[0]}" cy="${q[1]}" r="3.8" fill="#0A6B4E" stroke="#fff" stroke-width="1.6"><title>누적 총 소득 ${mn(q[2])}만원</title></circle>`).join('')}${pts.map((q) => { const w = mn(q[2]).length * 7.6 + 4; let yy = q[1] - 11; for (let n = 0; n < 10 && netBoxes.some((b) => Math.abs(b[0] - q[0]) < (b[2] + w) / 2 && Math.abs(b[1] - yy) < 15); n += 1) yy -= 15; return `<text x="${q[0]}" y="${yy}" text-anchor="middle" font-size="12" font-weight="800" fill="#0A6B4E" paint-order="stroke" stroke="#fffefb" stroke-width="4" stroke-linejoin="round">${mn(q[2])}</text>`; }).join('')}</g>`;
+        g += `<g style="pointer-events:none"><path d="${d}" fill="none" stroke="${cumCol}" stroke-width="2.8" stroke-linecap="round"></path>${pts.map((q) => `<circle cx="${q[0]}" cy="${q[1]}" r="3.8" fill="${cumCol}" stroke="#fff" stroke-width="1.6"><title>${cumNm} ${mn(q[2])}만원</title></circle>`).join('')}${pts.map((q) => { const w = mn(q[2]).length * 7.6 + 4; let yy = q[1] - 11; for (let n = 0; n < 10 && netBoxes.some((b) => Math.abs(b[0] - q[0]) < (b[2] + w) / 2 && Math.abs(b[1] - yy) < 15); n += 1) yy -= 15; return `<text x="${q[0]}" y="${yy}" text-anchor="middle" font-size="12" font-weight="800" fill="${cumCol}" paint-order="stroke" stroke="#fffefb" stroke-width="4" stroke-linejoin="round">${mn(q[2])}</text>`; }).join('')}</g>`;
       } }
     g += netTop;
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%" role="img" aria-label="전체 합계와 월별 총계·근로·사업·주식·부동산 손익 차트">${g}</svg>`;
