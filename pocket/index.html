@@ -15164,6 +15164,14 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       if (popup) popup.hidden = true;
     }
 
+    function popupNumText(state, index, value) { /* 팝업 숫자 열(금액 등)은 세 자리마다 쉼표 */
+      const cols = state.numCols || [state.headers.indexOf('금액')];
+      if (!cols.includes(index) && index !== state.headers.indexOf('금액')) return value;
+      if (typeof value === 'number') return Number.isFinite(value) ? value.toLocaleString('ko-KR') : value;
+      const t = String(value ?? '').trim().replace(/,/g, '');
+      return /^-?\d+(\.\d+)?$/.test(t) ? Number(t).toLocaleString('ko-KR') : value;
+    }
+
     function renderRawDataPopupPage() {
       const body = document.getElementById('rawDataPopupBody');
       const pageText = document.getElementById('rawDataPopupPageText');
@@ -15177,7 +15185,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       const start = (rawPopupState.page - 1) * rawPopupState.pageSize;
       const displayRows = rawPopupState.rows.slice(start, start + rawPopupState.pageSize);
       body.innerHTML = displayRows.length
-        ? `<table class="raw-popup-table"><thead><tr>${rawPopupState.headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${displayRows.map((row) => `<tr class="raw-popup-row">${rawPopupState.values(row).map((value, index) => `<td class="${(rawPopupState.numCols || [rawPopupState.headers.indexOf('금액')]).includes(index) ? 'num' : ''}">${escapeHtml(!rawPopupState.numCols && index === rawPopupState.headers.indexOf('금액') ? (Number(String(value).replace(/,/g, '')) || 0).toLocaleString('ko-KR') : value)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+        ? `<table class="raw-popup-table"><thead><tr>${rawPopupState.headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${displayRows.map((row) => `<tr class="raw-popup-row">${rawPopupState.values(row).map((value, index) => `<td class="${(rawPopupState.numCols || [rawPopupState.headers.indexOf('금액')]).includes(index) ? 'num' : ''}">${escapeHtml(popupNumText(rawPopupState, index, value))}</td>`).join('')}</tr>`).join('')}</tbody></table>`
         : '<div class="raw-popup-empty">조건에 맞는 RAW DATA가 없습니다.</div>';
       pageText.textContent = `${rawPopupState.page} / ${totalPages}쪽`;
       prev.disabled = rawPopupState.page <= 1;
