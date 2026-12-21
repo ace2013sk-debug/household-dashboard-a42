@@ -14616,7 +14616,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
           .filter(Boolean)
       );
       if (!selectedSourceNames.size) return records;
-      return records.filter((row) => selectedSourceNames.has(normalize(row.sourceName)));
+      return records.filter((row) => row.ext || selectedSourceNames.has(normalize(row.sourceName)));
     }
 
     function rawEditOptions(dataRows, sourceColIndex, currentValue, rowTypeValue = '') {
@@ -19669,7 +19669,10 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       out.push(T(r, src));
     });
     // 성현·지혜 선택은 여기에서 걸러야 카드·차트·팝업이 모두 같은 범위가 된다
-    return transactionRecordsForSelectedRawSources({ ...dashboardData, transactionRecords: out });
+    const filtered = transactionRecordsForSelectedRawSources({ ...dashboardData, transactionRecords: out });
+    if (filtered.length !== out.length) return filtered; /* 한 명만 선택하면 엑셀(부부 합산) 보정은 더하지 않는다 */
+    const extra = excelExtras(Yv, Yv ? ALL.rows : RAW.rows).filter((r) => !sel || r.type !== kind || r.pk === sel);
+    return filtered.concat(extra);
   }
   function put(obj, records) {
     obj.transactionRecords = records;
@@ -19825,10 +19828,10 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
      ② 엑셀에만 있는 외부 연결 수입(③ 주식 실현수익_지혜, ④ 부동산 시세상승)을 원장 기록과 같은 형식으로 더한다. */
   let crCache = { base: null, list: [] };
   const XL = JSON.parse(document.getElementById('p22-excel').textContent);
+  /* 차트 전용: ②③ 공유 지출을 ②·③으로 나눈 목록(외부 연결·엑셀 조정 행은 원장 데이터에 이미 들어 있다) */
   function chartRecords() {
     const base = dashboardData.transactionRecords;
     if (crCache.base === base) return crCache.list;
-    const yv = ymActive('overview');
     const list = [];
     base.forEach((r) => {
       if (r.type !== '수입' && r.type !== '지출') return;
@@ -19837,35 +19840,43 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         list.push({ ...r, pk: '②', amount: r.amount * k, amtRaw: r.amtRaw === undefined ? undefined : r.amtRaw * k }); list.push({ ...r, pk: '③', amount: r.amount * (1 - k), amtRaw: r.amtRaw === undefined ? undefined : r.amtRaw * (1 - k) });
       } else list.push(r);
     });
+    crCache = { base, list };
+    return list;
+  }
+  /* P22_EXCEL_BASIS: 모든 화면의 수입·지출 금액은 엑셀 「1.리뷰_26년」 기준이다.
+     원장에 없는 외부 연결 수입(③ 주식 실현수익_지혜, ④ 부동산 시세상승)과, 그래도 엑셀 합계와 다른 월·주머니의 차이(조정)를 기록으로 더해 준다. */
+  function excelExtras(yv, rows) {
+    const out = [];
     const monthsOn = yv ? XL.months : RAW.months.filter((m) => XL.months.includes(m));
     const dv = (m) => (yv && ym === 'avg' ? (NM[m.slice(0, 4)] || 1) : 1);
     const mk = (m) => (yv ? `${m.slice(0, 4)}-01` : m);
     const mkRec = (m, pk, type, v, mainCat, subCat, desc) => {
       const Y = Number(m.slice(0, 4)); const mo = Number(m.slice(5, 7)); const a = v / dv(m);
-      return { fin: true, ext: true, date: `${m}-01`, dt: `${m}-01`, dateLabel: `${String(Y).slice(2)}.${String(mo).padStart(2, '0')}`, year: yv ? Y : Y, month: yv ? 1 : mo, monthKey: mk(m), rm: m, hour: 0, type, mainCat, subCat, desc, payment: '엑셀 1.리뷰_26년 기준', member: '-', sourceName: '엑셀 1.리뷰_26년', amount: a, inflow: Math.max(a, 0), outflow: Math.max(-a, 0), group: type === '수입' ? '근로/주수입' : '생활소비', category: mainCat, living: false, fixed: type === '수입' ? '수입' : '변동', pk, ho: '', mk: '', g3: '', sp: 0 };
+      return { fin: true, ext: true, date: `${m}-01`, dt: `${m}-01`, dateLabel: `${String(Y).slice(2)}.${String(mo).padStart(2, '0')}`, year: Y, month: yv ? 1 : mo, monthKey: mk(m), rm: m, hour: 0, type, mainCat, subCat, desc, payment: '엑셀 1.리뷰_26년 기준', member: '-', sourceName: '엑셀 1.리뷰_26년', amount: a, inflow: Math.max(a, 0), outflow: Math.max(-a, 0), group: type === '수입' ? '근로/주수입' : '생활소비', category: mainCat, living: false, fixed: type === '수입' ? '수입' : '변동', pk, ho: '', mk: '', g3: '', sp: 0 };
     };
-    /* 엑셀에만 있는 외부 연결 수입(최근 12개월) */
+    const sums = {};
+    rows.forEach((r) => {
+      const t = r[C.t]; if (t !== '수입' && t !== '지출') return;
+      const m = r[C.m]; const pk = r[C.pk]; const a = r[C.a];
+      if (pk === '②③') { sums[`${m}|②|${t}`] = (sums[`${m}|②|${t}`] || 0) + r[C.sp]; sums[`${m}|③|${t}`] = (sums[`${m}|③|${t}`] || 0) + a - r[C.sp]; } else sums[`${m}|${pk}|${t}`] = (sums[`${m}|${pk}|${t}`] || 0) + a;
+    });
     RECENT.forEach((m, i) => {
       if (!monthsOn.includes(m)) return;
       const st = Number(ALL.ref?.stock?.[i]) || 0; const es = Number(ALL.ref?.estate?.[i]) || 0;
-      if (st) list.push(mkRec(m, '③', '수입', st, '주식', '실현수익_지혜', '주식 실현수익_지혜 (외부 연결)'));
-      if (es) list.push(mkRec(m, '④', '수입', es, '부동산', '시세상승', '부동산 시세상승 (외부 연결)'));
+      if (st) { out.push(mkRec(m, '③', '수입', st, '주식', '실현수익_지혜', '주식 실현수익_지혜 (외부 연결)')); sums[`${m}|③|수입`] = (sums[`${m}|③|수입`] || 0) + st; }
+      if (es) { out.push(mkRec(m, '④', '수입', es, '부동산', '시세상승', '부동산 시세상승 (외부 연결)')); sums[`${m}|④|수입`] = (sums[`${m}|④|수입`] || 0) + es; }
     });
-    /* 그래도 엑셀 「1.리뷰_26년」 합계와 다른 월·주머니는 차이만큼 조정 행을 더해 엑셀 금액으로 맞춘다 */
-    const sums = {};
-    list.forEach((r) => { const rmk = r.rm || r.monthKey; const key = `${rmk}|${r.pk}|${r.type}`; sums[key] = (sums[key] || 0) + (r.amtRaw !== undefined ? r.amtRaw : r.amount * dv(rmk)); });
     monthsOn.forEach((m) => {
       const mi = XL.months.indexOf(m); if (mi < 0) return;
       ['①', '②', '③', '④'].forEach((pk) => {
         const e = XL.e[pk][mi]; const inc = XL.n[pk][mi] - e;
         [['수입', inc], ['지출', e]].forEach(([type, target]) => {
           const res = target - (sums[`${m}|${pk}|${type}`] || 0);
-          if (Math.abs(res) >= 1) list.push(mkRec(m, pk, type, res, '엑셀 기준 조정', '원장 외 차이', '엑셀 1.리뷰_26년 합계와 원장의 차이(조정)'));
+          if (Math.abs(res) >= 1) out.push(mkRec(m, pk, type, res, '엑셀 기준 조정', '원장 외 차이', '엑셀 1.리뷰_26년 합계와 원장의 차이(조정)'));
         });
       });
     });
-    crCache = { base, list };
-    return list;
+    return out;
   }
   function segments() {
     const base = dashboardData.transactionRecords;
