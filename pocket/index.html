@@ -20047,8 +20047,14 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       pkGridShow(pkKeys); return;
     }
     if (!(e.target.closest && e.target.closest('#p22PkMergeBtn'))) return;
+    /* 합치기/분리를 눌러도 지금 보던 항목을 이어 간다: 합침 M ↔ 분리 ① 근로(단수) · ①② 둘 다 꺼짐 ↔ M 꺼짐(복수) */
+    const cur0 = (pkMerge ? ['total', 'M', '③', '④'] : ['total', '①', '②', '③', '④']).find((x) => !pkHidden.has(x)) || 'total';
+    const mOff = pkHidden.has('M'); const splitOff = pkHidden.has('①') && pkHidden.has('②'); const splitAny = !pkHidden.has('①') || !pkHidden.has('②');
+    const wasMerge = pkMerge;
     pkMerge = !pkMerge; crCache = { base: null, list: [] };
-    if (pkSingle) { pkHidden.clear(); ['total', '①', '②', 'M', '③', '④', 'cum'].forEach((x) => { if (x !== 'total') pkHidden.add(x); }); }
+    if (pkSingle) { only(wasMerge ? (cur0 === 'M' ? '①' : cur0) : (cur0 === '①' || cur0 === '②' ? 'M' : cur0)); }
+    else if (wasMerge) { ['M'].forEach((x) => pkHidden.delete(x)); if (mOff) { pkHidden.add('①'); pkHidden.add('②'); } else { pkHidden.delete('①'); pkHidden.delete('②'); } }
+    else { pkHidden.delete('①'); pkHidden.delete('②'); pkHidden.delete('M'); if (splitOff) pkHidden.add('M'); else if (!splitAny) pkHidden.add('M'); }
     const g = document.getElementById('p22PkGrid'); if (g) g.dataset.html = '';
     pkGridShow(pkKeys);
   });
