@@ -20003,7 +20003,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     g += netTop;
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%" role="img" aria-label="전체 합계와 월별 총계·근로·사업·주식·부동산 손익 차트">${g}</svg>`;
   }
-  let pkKeys = []; let pkVLines = false;
+  let pkKeys = []; let pkVLines = true;
   document.addEventListener('click', (e) => {
     if (e.target.closest && e.target.closest('#p22PkVBtn')) { pkVLines = !pkVLines; const g1 = document.getElementById('p22PkGrid'); if (g1) g1.dataset.html = ''; pkGridShow(pkKeys); return; }
     const c = e.target.closest && e.target.closest('#p22TitleLegend [data-pkl], #p22PkAllBtn');
