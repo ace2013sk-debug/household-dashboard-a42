@@ -4396,7 +4396,7 @@ body.p22-ym #globalMonthSlicer .period-year-months{display:none}
 body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
 </style>
 <style id="p22PkModeCss">/* P22_PKMODE_V1: 월별 차트 「주머니별 보기」 버튼 */
-.panel-title-row:has(#p22PkModeBtn){justify-content:flex-start!important;gap:14px}
+.panel-title-row:has(#p22TitleLegend){justify-content:flex-start!important;gap:22px}
 .p22-pk-mode-btn{pointer-events:auto;margin-left:0;border:1px solid #cbd5e1;background:#fff;color:#334155;font:700 12px/1 Pretendard,sans-serif;padding:7px 12px;border-radius:999px;cursor:pointer}
 .p22-pkg-on>*:not(#p22PkGrid){visibility:hidden!important}
 .p22-pk-mode-btn:hover{border-color:#405de6;color:#405de6}
@@ -19878,7 +19878,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   const mn = (v) => { const m = Math.round(v / 10000); return (m < 0 ? '-' : '') + Math.abs(m).toLocaleString('ko-KR'); };
   /* P22_PKGRID_V2: 모든 연월을 하나의 Y=0 축에 나란히 놓고, 월마다 5개 막대(상자 = 수입~지출, 안쪽 막대·큰 숫자 = 손익)를 그린다 */
   function pkChartSvg(keys, W, H) {
-    const months = keys.map(pkMonthStats); const nm = keys.length; const padL = 14; const padR = 14; const top = 44; const bot = H - 34;
+    const months = keys.map(pkMonthStats); const nm = keys.length; const padL = 14; const padR = 14; const top = 20; const bot = H - 44;
     const sumSt = PKG.map((_, i) => [months.reduce((a, m) => a + m[i][0], 0), months.reduce((a, m) => a + m[i][1], 0)]);
     const extOf = (st) => st.map(([inc, exp]) => { const net = inc - exp; return [Math.max(inc, net, 0), Math.min(-exp, net, 0)]; });
     let vmax = 1; let vmin = 0; months.forEach((st) => extOf(st).forEach(([h, l]) => { vmax = Math.max(vmax, h); vmin = Math.min(vmin, l); }));
@@ -19891,7 +19891,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const halo = 'paint-order="stroke" stroke="#fffefb" stroke-width="3" stroke-linejoin="round"';
     let g = `<rect x="${padL - 4}" y="${top - 14}" width="${gw}" height="${bot - top + 24}" rx="8" fill="#f3f4f6"></rect><line x1="${padL - 6}" x2="${W - padR + 6}" y1="${y0}" y2="${y0}" stroke="#334155" stroke-width="2.6"></line>`;
     const drawGroup = (gx, st, sc, label, sum, gkey) => {
-      g += `<text x="${gx + gw / 2}" y="${H - 12}" text-anchor="middle" font-size="14" font-weight="800" fill="#334155">${label}</text>`;
+      const lbs = String(label).split('\n'); lbs.forEach((t, li) => { g += `<text x="${gx + gw / 2}" y="${H - 12 - (lbs.length - 1 - li) * 14}" text-anchor="middle" font-size="11.2" font-weight="800" fill="#334155">${t}</text>`; });
       const ext = extOf(st);
       st.forEach(([inc, exp], i) => {
         const col = PKG[i][3]; const net = inc - exp; const cx = gx + 5 + slot * i + slot / 2; const [hi, lo] = ext[i];
@@ -19910,12 +19910,10 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       });
     };
     drawGroup(padL - 4, sumSt, f, `합계 ${nm}${ym !== 'm' ? '개년' : '개월'}`, true, '*');
-    g += `<text x="${padL - 4 + gw / 2}" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="#6b7280">합계 눈금 ${f < 0.995 ? '1/' + (1 / f).toFixed(1).replace(/\.0$/, '') : '동일'}</text>`;
     keys.forEach((k, mi) => {
-      const gx = padL - 4 + gw * (mi + 1) + 4; const label = ym !== 'm' ? `${k.slice(0, 4)}년` : `${Number(k.slice(5, 7))}월`;
+      const gx = padL - 4 + gw * (mi + 1) + 4; const label = ym !== 'm' ? `${k.slice(0, 4)}년` : (k.slice(5, 7) === '01' ? `${k.slice(2, 4)}년\n1월` : `${Number(k.slice(5, 7))}월`);
       if (ym === 'm' && (mi === 0 || k.slice(0, 4) !== keys[mi - 1].slice(0, 4))) {
-        g += `<line x1="${gx}" x2="${gx}" y1="${top - 14}" y2="${bot + 10}" stroke="#fbbf77" stroke-width="1.4" stroke-dasharray="6 5"></line>`;
-        g += `<rect x="${gx + 2}" y="6" width="42" height="22" rx="4" fill="#BDBDBD"></rect><text x="${gx + 23}" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${k.slice(2, 4)}년</text>`;
+        g += `<line x1="${gx}" x2="${gx}" y1="${top - 14}" y2="${bot + 12}" stroke="#fbbf77" stroke-width="1.4" stroke-dasharray="6 5"></line>`;
       }
       drawGroup(gx - 4, months[mi], 1, label, false, k);
     });
@@ -19941,12 +19939,14 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     if (keys) pkKeys = keys.slice();
     const cv = document.getElementById('overviewTrend'); const box = cv?.parentElement; if (!box) return;
     let el = document.getElementById('p22PkGrid');
-    if (!keys) { if (el) el.hidden = true; box.classList.remove('p22-pkg-on'); if (cv) cv.style.visibility = ''; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = ''; return; }
-    if (!el) { el = document.createElement('div'); el.id = 'p22PkGrid'; el.addEventListener('click', pkChartClick); el.style.cssText = 'position:absolute;inset:50px 0 0 0;z-index:5;background:#fffefb;border-radius:14px;display:flex;flex-direction:column;padding:4px 6px 4px'; box.appendChild(el); }
+    if (!keys) { if (el) el.hidden = true; const tl0 = document.getElementById('p22TitleLegend'); if (tl0) tl0.style.display = 'none'; box.classList.remove('p22-pkg-on'); if (cv) cv.style.visibility = ''; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = ''; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'p22PkGrid'; el.addEventListener('click', pkChartClick); el.style.cssText = 'position:absolute;inset:32px 0 0 0;z-index:5;background:#fffefb;border-radius:14px;display:flex;flex-direction:column;padding:4px 6px 4px'; box.appendChild(el); }
     el.hidden = false; box.classList.add('p22-pkg-on'); cv.style.visibility = 'hidden'; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = 'none';
     const legend = PKG.map(([, , lb, col]) => `<span style="display:inline-flex;align-items:center;gap:6px;font:700 13px/1 Pretendard,sans-serif;color:#555"><i style="width:15px;height:15px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</span>`).join('');
-    const W = 1100; const rw = el.clientWidth || 1100; const rh = Math.max(200, (el.clientHeight || 560) - 34); const H = Math.round(W * rh / rw);
-    const html = `<div style="display:flex;justify-content:flex-end;align-items:center;gap:16px;padding:2px 10px 4px"><span style="font:600 12px Pretendard,sans-serif;color:#777">단위 만원 · 상자 = 수입(위)~지출(아래) · 큰 숫자 = 손익 · 월마다 총계·근로·사업·주식·부동산 순</span>${legend}</div><div style="flex:1;min-height:0">${pkChartSvg(keys, W, H)}</div>`;
+    const tr = box.closest('.chart-panel')?.querySelector('.panel-title-row');
+    if (tr) { let tl = document.getElementById('p22TitleLegend'); if (!tl) { tl = document.createElement('div'); tl.id = 'p22TitleLegend'; tl.style.cssText = 'display:flex;align-items:center;gap:14px;flex-wrap:wrap'; tr.appendChild(tl); } tl.style.display = 'flex'; if (tl.dataset.html !== legend) { tl.dataset.html = legend; tl.innerHTML = legend; } }
+    const W = 1100; const rw = el.clientWidth || 1100; const rh = Math.max(200, (el.clientHeight || 560) - 4); const H = Math.round(W * rh / rw);
+    const html = `<div style="flex:1;min-height:0">${pkChartSvg(keys, W, H)}</div>`;
     if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
   }
   function setPkMode() {
