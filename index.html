@@ -23311,8 +23311,8 @@ render();
     return map;
   }
   const PKG_FULL = [['total', '총계', '총 소득', '#0A6B4E'], ['①', '근로', '근로', '#405DE6'], ['②', '사업', '사업', '#8B3BBE'], ['③', '주식', '주식', '#E4336F'], ['④', '부동산', '부동산', '#FDAF43']];
-  let pkMerge = true; let pkSingle = false;
-  const pkHidden = new Set();
+  let pkMerge = true; let pkSingle = true; /* 기본: 단수 · 총 소득만 표시 */
+  const pkHidden = new Set(['M', '③', '④', 'cum']);
   const pkgList = () => (pkMerge ? [PKG_FULL[0], ['M', '근로&사업', '근로&사업', PKG_FULL[1][3]], PKG_FULL[3], PKG_FULL[4]] : PKG_FULL);
   function pkMonthStats(key) {
     const PKG = pkgList();
