@@ -19637,8 +19637,11 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   const LG_KIND = { 'income-detail': '수입', 'expense-detail': '지출', 'transfer-detail': '이체' };
   const lgHidden = { 'income-detail': new Set(), 'expense-detail': new Set(), 'transfer-detail': new Set() };
   const lgSingle = { 'income-detail': false, 'expense-detail': false, 'transfer-detail': false };
+  let lgMerge = true; /* 핵심 요약과 같이 기본은 근로&사업 통합 */
   const lgReset = () => { Object.values(lgHidden).forEach((x) => x.clear()); };
-  const lgOnly = (view, k) => { lgHidden[view].clear(); LG_ITEMS[view].forEach(([x]) => { if (x !== k) lgHidden[view].add(x); }); };
+  const lgOnly = (view, k) => { lgHidden[view].clear(); LG_ITEMS[view].forEach(([x]) => { if (x !== k && !(k === 'M' && (x === '①' || x === '②'))) lgHidden[view].add(x); }); };
+  const lgList = (view) => (lgMerge && view !== 'transfer-detail' ? [['M', '근로&사업', '#405DE6'], ...LG_ITEMS[view].filter(([k]) => k !== '①' && k !== '②')] : LG_ITEMS[view]);
+  const lgOff = (view, k) => (k === 'M' ? lgHidden[view].has('①') && lgHidden[view].has('②') : lgHidden[view].has(k));
   let excludeEtc = false;
   const sources = () => {
     const map = {};
@@ -20133,9 +20136,11 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   /* ───── 상세 3화면: 타입 → 주머니 → 구분_0 구성 띠 + 전체 구성표 ───── */
   function lgHtml(view) {
     const H = lgHidden[view]; const single = lgSingle[view];
-    const chips = LG_ITEMS[view].map(([k, lb, col]) => { const off = H.has(k); return `<button type="button" data-lg="${k}" aria-pressed="${!off}" title="${lb} ${off ? '켜기' : '끄기'}" style="display:inline-flex;align-items:center;gap:4px;font:700 11px/1 Pretendard,sans-serif;color:${off ? '#aaa' : '#555'};background:none;border:0;padding:2px 3px;cursor:pointer;opacity:${off ? '.45' : '1'};text-decoration:${off ? 'line-through' : 'none'};white-space:nowrap"><i style="width:9px;height:9px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</button>`; }).join('');
-    const mb = (id, lb, on) => `<button type="button" data-lgm="${id}" aria-pressed="${on}" style="padding:3px 8px;border-radius:999px;border:1px solid #F59E0B;font:700 10px/1 Pretendard,sans-serif;cursor:pointer;background:${on ? '#F59E0B' : '#fff'};color:${on ? '#fff' : '#B45309'};white-space:nowrap">${lb}</button>`;
-    return chips + mb('single', '단수', single) + mb('multi', '복수', !single);
+    const chips = lgList(view).map(([k, lb, col]) => { const off = lgOff(view, k); return `<button type="button" data-lg="${k}" aria-pressed="${!off}" title="${lb} ${off ? '켜기' : '끄기'}" style="display:inline-flex;align-items:center;gap:3px;font:700 10.5px/1 Pretendard,sans-serif;color:${off ? '#aaa' : '#555'};background:none;border:0;padding:2px 2px;cursor:pointer;opacity:${off ? '.45' : '1'};text-decoration:${off ? 'line-through' : 'none'};white-space:nowrap"><i style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</button>`; }).join('');
+    const mb = (id, lb, on, c1 = '#F59E0B', c2 = '#B45309') => `<button type="button" data-lgm="${id}" aria-pressed="${on}" style="padding:3px 6px;border-radius:999px;border:1px solid ${c1};font:700 10px/1 Pretendard,sans-serif;cursor:pointer;background:${on ? c1 : '#fff'};color:${on ? '#fff' : c2};white-space:nowrap">${lb}</button>`;
+    return chips + mb('single', '단수', single) + mb('multi', '복수', !single)
+      + mb('all', '모두 선택', !H.size, '#0A6B4E', '#0A6B4E')
+      + (view === 'transfer-detail' ? '' : mb('merge', lgMerge ? '근로·사업 분리' : '근로·사업 합치기', lgMerge, '#405DE6', '#405DE6'));
   }
   function lgPlace(card, h, box) {
     const cr = card.getBoundingClientRect(); const z = (cr.width / (card.offsetWidth || 1)) || 1;
@@ -20143,6 +20148,12 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const right = (tr.width ? tr.right : hr.right) - cr.left;
     box.style.left = `${Math.round(right / z + 12)}px`;
     box.style.top = `${Math.round((hr.top - cr.top) / z + (hr.height / z - box.offsetHeight) / 2)}px`;
+    /* 오른쪽에 같은 줄 글자(기간·건수)가 있거나 카드 끝이 가까우면, 겹치지 않게 범례를 그만큼만 줄여 한 줄에 맞춘다 */
+    box.style.transform = 'none'; box.style.transformOrigin = 'left center';
+    const bl = box.getBoundingClientRect(); const w0 = bl.width / z; let limit = cr.right - 12;
+    card.querySelectorAll('span, small').forEach((x) => { if (box.contains(x) || !x.offsetWidth) return; const xr = x.getBoundingClientRect(); if (xr.left > bl.left + 4 && Math.abs((xr.top + xr.bottom) / 2 - (bl.top + bl.bottom) / 2) < 12) limit = Math.min(limit, xr.left - 8); });
+    const sc = Math.max(0.7, Math.min(1, (limit - bl.left) / z / (w0 || 1)));
+    if (sc < 1) box.style.transform = `scale(${sc.toFixed(3)})`;
   }
   function lgEnsure() {
     const view = activeView; const cfg = LG_ITEMS[view];
@@ -20164,12 +20175,19 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const t = e.target.closest && e.target.closest('.p22-lg [data-lg], .p22-lg [data-lgm]'); if (!t) return;
     e.stopPropagation(); const view = activeView; if (!LG_ITEMS[view]) return;
     const H = lgHidden[view];
-    if (t.dataset.lgm) {
+    if (t.dataset.lgm === 'all') { lgSingle[view] = false; H.clear(); }
+    else if (t.dataset.lgm === 'merge') {
+      lgMerge = !lgMerge;
+      Object.keys(lgHidden).forEach((v) => { const h = lgHidden[v]; if (h.has('①') !== h.has('②')) { h.delete('①'); h.delete('②'); } });
+      Object.keys(lgSingle).forEach((v) => { if (lgSingle[v] && v !== 'transfer-detail') { const L = lgList(v); lgOnly(v, (L.find(([k]) => !lgOff(v, k)) || L[0])[0]); } });
+    } else if (t.dataset.lgm) {
       const want = t.dataset.lgm === 'single';
-      if (want !== lgSingle[view]) { lgSingle[view] = want; if (want) lgOnly(view, (LG_ITEMS[view].find(([k]) => !H.has(k)) || LG_ITEMS[view][0])[0]); }
+      if (want !== lgSingle[view]) { lgSingle[view] = want; if (want) { const L = lgList(view); lgOnly(view, (L.find(([k]) => !lgOff(view, k)) || L[0])[0]); } }
     } else {
       const k = t.dataset.lg;
-      if (lgSingle[view]) lgOnly(view, k); else if (H.has(k)) H.delete(k); else H.add(k);
+      if (lgSingle[view]) lgOnly(view, k);
+      else if (k === 'M') { if (lgOff(view, 'M')) { H.delete('①'); H.delete('②'); } else { H.add('①'); H.add('②'); } }
+      else if (H.has(k)) H.delete(k); else H.add(k);
     }
     reapply();
   }, true);
