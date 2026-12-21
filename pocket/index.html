@@ -19966,6 +19966,23 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const only4 = (o) => ['①', '②', '③', '④'].reduce((t, k) => t + (o[k] || 0), 0);
     return PKG.map(([k]) => (k === 'total' ? [only4(I), only4(X)] : k === 'M' ? [(I['①'] || 0) + (I['②'] || 0), (X['①'] || 0) + (X['②'] || 0)] : [I[k] || 0, X[k] || 0]));
   }
+  /* P22_OVKPI_V1: 핵심 요약 카드(손익·수입·지출)도 범례에서 선택한 주머니만으로 계산한다. 이체는 주머니가 없어 그대로 */
+  function ovVisible() {
+    if (!pkHidden.has('total')) return null;
+    const v = new Set();
+    (pkMerge ? ['M', '③', '④'] : ['①', '②', '③', '④']).forEach((k) => { if (!pkHidden.has(k)) { if (k === 'M') { v.add('①'); v.add('②'); } else v.add(k); } });
+    return v.size === 4 ? null : v;
+  }
+  const baseRUK = renderUnifiedPeriodKpis;
+  renderUnifiedPeriodKpis = function (data = dashboardData) {
+    const V = activeView === 'overview' && data === dashboardData ? ovVisible() : null;
+    if (!V) return baseRUK.call(this, data);
+    const keep = dashboardData.transactionRecords.filter((r) => r.type !== '수입' && r.type !== '지출');
+    const part = chartRecords().filter((r) => V.has(r.pk));
+    const out = baseRUK.call(this, { ...dashboardData, transactionRecords: keep.concat(part) });
+    try { const k0 = currentPeriodKpiData(dashboardData); setTextById('headerScore', `${k0.score}점 · ${k0.grade}`); } catch (e) { /* 점수 표시는 건너뜀 */ }
+    return out;
+  };
   const mn = (v) => { const m = Math.round(v / 1000000); return (m < 0 ? '-' : '') + Math.abs(m).toLocaleString('ko-KR'); };
   /* P22_PKGRID_V2: 모든 연월을 하나의 Y=0 축에 나란히 놓고, 월마다 5개 막대(상자 = 수입~지출, 안쪽 막대·큰 숫자 = 손익)를 그린다 */
   function pkChartSvg(keys, W, H) {
@@ -20079,6 +20096,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     let el = document.getElementById('p22PkGrid');
     if (!keys) { if (el) el.hidden = true; const tl0 = document.getElementById('p22TitleLegend'); if (tl0) tl0.style.display = 'none'; box.classList.remove('p22-pkg-on'); if (cv) cv.style.visibility = ''; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = ''; return; }
     if (!el) { el = document.createElement('div'); el.id = 'p22PkGrid'; el.addEventListener('click', pkChartClick); el.style.cssText = 'position:absolute;inset:32px 0 0 0;z-index:5;background:#fffefb;border-radius:14px;display:flex;flex-direction:column;padding:4px 6px 4px'; box.appendChild(el); }
+    try { if (activeView === 'overview') renderUnifiedPeriodKpis(dashboardData); } catch (e) { /* 카드 갱신 실패는 차트에 영향 없음 */ }
     el.hidden = false; box.classList.add('p22-pkg-on'); cv.style.visibility = 'hidden'; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = 'none';
     const chip = (key, inner, lb) => { const off = pkHidden.has(key); return `<button type="button" data-pkl="${key}" aria-pressed="${!off}" title="${lb} ${off ? '켜기' : '끄기'}" style="display:inline-flex;align-items:center;gap:6px;font:700 13px/1 Pretendard,sans-serif;color:${off ? '#aaa' : '#555'};background:none;border:0;padding:3px 4px;cursor:pointer;opacity:${off ? '.45' : '1'};text-decoration:${off ? 'line-through' : 'none'}">${inner}${lb}</button>`; };
     const legend = pkgList().map(([k, , lb, col]) => chip(k, `<i style="width:15px;height:15px;border-radius:50%;background:${col};display:inline-block"></i>`, lb)).join('')
