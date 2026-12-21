@@ -23483,7 +23483,7 @@ render();
     /* 합계 묶음은 같은 Y=0 축을 쓰되, 월 막대가 눌리지 않도록 눈금만 줄여(f배) 그린다 — 숫자는 실제 합계 */
     let sh = 1; let sl = 0; extOf(sumSt).forEach(([h, l]) => { sh = Math.max(sh, h); sl = Math.min(sl, l); });
     const f = 0.86 * Math.min(1, vmax / sh, sl < 0 ? vmin / sl : 1);
-    const gw = (W - padL - padR) / (nm + 1); const slot = (gw - 10) / PKG.length; const bw = Math.max(8, slot - 3); const fw = Math.max(5, bw - 6);
+    const gw = (W - padL - padR) / (nm + 1); const slot = (gw - 10) / PKG.length; const fw = Math.max(5, Math.max(8, slot - 3) - 6); const bw = fw; /* 바깥 빈 상자와 안쪽 채운 막대의 좌우선을 일치시킴 */
     const halo = 'paint-order="stroke" stroke="#fffefb" stroke-width="3" stroke-linejoin="round"';
     let g = `<rect x="${padL - 4}" y="${top - 14}" width="${gw}" height="${bot - top + 24}" rx="8" fill="#f3f4f6"></rect><line x1="${padL - 6}" x2="${W - padR + 6}" y1="${y0}" y2="${y0}" stroke="#334155" stroke-width="2.6"></line>`;
     /* 세로 눈금선(버튼): 모든 월 묶음의 경계에 회색 선. 굵기는 오렌지 연도선(1.4)의 50%. 연월 글자는 두 선의 정중앙 */
