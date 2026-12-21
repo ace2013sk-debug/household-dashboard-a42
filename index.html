@@ -13187,6 +13187,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             mainCat: row.mainCat || row.category || '-',
             subCat: row.subCat || '-',
             category: row.category || '-',
+            pk: window.p22PocketOf ? window.p22PocketOf(row) : '',
             payment: row.payment || '-',
             amount: row.outflow,
           }));
@@ -13205,13 +13206,14 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         <tr>
           <td>${escapeHtml(item.date)}</td>
           <td title="${escapeHtml(item.desc)}">${escapeHtml(item.desc)}</td>
+          <td>${escapeHtml(item.pk || '-')}</td>
           <td>${escapeHtml(item.mainCat || item.category || '-')}</td>
           <td>${escapeHtml(item.subCat || '-')}</td>
           <td>${fmtMoney(expenseDisplayAmount(item.amount || 0))}</td>
         </tr>
       `).join('');
-      table.innerHTML = '<tr><th>날짜</th><th>내용</th><th>대분류</th><th>소분류</th><th>금액</th></tr>'
-        + (rows || '<tr><td colspan="5">표시할 거래가 없습니다.</td></tr>');
+      table.innerHTML = '<tr><th>날짜</th><th>내용</th><th>주머니</th><th>대분류</th><th>소분류</th><th>금액</th></tr>'
+        + (rows || '<tr><td colspan="6">표시할 거래가 없습니다.</td></tr>');
     }
 
     function renderTransactionTop30Panels(data) {
@@ -13428,6 +13430,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const selectedLabels = trend.selectedLabels || overview.selectedLabels || labels;
       const scopedExpense = overviewExpenseBarSeriesByRawType(data, trend.monthKeys || []);
       const chartTrend = scopedExpense ? { ...trend, spend: scopedExpense } : trend;
+      if (window.p22Port?.pkGridShow) { window.p22Port.pkGridShow(trend.monthKeys || labels); return; } /* P22_PKGRID_V1 */
       const datasets = buildMonthlyFlowDatasets(
         monthlyFlowChartProfiles.overview,
         chartTrend,
@@ -14944,6 +14947,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
     }
 
     function renderActiveCharts(data = activeRenderData || dashboardData) {
+      window.p22Port?.renderBar();
       if (activeView === 'overview') renderOverviewCharts(data);
       if (activeView === 'cashflow') renderCashflowCharts(data);
       if (activeView === 'income-detail') renderTypeDetailCharts('income', data);
@@ -14996,10 +15000,12 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
         transactionPageMonthSelection = new Set(transactionMonthKeySelection);
       }
       activeView = nextView;
+      window.p22Port?.swap(nextView);
       applyPageDefaultMonthSelection(nextView, dashboardData);
       renderTransactionSlicers(dashboardData);
       renderTransactionSummary(dashboardData);
       if (nextView === 'overview') renderUnifiedPeriodKpis(dashboardData);
+      window.p22Port?.after(nextView);
       if (nextView === 'bank-assets') {
         // BANK_ASSET_DEFAULT_COMBINED_V1: 자산 페이지 기본값은 업로드된 RAW DATA 전체다.
         const assetSourceEntries = visibleRawSheetEntries(dashboardData.rawData || {});
@@ -15117,11 +15123,12 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
         if (sub && normalize(row.subCat) !== normalize(sub)) return false;
         return true;
       });
-      const headers = ['날짜', '엑셀', '타입', '대분류', '소분류', '내용', '금액', '결제수단'];
+      const headers = ['날짜', '엑셀', '타입', '주머니', '대분류', '소분류', '내용', '금액', '결제수단'];
       const values = (row) => [
         row.dateLabel || row.date || '-',
         row.member || ownerNameFromSource(row.sourceName) || '-',
         row.type || '-',
+        window.p22PocketOf(row),
         row.mainCat || '-',
         row.subCat || '-',
         row.desc || row.payment || '-',
@@ -18741,8 +18748,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       if (pk) rows = rows.filter((r) => pk.has(r.monthKey));
       const total = rows.reduce((a, r) => a + r.amount, 0); const dir = total < 0 ? 'asc' : 'desc';
       rows.sort((x, y) => (dir === 'asc' ? x.amount - y.amount : y.amount - x.amount));
-      const headers = ['날짜', '엑셀', '타입', '대분류', '소분류', '내용', '금액', '결제수단'];
-      const values = (r) => [r.dateLabel || '-', r.member || '-', r.type || '-', r.mainCat || '-', r.subCat || '-', r.desc || '-', r.amount, r.payment || '-'];
+      const headers = ['날짜', '엑셀', '타입', '주머니', '대분류', '소분류', '내용', '금액', '결제수단'];
+      const values = (r) => [r.dateLabel || '-', r.member || '-', r.type || '-', window.p22PocketOf(r), r.mainCat || '-', r.subCat || '-', r.desc || '-', r.amount, r.payment || '-'];
       rawPopupState = { rows, headers, values, page: 1, pageSize: RAW_POPUP_PAGE_SIZE, monthKey: '', typeLabels: [], major: '', sub: '', amountSortDirection: dir };
       const titleNode = document.getElementById('rawDataPopupTitle'); const meta = document.getElementById('rawDataPopupMeta'); const popup = document.getElementById('rawDataPopup');
       if (!titleNode || !meta || !popup) return;
@@ -19051,8 +19058,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const rows = src.map((r) => ({ date: String(r.date || ''), dateLabel: r.dateLabel || String(r.date || '').slice(5).replace('-', '/'), time: '', member: r.member || '', sourceName: r.sourceName || '', type: r.type || '', mainCat: r.mainCat || '', subCat: r.subCat || '', desc: String(r.desc ?? ''), amount: signedLedgerAmount(r), payment: String(r.payment ?? ''), monthKey: r.monthKey || '' }));
       const total = rows.reduce((a, r) => a + r.amount, 0); const dir = total < 0 ? 'asc' : 'desc';
       rows.sort((x, y) => (dir === 'asc' ? x.amount - y.amount : y.amount - x.amount));
-      const headers = ['날짜', '엑셀', '타입', '대분류', '소분류', '내용', '금액', '결제수단'];
-      const values = (r) => [r.dateLabel || '-', r.member || '-', r.type || '-', r.mainCat || '-', r.subCat || '-', r.desc || '-', r.amount, r.payment || '-'];
+      const headers = ['날짜', '엑셀', '타입', '주머니', '대분류', '소분류', '내용', '금액', '결제수단'];
+      const values = (r) => [r.dateLabel || '-', r.member || '-', r.type || '-', window.p22PocketOf(r), r.mainCat || '-', r.subCat || '-', r.desc || '-', r.amount, r.payment || '-'];
       rawPopupState = { rows, headers, values, page: 1, pageSize: RAW_POPUP_PAGE_SIZE, monthKey: '', typeLabels: [], major: '', sub: '', amountSortDirection: dir };
       const titleNode = document.getElementById('rawDataPopupTitle'); const meta = document.getElementById('rawDataPopupMeta'); const popup = document.getElementById('rawDataPopup');
       if (!titleNode || !meta || !popup) return;
@@ -19537,8 +19544,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     function bjdTx(title, rows, kind) {
       const amt = (r) => (kind === 'income' ? typeRecordAmount(r, 'income') : vrAmt(r));
       const list = rows.slice().sort((a, b) => amt(b) - amt(a));
-      return { title, cols: ['날짜', '엑셀', '타입', '대분류', '소분류', '내용', '금액', '결제수단'], num: [6], total: list.reduce((a, r) => a + amt(r), 0),
-        rows: list.map((r) => [String(r.date || '-'), r.member || '-', r.type || '-', r.mainCat || '-', r.subCat || '-', String(r.desc || '-'), amt(r), r.payment || '-']) };
+      return { title, cols: ['날짜', '엑셀', '타입', '주머니', '대분류', '소분류', '내용', '금액', '결제수단'], num: [7], total: list.reduce((a, r) => a + amt(r), 0),
+        rows: list.map((r) => [String(r.date || '-'), r.member || '-', r.type || '-', window.p22PocketOf(r), r.mainCat || '-', r.subCat || '-', String(r.desc || '-'), amt(r), r.payment || '-']) };
     }
     const bjdTable = (title, cols, rows, num) => ({ title, cols, rows, num: num || [] });
     // 구간표: hit = 현재 값이 속한 줄
@@ -20760,7 +20767,7 @@ body .sidebar .brand{flex-shrink:0}
 <script id="card-popup-js">
 (()=>{
   const CARDS='.kpi-row .kpi,.mini-kpi-row .mini-kpi,.loan-result-grid .loan-result,.scenario .result-grid .result';
-  const TX_HEADERS=['날짜','엑셀','타입','대분류','소분류','내용','금액','결제수단'];
+  const TX_HEADERS=['날짜','엑셀','타입','주머니','대분류','소분류','내용','금액','결제수단'];
   const num=(v)=>Number(String(v??0).replace(/,/g,''))||0;
   const won=(v)=>Math.round(num(v)).toLocaleString('ko-KR');
   const sum=(list,f)=>list.reduce((a,x)=>a+f(x),0);
@@ -20783,7 +20790,7 @@ body .sidebar .brand{flex-shrink:0}
     const total=sum(records,amountOf);
     const rows=records.slice().sort((a,b)=>total<0?amountOf(a)-amountOf(b):amountOf(b)-amountOf(a));
     show({parts:[period,sourceLabel(),name,`${krw.format(rows.length)}건`,`합계 ${shown?shown(total):fmtMoney(total)}`],headers:TX_HEADERS,rows,total,
-      values:(r)=>[r.dateLabel||r.date||'-',r.member||ownerNameFromSource(r.sourceName)||'-',r.type||'-',r.mainCat||'-',r.subCat||'-',r.desc||r.payment||'-',amountOf(r),r.payment||'-']});
+      values:(r)=>[r.dateLabel||r.date||'-',r.member||ownerNameFromSource(r.sourceName)||'-',r.type||'-',window.p22PocketOf(r),r.mainCat||'-',r.subCat||'-',r.desc||r.payment||'-',amountOf(r),r.payment||'-']});
   }
   function showTable(parts,headers,data,numCols,total){
     show({parts,headers,rows:data.map((cells)=>({cells})),values:(r)=>r.cells,numCols,total});
@@ -23063,8 +23070,8 @@ render();
   function cardDetail(key, M) {
     const L = M.line; const won = (v) => fmtMoney(Math.round(v));
     const tx = (keys) => { const out = []; keys.forEach((k) => (M.list[k] || []).forEach((x) => out.push(x))); return out; };
-    const TXC = ['날짜', '엑셀', '타입', '대분류', '소분류', '내용', '금액', '결제수단'];
-    const txRows = (list) => list.slice().sort((a, b) => b.a - a.a).map(({ r, a }) => [String(r.date || '-'), r.member || '-', r.type || '-', r.mainCat || '-', r.subCat || '-', String(r.desc || '-'), a, r.payment || '-']);
+    const TXC = ['날짜', '엑셀', '타입', '주머니', '대분류', '소분류', '내용', '금액', '결제수단'];
+    const txRows = (list) => list.slice().sort((a, b) => b.a - a.a).map(({ r, a }) => [String(r.date || '-'), r.member || '-', r.type || '-', window.p22PocketOf(r), r.mainCat || '-', r.subCat || '-', String(r.desc || '-'), a, r.payment || '-']);
     const names = (ks) => ks.map((k) => NAMES[k]).join(' + ');
     const hows = (ks) => ks.map((k) => '· ' + NAMES[k] + ': ' + HOW[k]).join('\n');
     const totalAst = sum(AST, ([k]) => M.astLines[k]); const totalLia = sum(LIA, ([k]) => M.liaLines[k]);
@@ -23077,10 +23084,10 @@ render();
     const CC = ['구분', '항목', '금액', '건수'];
     const comp = (label, rows, how, ex) => showDetail(label, CC, [2, 3], rows, 0, how, '계산 내역', Object.assign({ dtotal: null, howTitle: '계산식·기준', cntName: '구성' }, ex));
     const ratio = (v) => (isFinite(v) ? (v * 100).toFixed(1) + '%' : '-');
-    if (key === 'k_asset') { const l = tx(['inc_rent', 'inc_div', 'inc_int', 'inc_roy']); showDetail('자산 소득(임대·배당·이자·로열티)', TXC, [6], txRows(l), M.assetIncome, '자산 소득 = ' + names(['inc_rent', 'inc_div', 'inc_int', 'inc_roy']) + '의 합\n' + hows(['inc_rent', 'inc_div', 'inc_int', 'inc_roy']), '기간 합계'); return; }
+    if (key === 'k_asset') { const l = tx(['inc_rent', 'inc_div', 'inc_int', 'inc_roy']); showDetail('자산 소득(임대·배당·이자·로열티)', TXC, [7], txRows(l), M.assetIncome, '자산 소득 = ' + names(['inc_rent', 'inc_div', 'inc_int', 'inc_roy']) + '의 합\n' + hows(['inc_rent', 'inc_div', 'inc_int', 'inc_roy']), '기간 합계'); return; }
     if (key === 'k_job') { openDetail('inc_job'); return; }
-    if (key === 'k_common') { const l = tx(['exp_tax', 'exp_home']); showDetail('두 패턴 공통(세금·주택 대출)', TXC, [6], txRows(l), L.exp_tax + L.exp_home, '부자·중산층 모두에게 나타나는 지출 = 세금 + 주택 대출 상환\n' + hows(['exp_tax', 'exp_home']), '기간 합계'); return; }
-    if (key === 'k_mid') { const l = tx(['exp_car', 'exp_card', 'exp_stu']); showDetail('중산층 추가(자동차·카드·학자금)', TXC, [6], txRows(l), L.exp_car + L.exp_card + L.exp_stu, '중산층 패턴에서 추가되는 지출 = 자동차 대출 + 카드 대금 + 학자금 대출 상환\n' + hows(['exp_car', 'exp_card', 'exp_stu']) + '\n해당 거래가 없으면 0건으로 표시됩니다.', '기간 합계'); return; }
+    if (key === 'k_common') { const l = tx(['exp_tax', 'exp_home']); showDetail('두 패턴 공통(세금·주택 대출)', TXC, [7], txRows(l), L.exp_tax + L.exp_home, '부자·중산층 모두에게 나타나는 지출 = 세금 + 주택 대출 상환\n' + hows(['exp_tax', 'exp_home']), '기간 합계'); return; }
+    if (key === 'k_mid') { const l = tx(['exp_car', 'exp_card', 'exp_stu']); showDetail('중산층 추가(자동차·카드·학자금)', TXC, [7], txRows(l), L.exp_car + L.exp_card + L.exp_stu, '중산층 패턴에서 추가되는 지출 = 자동차 대출 + 카드 대금 + 학자금 대출 상환\n' + hows(['exp_car', 'exp_card', 'exp_stu']) + '\n해당 거래가 없으면 0건으로 표시됩니다.', '기간 합계'); return; }
     if (key === 'k_earn') {
       const rows = []; earnK.forEach((k) => { const n = AST.find((a) => a[0] === k)[1]; M.astList[k].forEach((x) => rows.push([n, String(x.name || '-'), String(x.category || x.kind || '-'), Number(x.amount) || 0])); });
       rows.sort((a, b) => b[3] - a[3]);
@@ -23120,8 +23127,8 @@ render();
     }
     const list = M.list[key]; if (!list) return;
     const label = NAMES[key] || { consume: '소비·생활비', repay: '부채 상환', invest: '자산 구입' }[key];
-    const rows = list.slice().sort((a, b) => b.a - a.a).map(({ r, a }) => [String(r.date || '-'), r.member || '-', r.type || '-', r.mainCat || '-', r.subCat || '-', String(r.desc || '-'), a, r.payment || '-']);
-    showDetail(label, ['날짜', '엑셀', '타입', '대분류', '소분류', '내용', '금액', '결제수단'], [6], rows, sum(list, (x) => x.a), HOW[key] || '');
+    const rows = list.slice().sort((a, b) => b.a - a.a).map(({ r, a }) => [String(r.date || '-'), r.member || '-', r.type || '-', window.p22PocketOf(r), r.mainCat || '-', r.subCat || '-', String(r.desc || '-'), a, r.payment || '-']);
+    showDetail(label, ['날짜', '엑셀', '타입', '주머니', '대분류', '소분류', '내용', '금액', '결제수단'], [7], rows, sum(list, (x) => x.a), HOW[key] || '');
   }
 
   /* CFP_DIAGRAM_V1 (2026-12-20): 「현금흐름 패턴: 부자 대 중산층」 기준 도식을 원본 이미지를 쓰지 않고 SVG로 새로 그린 도표.
@@ -23256,6 +23263,336 @@ render();
   window.renderCfp = render;
   window.addEventListener('resize', () => setTimeout(fit, 120));
   if (activeView === 'cashflow-pattern') render();
+})();
+</script>
+<style id="p22PortCss">/* P22_PORT_V1 */
+.panel-title-row:has(#p22TitleLegend){justify-content:flex-start!important;gap:22px;position:relative;z-index:30}
+.p22-pkg-on>*:not(#p22PkGrid):not(#p22TitleLegend){visibility:hidden!important}
+</style>
+<script id="p22port-js">
+/* P22_PORT_V1: 2-2 주머니 가계부의 핵심 요약 주머니 차트·상세 범례·KPI 연동·팝업 주머니 열을 2번·2-1에 이식한다.
+   수입·지출은 모두 ① 근로, 이체는 ⑥ 이체로 본다(범례는 4개 항목 모두 표시). 금액은 바꾸지 않는다. */
+(function () {
+  'use strict';
+  const POCKET_NAME = { '①': '① 근로', '②': '② 사업', '③': '③ 투자·주식', '④': '④ 부동산', '⑤': '⑤ 가족', '⑥': '⑥ 이체' };
+  const pkName = (k) => POCKET_NAME[k] || k;
+  const esc = (s) => escapeHtml(String(s ?? ''));
+  const sum = (list) => list.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+  const ym = 'm';
+  let crCache = { base: null, list: [] };
+  let segCache = { src: null, map: null };
+  const pkOfRec = (r) => (r.type === '이체' ? '⑥' : '①');
+  function chartRecords() {
+    const base = dashboardData.transactionRecords;
+    if (crCache.base === base) return crCache.list;
+    const list = [];
+    base.forEach((r) => { if (r.type === '수입' || r.type === '지출') list.push({ ...r, pk: '①' }); });
+    crCache = { base, list };
+    return list;
+  }
+  function segments() {
+    const base = dashboardData.transactionRecords;
+    if (segCache.src === base) return segCache.map;
+    const map = {};
+    chartRecords().forEach((r) => {
+      const v = r.type === '지출' ? -(Number(r.amount) || 0) : (Number(r.amount) || 0);
+      const key = `${r.type}|${r.monthKey}`; const o = map[key] || (map[key] = {});
+      o[r.pk] = (o[r.pk] || 0) + v;
+    });
+    segCache = { src: base, map };
+    return map;
+  }
+  const PKG_FULL = [['total', '총계', '총 소득', '#0A6B4E'], ['①', '근로', '근로', '#405DE6'], ['②', '사업', '사업', '#8B3BBE'], ['③', '주식', '주식', '#E4336F'], ['④', '부동산', '부동산', '#FDAF43']];
+  let pkMerge = true; let pkSingle = false;
+  const pkHidden = new Set();
+  const pkgList = () => (pkMerge ? [PKG_FULL[0], ['M', '근로&사업', '근로&사업', PKG_FULL[1][3]], PKG_FULL[3], PKG_FULL[4]] : PKG_FULL);
+  function pkMonthStats(key) {
+    const PKG = pkgList();
+    const seg = segments(); const I = seg[`수입|${key}`] || {}; const X = seg[`지출|${key}`] || {};
+    const sumAll = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+    const only4 = (o) => ['①', '②', '③', '④'].reduce((t, k) => t + (o[k] || 0), 0);
+    return PKG.map(([k]) => (k === 'total' ? [only4(I), only4(X)] : k === 'M' ? [(I['①'] || 0) + (I['②'] || 0), (X['①'] || 0) + (X['②'] || 0)] : [I[k] || 0, X[k] || 0]));
+  }
+  function ovVisible() {
+    if (!pkHidden.has('total')) return null;
+    const v = new Set();
+    (pkMerge ? ['M', '③', '④'] : ['①', '②', '③', '④']).forEach((k) => { if (!pkHidden.has(k)) { if (k === 'M') { v.add('①'); v.add('②'); } else v.add(k); } });
+    return v.size === 4 ? null : v;
+  }
+  const baseRUK = renderUnifiedPeriodKpis;
+  renderUnifiedPeriodKpis = function (data = dashboardData) {
+    const V = activeView === 'overview' && data === dashboardData ? ovVisible() : null;
+    if (!V) return baseRUK.call(this, data);
+    const keep = dashboardData.transactionRecords.filter((r) => r.type !== '수입' && r.type !== '지출');
+    const part = chartRecords().filter((r) => V.has(r.pk));
+    const out = baseRUK.call(this, { ...dashboardData, transactionRecords: keep.concat(part) });
+    try { const k0 = currentPeriodKpiData(dashboardData); setTextById('headerScore', `${k0.score}점 · ${k0.grade}`); } catch (e) { /* 점수 표시는 건너뜀 */ }
+    return out;
+  };
+  const mn = (v) => { const m = Math.round(v / 1000000); return (m < 0 ? '-' : '') + Math.abs(m).toLocaleString('ko-KR'); };
+  /* P22_PKGRID_V2: 모든 연월을 하나의 Y=0 축에 나란히 놓고, 월마다 5개 막대(상자 = 수입~지출, 안쪽 막대·큰 숫자 = 손익)를 그린다 */
+  function pkChartSvg(keys, W, H) {
+    const PKG = pkgList();
+    const months = keys.map(pkMonthStats); const nm = keys.length; const padL = 14; const padR = 14; const top = 54; const bot = H - 16;
+    const sumSt = PKG.map((_, i) => [months.reduce((a, m) => a + m[i][0], 0), months.reduce((a, m) => a + m[i][1], 0)]);
+    const vis = (i) => !pkHidden.has(PKG[i][0]); const cumOn0 = !pkHidden.has('cum'); const visI = PKG.findIndex((_, i) => vis(i));
+    /* 단수: 선택한 항목의 누적 물결선을 함께 표시(총 소득은 기존 누적 총 소득, 나머지는 항목 색상) · 복수: 기존 누적 총 소득 */
+    const ci = pkSingle ? (visI >= 0 ? visI : 0) : 0; const cumOn = pkSingle ? true : cumOn0; const cumCol = ci === 0 ? '#0A6B4E' : PKG[ci][3]; const cumNm = ci === 0 ? '누적 총 소득' : `누적 ${PKG[ci][2]}`;
+    const extOf = (st) => st.map(([inc, exp], i) => { if (!vis(i)) return [0, 0]; const net = inc - exp; return [Math.max(inc, net, 0), Math.min(-exp, net, 0)]; });
+    let vmax = 1; let vmin = 0; months.forEach((st) => extOf(st).forEach(([h, l]) => { vmax = Math.max(vmax, h); vmin = Math.min(vmin, l); })); if (cumOn) { let c0 = 0; months.forEach((m) => { c0 += m[ci][0] - m[ci][1]; vmax = Math.max(vmax, c0); vmin = Math.min(vmin, c0); }); }
+    const padV = (vmax - vmin) * 0.07; vmax += padV; vmin -= padV; const range = (vmax - vmin) || 1;
+    const Y = (v) => top + (vmax - v) / range * (bot - top); const y0 = Y(0);
+    /* 합계 묶음은 같은 Y=0 축을 쓰되, 월 막대가 눌리지 않도록 눈금만 줄여(f배) 그린다 — 숫자는 실제 합계 */
+    let sh = 1; let sl = 0; extOf(sumSt).forEach(([h, l]) => { sh = Math.max(sh, h); sl = Math.min(sl, l); });
+    const f = 0.86 * Math.min(1, vmax / sh, sl < 0 ? vmin / sl : 1);
+    const gw = (W - padL - padR) / (nm + 1); const slot = (gw - 10) / PKG.length; const bw = Math.max(8, slot - 3); const fw = Math.max(5, bw - 6);
+    const halo = 'paint-order="stroke" stroke="#fffefb" stroke-width="3" stroke-linejoin="round"';
+    let g = `<rect x="${padL - 4}" y="${top - 14}" width="${gw}" height="${bot - top + 24}" rx="8" fill="#f3f4f6"></rect><line x1="${padL - 6}" x2="${W - padR + 6}" y1="${y0}" y2="${y0}" stroke="#334155" stroke-width="2.6"></line>`;
+    /* 세로 눈금선(버튼): 모든 월 묶음의 경계에 회색 선. 굵기는 오렌지 연도선(1.4)의 50%. 연월 글자는 두 선의 정중앙 */
+    if (pkVLines) for (let i = 1; i <= nm + 1; i += 1) { const lx = padL - 4 + gw * i; g += `<line x1="${lx}" x2="${lx}" y1="${top - 14}" y2="${bot + 12}" stroke="#9ca3af" stroke-width="0.35"></line>`; }
+    let netTop = ''; const netBoxes = []; /* 손익(안쪽 막대) 숫자는 맨 마지막에 그려 항상 최상단에 보이게 한다 */
+    const drawGroup = (gx, st, sc, label, sum, gkey) => {
+      const lbs = String(label).split('\n'); lbs.forEach((t, li) => { g += `<text x="${gx + gw / 2}" y="${30 - (lbs.length - 1 - li) * 14}" text-anchor="middle" font-size="11.2" font-weight="800" fill="#334155">${t}</text>`; });
+      const ext = extOf(st); const placed = [];
+      st.forEach(([inc, exp], i) => {
+        if (!vis(i)) return;
+        const col = PKG[i][3]; const net = inc - exp; const cx = gx + 5 + slot * i + slot / 2; const [hi, lo] = ext[i];
+        const yT = Y(hi * sc); const yB = Y(lo * sc); const yN = Y(net * sc); const alt = i % 2 ? 11 : 0;
+        g += `<rect x="${cx - bw / 2}" y="${Math.min(yT, yB)}" width="${bw}" height="${Math.max(2, Math.abs(yB - yT))}" fill="#fff" fill-opacity=".55" stroke="${col}" stroke-opacity=".5" stroke-width="0.8" data-pkc="${gkey}|${PKG[i][0]}|net" style="cursor:pointer"></rect>`;
+        g += `<rect x="${cx - fw / 2}" y="${Math.min(y0, yN)}" width="${fw}" height="${Math.max(1.5, Math.abs(yN - y0))}" fill="${col}" data-pkc="${gkey}|${PKG[i][0]}|net" style="cursor:pointer"></rect>`;
+        const lab = (y, t, sz, wt, kd) => { if (kd === 'net') { const w = String(t).length * 7.6 + 4; const dir = net < 0 ? 1 : -1; for (let n = 0; n < 8 && placed.some((q) => Math.abs(q[0] - cx) < (q[2] + w) / 2 && Math.abs(q[1] - y) < 15); n += 1) y += dir * 15; placed.push([cx, y, w]); netBoxes.push([cx, y, w]); } const out = `<text x="${cx}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="${wt}" fill="${col}" ${kd === 'net' ? halo.replace('stroke-width="3"', 'stroke-width="4"') : halo} data-pkc="${gkey}|${PKG[i][0]}|${kd}" style="cursor:pointer">${t}</text>`; if (kd === 'net') { netTop += out; return ''; } return out; };
+        const gapUp = net >= 0 ? yN - yT : 99; const gapDn = net < 0 ? yB - yN : 99;
+        if (net >= 0) {
+          if (gapUp < 16) { if (inc > 0 && mn(inc) !== mn(net)) g += lab(yT - 4 - alt - 15, mn(inc), 10, 700, 'inc'); g += lab(yT - 4 - alt, mn(net), 13.2, 800, 'net'); } else { if (inc > 0) g += lab(yT - 4 - alt, mn(inc), 10, 700, 'inc'); g += lab(yN - 5, mn(net), 13.2, 800, 'net'); }
+          if (exp > 0) g += lab(yB + 11 + alt, mn(-exp), 10, 700, 'exp');
+        } else {
+          if (inc > 0) g += lab(yT - 4 - alt, mn(inc), 10, 700, 'inc');
+          if (gapDn < 16) { if (exp > 0 && mn(-exp) !== mn(net)) g += lab(yB + 12 + alt + 14, mn(-exp), 10, 700, 'exp'); g += lab(yB + 12 + alt, mn(net), 13.2, 800, 'net'); } else { g += lab(yN + 14, mn(net), 13.2, 800, 'net'); g += lab(yB + 11 + alt, mn(-exp), 10, 700, 'exp'); }
+        }
+      });
+    };
+    drawGroup(padL - 4, sumSt, f, `합계 ${nm}${ym !== 'm' ? '개년' : '개월'}`, true, '*');
+    keys.forEach((k, mi) => {
+      const gx = padL - 4 + gw * (mi + 1) + 4; const label = ym !== 'm' ? `${k.slice(0, 4)}년` : (k.slice(5, 7) === '01' ? `${k.slice(2, 4)}년\n1월` : `${Number(k.slice(5, 7))}월`);
+      if (ym === 'm' && (mi === 0 || k.slice(0, 4) !== keys[mi - 1].slice(0, 4))) {
+        g += `<line x1="${gx - 4}" x2="${gx - 4}" y1="${top - 14}" y2="${bot + 12}" stroke="#fbbf77" stroke-width="1.4" stroke-dasharray="6 5"></line>`;
+      }
+      drawGroup(gx - 4, months[mi], 1, label, false, k);
+    });
+    /* 누적 총 소득: 월별 총계 손익을 차례로 더한 값을 같은 Y축 위에 부드러운 선으로 그린다(합계 묶음 제외) */
+    { let cum = 0; const pts = months.map((m, mi) => { cum += m[ci][0] - m[ci][1]; return [padL - 4 + gw * (mi + 1) + gw / 2, Y(cum), cum]; });
+      if (cumOn && pts.length) {
+        let d = `M${pts[0][0]},${pts[0][1]}`;
+        for (let i = 0; i < pts.length - 1; i += 1) {
+          const p0 = pts[i - 1] || pts[i]; const p1 = pts[i]; const p2 = pts[i + 1]; const p3 = pts[i + 2] || p2; const t = 0.18;
+          d += ` C${p1[0] + (p2[0] - p0[0]) * t},${p1[1] + (p2[1] - p0[1]) * t} ${p2[0] - (p3[0] - p1[0]) * t},${p2[1] - (p3[1] - p1[1]) * t} ${p2[0]},${p2[1]}`;
+        }
+        g += `<g style="pointer-events:none"><path d="${d}" fill="none" stroke="${cumCol}" stroke-width="2.8" stroke-linecap="round"></path>${pts.map((q) => `<circle cx="${q[0]}" cy="${q[1]}" r="3.8" fill="${cumCol}" stroke="#fff" stroke-width="1.6"><title>${cumNm} ${mn(q[2])}만원</title></circle>`).join('')}${pts.map((q) => { const w = mn(q[2]).length * 7.6 + 4; let yy = q[1] - 11; for (let n = 0; n < 10 && netBoxes.some((b) => Math.abs(b[0] - q[0]) < (b[2] + w) / 2 && Math.abs(b[1] - yy) < 15); n += 1) yy -= 15; return `<text x="${q[0]}" y="${yy}" text-anchor="middle" font-size="12" font-weight="800" fill="${cumCol}" paint-order="stroke" stroke="#fffefb" stroke-width="4" stroke-linejoin="round">${mn(q[2])}</text>`; }).join('')}</g>`;
+      } }
+    g += netTop;
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%" role="img" aria-label="전체 합계와 월별 총계·근로·사업·주식·부동산 손익 차트">${g}</svg>`;
+  }
+  let pkKeys = []; let pkVLines = true;
+  document.addEventListener('click', (e) => {
+    if (e.target.closest && e.target.closest('#p22PkVBtn')) { pkVLines = !pkVLines; const g1 = document.getElementById('p22PkGrid'); if (g1) g1.dataset.html = ''; pkGridShow(pkKeys); return; }
+    const allKeys = () => pkgList().map((x) => x[0]).concat('cum');
+    const only = (k) => { pkHidden.clear(); allKeys().forEach((x) => { if (x !== k) pkHidden.add(x); }); };
+    const sm = e.target.closest && e.target.closest('#p22PkSglBtn, #p22PkMulBtn');
+    if (sm) {
+      const wantSingle = sm.id === 'p22PkSglBtn';
+      if (wantSingle !== pkSingle) { pkSingle = wantSingle; if (pkSingle) { const first = allKeys().find((x) => !pkHidden.has(x)) || 'total'; only(first); } }
+      const g2 = document.getElementById('p22PkGrid'); if (g2) g2.dataset.html = ''; pkGridShow(pkKeys); return;
+    }
+    const c = e.target.closest && e.target.closest('#p22TitleLegend [data-pkl], #p22PkAllBtn');
+    if (c) {
+      if (c.id === 'p22PkAllBtn') { pkSingle = false; pkHidden.clear(); } else { const k = c.getAttribute('data-pkl'); if (pkSingle) only(k); else if (pkHidden.has(k)) pkHidden.delete(k); else pkHidden.add(k); }
+      const g0 = document.getElementById('p22PkGrid'); if (g0) g0.dataset.html = '';
+      pkGridShow(pkKeys); return;
+    }
+    if (!(e.target.closest && e.target.closest('#p22PkMergeBtn'))) return;
+    /* 합치기/분리를 눌러도 지금 보던 항목을 이어 간다: 합침 M ↔ 분리 ① 근로(단수) · ①② 둘 다 꺼짐 ↔ M 꺼짐(복수) */
+    const cur0 = (pkMerge ? ['total', 'M', '③', '④'] : ['total', '①', '②', '③', '④']).find((x) => !pkHidden.has(x)) || 'total';
+    const mOff = pkHidden.has('M'); const splitOff = pkHidden.has('①') && pkHidden.has('②'); const splitAny = !pkHidden.has('①') || !pkHidden.has('②');
+    const wasMerge = pkMerge;
+    pkMerge = !pkMerge; crCache = { base: null, list: [] };
+    if (pkSingle) { only(wasMerge ? (cur0 === 'M' ? '①' : cur0) : (cur0 === '①' || cur0 === '②' ? 'M' : cur0)); }
+    else if (wasMerge) { ['M'].forEach((x) => pkHidden.delete(x)); if (mOff) { pkHidden.add('①'); pkHidden.add('②'); } else { pkHidden.delete('①'); pkHidden.delete('②'); } }
+    else { pkHidden.delete('①'); pkHidden.delete('②'); pkHidden.delete('M'); if (splitOff) pkHidden.add('M'); else if (!splitAny) pkHidden.add('M'); }
+    const g = document.getElementById('p22PkGrid'); if (g) g.dataset.html = '';
+    pkGridShow(pkKeys);
+  });
+  function pkChartClick(e) {
+    const t = e.target.closest && e.target.closest('[data-pkc]'); if (!t) return;
+    const [gk, pk, kd] = t.getAttribute('data-pkc').split('|'); const ks = gk === '*' ? pkKeys : [gk];
+    const set = new Set(ks);
+    const rows = chartRecords().filter((r) => {
+      if (!['①', '②', '③', '④'].includes(r.pk)) return false;
+      if (kd === 'inc' && r.type !== '수입') return false;
+      if (kd === 'exp' && r.type !== '지출') return false;
+      if (pk === 'M' ? !['①', '②'].includes(r.pk) : pk !== 'total' && r.pk !== pk) return false;
+      return set.has(r.monthKey);
+    });
+    const per = gk === '*' ? `합계 ${ks.length}개월` : `${gk.slice(2, 4)}.${gk.slice(5, 7)}`;
+    const pkl = pk === 'total' ? '전체' : pk === 'M' ? '① 근로 + ② 사업' : pkName(pk);
+    openRows([per, kd === 'inc' ? '수입' : kd === 'exp' ? '지출' : '수입·지출(손익)', pkl], rows);
+  }
+  function pkGridShow(keys) {
+    if (keys) pkKeys = keys.slice();
+    const cv = document.getElementById('overviewTrend'); const box = cv?.parentElement; if (!box) return;
+    let el = document.getElementById('p22PkGrid');
+    if (!keys) { if (el) el.hidden = true; const tl0 = document.getElementById('p22TitleLegend'); if (tl0) tl0.style.display = 'none'; box.classList.remove('p22-pkg-on'); if (cv) cv.style.visibility = ''; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = ''; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'p22PkGrid'; el.addEventListener('click', pkChartClick); el.style.cssText = 'position:absolute;inset:32px 0 0 0;z-index:5;background:#fffefb;border-radius:14px;display:flex;flex-direction:column;padding:4px 6px 4px'; box.appendChild(el); }
+    try { if (activeView === 'overview') renderUnifiedPeriodKpis(dashboardData); } catch (e) { /* 카드 갱신 실패는 차트에 영향 없음 */ }
+    el.hidden = false; box.classList.add('p22-pkg-on'); cv.style.visibility = 'hidden'; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = 'none';
+    const chip = (key, inner, lb) => { const off = pkHidden.has(key); return `<button type="button" data-pkl="${key}" aria-pressed="${!off}" title="${lb} ${off ? '켜기' : '끄기'}" style="display:inline-flex;align-items:center;gap:6px;font:700 13px/1 Pretendard,sans-serif;color:${off ? '#aaa' : '#555'};background:none;border:0;padding:3px 4px;cursor:pointer;opacity:${off ? '.45' : '1'};text-decoration:${off ? 'line-through' : 'none'}">${inner}${lb}</button>`; };
+    const legend = pkgList().map(([k, , lb, col]) => chip(k, `<i style="width:15px;height:15px;border-radius:50%;background:${col};display:inline-block"></i>`, lb)).join('')
+      + chip('cum', '<svg width="26" height="12" viewBox="0 0 26 12"><path d="M1 8 C7 0 13 12 19 4 L25 6" fill="none" stroke="#0A6B4E" stroke-width="2.6" stroke-linecap="round"></path><circle cx="19" cy="4" r="3" fill="#0A6B4E"></circle></svg>', '누적 총 소득')
+      + `<button type="button" id="p22PkSglBtn" aria-pressed="${pkSingle}" style="margin-left:2px;padding:5px 12px;border-radius:999px;border:1px solid #F59E0B;font:700 12px/1 Pretendard,sans-serif;cursor:pointer;background:${pkSingle ? '#F59E0B' : '#fff'};color:${pkSingle ? '#fff' : '#B45309'}">단수</button>`
+      + `<button type="button" id="p22PkMulBtn" aria-pressed="${!pkSingle}" style="margin-left:2px;padding:5px 12px;border-radius:999px;border:1px solid #F59E0B;font:700 12px/1 Pretendard,sans-serif;cursor:pointer;background:${!pkSingle ? '#F59E0B' : '#fff'};color:${!pkSingle ? '#fff' : '#B45309'}">복수</button>`
+      + `<button type="button" id="p22PkAllBtn" style="margin-left:4px;padding:5px 12px;border-radius:999px;border:1px solid #0A6B4E;background:${pkHidden.size ? '#fff' : '#0A6B4E'};color:${pkHidden.size ? '#0A6B4E' : '#fff'};font:700 12px/1 Pretendard,sans-serif;cursor:pointer">모두 선택</button>`
+      + `<button type="button" id="p22PkMergeBtn" aria-pressed="${pkMerge}" style="margin-left:2px;padding:5px 12px;border-radius:999px;border:1px solid #405DE6;background:${pkMerge ? '#405DE6' : '#fff'};color:${pkMerge ? '#fff' : '#405DE6'};font:700 12px/1 Pretendard,sans-serif;cursor:pointer">${pkMerge ? '근로·사업 분리' : '근로·사업 합치기'}</button>`
+      + `<button type="button" id="p22PkVBtn" aria-pressed="${pkVLines}" title="월 구분 세로 눈금선 ${pkVLines ? '끄기' : '켜기'}" style="margin-left:2px;padding:5px 12px;border-radius:999px;border:1px solid #6b7280;background:${pkVLines ? '#6b7280' : '#fff'};color:${pkVLines ? '#fff' : '#6b7280'};font:700 12px/1 Pretendard,sans-serif;cursor:pointer">세로 눈금선</button>`;
+    const tr = box.closest('.chart-panel')?.querySelector('.panel-title-row');
+    if (tr) { let tl = document.getElementById('p22TitleLegend'); if (!tl) { tl = document.createElement('div'); tl.id = 'p22TitleLegend'; tl.style.cssText = 'display:flex;align-items:center;gap:14px;flex-wrap:nowrap;position:absolute;left:170px;top:0;height:26px;z-index:8'; box.appendChild(tl); } tl.style.display = 'flex'; const place = () => { const h = tr.querySelector('h2'); if (h) { const op = tl.offsetParent || box; const z = (op.getBoundingClientRect().width / (op.offsetWidth || 1)) || 1; tl.style.left = `${Math.round((h.getBoundingClientRect().right - op.getBoundingClientRect().left) / z + 20)}px`; } }; place(); requestAnimationFrame(place); setTimeout(place, 300); if (!tl._mo) { tl._mo = new MutationObserver(place); tl._mo.observe(tr, { childList: true, characterData: true, subtree: true }); if (window.ResizeObserver) { const ro = new ResizeObserver(place); const h0 = tr.querySelector('h2'); if (h0) ro.observe(h0); } } if (tl.dataset.html !== legend) { tl.dataset.html = legend; tl.innerHTML = legend; } }
+    { const h2t = [...document.querySelectorAll('#view-overview h2')].find((e) => /^(월별|연도별) (수입|주머니별)/.test(e.textContent)); if (h2t && h2t.textContent !== '월별 주머니별 손익 (단위: 백만원)') h2t.textContent = '월별 주머니별 손익 (단위: 백만원)'; }
+    const W = 1100; const rw = el.clientWidth || 1100; const rh = Math.max(200, (el.clientHeight || 560) - 4); const H = Math.round(W * rh / rw);
+    const html = `<div style="flex:1;min-height:0">${pkChartSvg(keys, W, H)}</div>`;
+    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
+  }
+  function openRows(label, rows) {
+    const parts = Array.isArray(label) ? label : [label]; label = parts.join(' · ');
+    openRawDataPopup({ title: label, type: '__none__' });
+    const sorted = rows.slice().sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+    const total = sum(sorted);
+    rawPopupState.rows = sorted; rawPopupState.page = 1;
+    document.getElementById('rawDataPopupMeta').innerHTML = [...parts, `${krw.format(sorted.length)}건`, `합계 ${Math.round(total).toLocaleString('ko-KR')}원`]
+      .map((t, i) => `<button class="raw-data-popup-summary-chip${i === parts.length + 1 ? ` ${total < 0 ? 'total-negative' : 'total-positive'}` : ''}" type="button" disabled>${esc(t)}</button>`).join(' ');
+    renderRawDataPopupPage();
+  }
+  const LG_ITEMS = {
+    'income-detail': [['①', '근로', '#405DE6'], ['②', '사업', '#8B3BBE'], ['③', '주식', '#E4336F'], ['④', '부동산', '#FDAF43']],
+    'expense-detail': [['①', '근로', '#405DE6'], ['②', '사업', '#8B3BBE'], ['③', '주식', '#E4336F'], ['④', '부동산', '#FDAF43']],
+    'transfer-detail': [['⑤', '가족', '#64748b'], ['⑥', '이체', '#94a3b8']],
+  };
+  const LG_KIND = { 'income-detail': '수입', 'expense-detail': '지출', 'transfer-detail': '이체' };
+  const lgHidden = { 'income-detail': new Set(), 'expense-detail': new Set(), 'transfer-detail': new Set() };
+  const lgSingle = { 'income-detail': false, 'expense-detail': false, 'transfer-detail': false };
+  let lgMerge = true; /* 핵심 요약과 같이 기본은 근로&사업 통합 */
+  const lgReset = () => { Object.values(lgHidden).forEach((x) => x.clear()); };
+  const lgOnly = (view, k) => { lgHidden[view].clear(); LG_ITEMS[view].forEach(([x]) => { if (x !== k && !(k === 'M' && (x === '①' || x === '②'))) lgHidden[view].add(x); }); };
+  const lgList = (view) => (lgMerge && view !== 'transfer-detail' ? [['M', '근로&사업', '#405DE6'], ...LG_ITEMS[view].filter(([k]) => k !== '①' && k !== '②')] : LG_ITEMS[view]);
+  const lgOff = (view, k) => (k === 'M' ? lgHidden[view].has('①') && lgHidden[view].has('②') : lgHidden[view].has(k));
+  function lgHtml(view) {
+    const H = lgHidden[view]; const single = lgSingle[view];
+    const chips = lgList(view).map(([k, lb, col]) => { const off = lgOff(view, k); return `<button type="button" data-lg="${k}" aria-pressed="${!off}" title="${lb} ${off ? '켜기' : '끄기'}" style="display:inline-flex;align-items:center;gap:3px;font:700 10.5px/1 Pretendard,sans-serif;color:${off ? '#aaa' : '#555'};background:none;border:0;padding:2px 2px;cursor:pointer;opacity:${off ? '.45' : '1'};text-decoration:${off ? 'line-through' : 'none'};white-space:nowrap"><i style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</button>`; }).join('');
+    const mb = (id, lb, on, c1 = '#F59E0B', c2 = '#B45309') => `<button type="button" data-lgm="${id}" aria-pressed="${on}" style="padding:3px 6px;border-radius:999px;border:1px solid ${c1};font:700 10px/1 Pretendard,sans-serif;cursor:pointer;background:${on ? c1 : '#fff'};color:${on ? '#fff' : c2};white-space:nowrap">${lb}</button>`;
+    return chips + mb('single', '단수', single) + mb('multi', '복수', !single)
+      + mb('all', '모두 선택', !H.size, '#0A6B4E', '#0A6B4E')
+      + (view === 'transfer-detail' ? '' : mb('merge', lgMerge ? '근로·사업 분리' : '근로·사업 합치기', lgMerge, '#405DE6', '#405DE6'));
+  }
+  function lgPlace(card, h, box) {
+    const cr = card.getBoundingClientRect(); const z = (cr.width / (card.offsetWidth || 1)) || 1;
+    const rg = document.createRange(); rg.selectNodeContents(h); const hr = h.getBoundingClientRect(); const tr = rg.getBoundingClientRect();
+    const right = (tr.width ? tr.right : hr.right) - cr.left;
+    box.style.left = `${Math.round(right / z + 12)}px`;
+    box.style.top = `${Math.round((hr.top - cr.top) / z + (hr.height / z - box.offsetHeight) / 2)}px`;
+    /* 오른쪽에 같은 줄 글자(기간·건수)가 있거나 카드 끝이 가까우면, 겹치지 않게 범례를 그만큼만 줄여 한 줄에 맞춘다 */
+    box.style.transform = 'none'; box.style.transformOrigin = 'left center';
+    const bl = box.getBoundingClientRect(); const w0 = bl.width / z; let limit = cr.right - 12;
+    card.querySelectorAll('span, small').forEach((x) => { if (box.contains(x) || !x.offsetWidth) return; const xr = x.getBoundingClientRect(); if (xr.left > bl.left + 4 && Math.abs((xr.top + xr.bottom) / 2 - (bl.top + bl.bottom) / 2) < 12) limit = Math.min(limit, xr.left - 8); });
+    const sc = Math.max(0.7, Math.min(1, (limit - bl.left) / z / (w0 || 1)));
+    if (sc < 1) box.style.transform = `scale(${sc.toFixed(3)})`;
+  }
+  function lgEnsure() {
+    const view = activeView; const cfg = LG_ITEMS[view];
+    document.querySelectorAll('.p22-lg').forEach((b) => { if (!cfg || !b.closest(`#view-${view}`)) b.remove(); });
+    if (!cfg) return;
+    const root = document.getElementById(`view-${view}`); if (!root) return;
+    const html = lgHtml(view);
+    root.querySelectorAll('h2').forEach((h) => {
+      const card = h.closest('.panel'); if (!card || !card.offsetWidth || h.offsetParent === null) return;
+      if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
+      let box = card.querySelector(':scope > .p22-lg');
+      if (!box) { box = document.createElement('div'); box.className = 'p22-lg'; box.style.cssText = 'position:absolute;z-index:6;display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap;pointer-events:auto'; card.appendChild(box); }
+      if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
+      lgPlace(card, h, box);
+      if (!box._ro) { box._ro = true; const again = () => { try { if (box.isConnected) lgPlace(card, h, box); } catch (e) { /* 위치 갱신 실패는 무시 */ } }; if (window.ResizeObserver) { const ro = new ResizeObserver(again); ro.observe(card); ro.observe(h); } new MutationObserver(again).observe(h, { childList: true, characterData: true, subtree: true }); }
+    });
+  }
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest && e.target.closest('.p22-lg [data-lg], .p22-lg [data-lgm]'); if (!t) return;
+    e.stopPropagation(); const view = activeView; if (!LG_ITEMS[view]) return;
+    const H = lgHidden[view];
+    if (t.dataset.lgm === 'all') { lgSingle[view] = false; H.clear(); }
+    else if (t.dataset.lgm === 'merge') {
+      lgMerge = !lgMerge;
+      Object.keys(lgHidden).forEach((v) => { const h = lgHidden[v]; if (h.has('①') !== h.has('②')) { h.delete('①'); h.delete('②'); } });
+      Object.keys(lgSingle).forEach((v) => { if (lgSingle[v] && v !== 'transfer-detail') { const L = lgList(v); lgOnly(v, (L.find(([k]) => !lgOff(v, k)) || L[0])[0]); } });
+    } else if (t.dataset.lgm) {
+      const want = t.dataset.lgm === 'single';
+      if (want !== lgSingle[view]) { lgSingle[view] = want; if (want) { const L = lgList(view); lgOnly(view, (L.find(([k]) => !lgOff(view, k)) || L[0])[0]); } }
+    } else {
+      const k = t.dataset.lg;
+      if (lgSingle[view]) lgOnly(view, k);
+      else if (k === 'M') { if (lgOff(view, 'M')) { H.delete('①'); H.delete('②'); } else { H.add('①'); H.add('②'); } }
+      else if (H.has(k)) H.delete(k); else H.add(k);
+    }
+    reapply();
+  }, true);
+
+  /* 상세 화면에서 범례로 끈 항목의 기록을 뺀다(수입·지출은 전부 ① 근로, 이체는 전부 ⑥ 이체). 화면을 떠나면 원래 기록으로 되돌린다 */
+  let swapped = null; let origRecs = null;
+  function swap(view) {
+    const cur = dashboardData.transactionRecords;
+    if (swapped && cur === swapped) dashboardData.transactionRecords = origRecs;
+    swapped = null; origRecs = null;
+    if (!LG_ITEMS[view]) return;
+    const H = lgHidden[view]; const kind = LG_KIND[view];
+    const off = view === 'transfer-detail' ? H.has('⑥') : H.has('①');
+    if (!off) return;
+    origRecs = dashboardData.transactionRecords;
+    swapped = origRecs.filter((r) => r.type !== kind);
+    dashboardData.transactionRecords = swapped;
+  }
+  function renderBar() { try { lgEnsure(); } catch (e) { /* 범례는 다음 렌더에서 다시 시도 */ } }
+  function reapply() {
+    swap(activeView);
+    renderTransactionSlicers(dashboardData);
+    if (activeView === 'overview') renderUnifiedPeriodKpis(dashboardData);
+    renderActiveCharts(dashboardData);
+    renderBar();
+  }
+  window.p22PocketOf = (r) => (r && (r.type === '수입' || r.type === '지출') ? pkName('①') : r && r.type === '이체' ? pkName('⑥') : '-');
+  window.p22Port = {
+    swap, reapply, renderBar,
+    after(view) { if (view !== 'overview') { try { renderUnifiedPeriodKpis(dashboardData); } catch (e) { /* 카드는 다음 렌더에서 갱신 */ } } renderBar(); },
+    pkGridShow, pocketName: pkName,
+  };
+})();
+</script>
+<script id="p22-rowtint">
+/* P22_ROWTINT_V1: 「주머니」 열이 있는 모든 표(팝업 포함)의 행 글자색을 차트 범례의 주머니 색과 같게 한다 */
+(() => {
+  const COL = { '①': '#405DE6', '②': '#8B3BBE', '③': '#E4336F', '④': '#FDAF43', '⑤': '#64748b', '⑥': '#94a3b8' };
+  const keyOf = (t) => { const m = /^\s*(②③|①|②|③|④|⑤|⑥)/.exec(t || ''); return m ? (m[1] === '②③' ? '②' : m[1]) : ''; };
+  function tint() {
+    document.querySelectorAll('table').forEach((tb) => {
+      const ths = tb.tHead && tb.tHead.rows.length ? [...tb.tHead.rows[tb.tHead.rows.length - 1].cells] : [];
+      const ix = ths.findIndex((h) => h.textContent.trim() === '주머니');
+      if (ix < 0) return;
+      [...tb.tBodies].forEach((bd) => [...bd.rows].forEach((tr) => {
+        if (tr.dataset.pkt) return;
+        const c = tr.cells[ix]; if (!c) return;
+        const col = COL[keyOf(c.textContent)];
+        tr.dataset.pkt = '1';
+        if (col) [...tr.cells].forEach((td) => td.style.setProperty('color', col, 'important'));
+      }));
+    });
+  }
+  let q = 0;
+  const sched = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; try { tint(); } catch (e) {} }); };
+  new MutationObserver(sched).observe(document.documentElement, { childList: true, subtree: true });
+  sched();
 })();
 </script>
 </body>
