@@ -19919,6 +19919,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   const PKG_FULL = [['total', '총계', '총 소득', '#0A6B4E'], ['①', '근로', '근로', '#405DE6'], ['②', '사업', '사업', '#8B3BBE'], ['③', '주식', '주식', '#E4336F'], ['④', '부동산', '부동산', '#FDAF43']];
   /* 「근로·사업 합치기」 버튼: ①근로와 ②사업을 하나의 막대('M', 근로 색)로 본다 */
   let pkMerge = false;
+  const pkHidden = new Set(); /* 범례에서 끈 항목: 'total' · '①'~'④' · 'M' · 'cum' */
   const pkgList = () => (pkMerge ? [PKG_FULL[0], ['M', '근로&사업', '근로&사업', PKG_FULL[1][3]], PKG_FULL[3], PKG_FULL[4]] : PKG_FULL);
   function pkMonthStats(key) {
     const PKG = pkgList();
@@ -19933,8 +19934,9 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const PKG = pkgList();
     const months = keys.map(pkMonthStats); const nm = keys.length; const padL = 14; const padR = 14; const top = 54; const bot = H - 16;
     const sumSt = PKG.map((_, i) => [months.reduce((a, m) => a + m[i][0], 0), months.reduce((a, m) => a + m[i][1], 0)]);
-    const extOf = (st) => st.map(([inc, exp]) => { const net = inc - exp; return [Math.max(inc, net, 0), Math.min(-exp, net, 0)]; });
-    let vmax = 1; let vmin = 0; months.forEach((st) => extOf(st).forEach(([h, l]) => { vmax = Math.max(vmax, h); vmin = Math.min(vmin, l); })); { let c0 = 0; months.forEach((m) => { c0 += m[0][0] - m[0][1]; vmax = Math.max(vmax, c0); vmin = Math.min(vmin, c0); }); }
+    const vis = (i) => !pkHidden.has(PKG[i][0]); const cumOn = !pkHidden.has('cum');
+    const extOf = (st) => st.map(([inc, exp], i) => { if (!vis(i)) return [0, 0]; const net = inc - exp; return [Math.max(inc, net, 0), Math.min(-exp, net, 0)]; });
+    let vmax = 1; let vmin = 0; months.forEach((st) => extOf(st).forEach(([h, l]) => { vmax = Math.max(vmax, h); vmin = Math.min(vmin, l); })); if (cumOn) { let c0 = 0; months.forEach((m) => { c0 += m[0][0] - m[0][1]; vmax = Math.max(vmax, c0); vmin = Math.min(vmin, c0); }); }
     const padV = (vmax - vmin) * 0.07; vmax += padV; vmin -= padV; const range = (vmax - vmin) || 1;
     const Y = (v) => top + (vmax - v) / range * (bot - top); const y0 = Y(0);
     /* 합계 묶음은 같은 Y=0 축을 쓰되, 월 막대가 눌리지 않도록 눈금만 줄여(f배) 그린다 — 숫자는 실제 합계 */
@@ -19948,6 +19950,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const lbs = String(label).split('\n'); lbs.forEach((t, li) => { g += `<text x="${gx + gw / 2}" y="${30 - (lbs.length - 1 - li) * 14}" text-anchor="middle" font-size="11.2" font-weight="800" fill="#334155">${t}</text>`; });
       const ext = extOf(st); const placed = [];
       st.forEach(([inc, exp], i) => {
+        if (!vis(i)) return;
         const col = PKG[i][3]; const net = inc - exp; const cx = gx + 5 + slot * i + slot / 2; const [hi, lo] = ext[i];
         const yT = Y(hi * sc); const yB = Y(lo * sc); const yN = Y(net * sc); const alt = i % 2 ? 11 : 0;
         g += `<rect x="${cx - bw / 2}" y="${Math.min(yT, yB)}" width="${bw}" height="${Math.max(2, Math.abs(yB - yT))}" fill="#fff" fill-opacity=".55" stroke="${col}" stroke-opacity=".5" stroke-width="0.8" data-pkc="${gkey}|${PKG[i][0]}|net" style="cursor:pointer"></rect>`;
@@ -19973,7 +19976,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     });
     /* 누적 총 소득: 월별 총계 손익을 차례로 더한 값을 같은 Y축 위에 부드러운 선으로 그린다(합계 묶음 제외) */
     { let cum = 0; const pts = months.map((m, mi) => { cum += m[0][0] - m[0][1]; return [padL - 4 + gw * (mi + 1) + gw / 2, Y(cum), cum]; });
-      if (pts.length) {
+      if (cumOn && pts.length) {
         let d = `M${pts[0][0]},${pts[0][1]}`;
         for (let i = 0; i < pts.length - 1; i += 1) {
           const p0 = pts[i - 1] || pts[i]; const p1 = pts[i]; const p2 = pts[i + 1]; const p3 = pts[i + 2] || p2; const t = 0.18;
@@ -19986,6 +19989,12 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   }
   let pkKeys = [];
   document.addEventListener('click', (e) => {
+    const c = e.target.closest && e.target.closest('#p22TitleLegend [data-pkl], #p22PkAllBtn');
+    if (c) {
+      if (c.id === 'p22PkAllBtn') pkHidden.clear(); else { const k = c.getAttribute('data-pkl'); if (pkHidden.has(k)) pkHidden.delete(k); else pkHidden.add(k); }
+      const g0 = document.getElementById('p22PkGrid'); if (g0) g0.dataset.html = '';
+      pkGridShow(pkKeys); return;
+    }
     if (!(e.target.closest && e.target.closest('#p22PkMergeBtn'))) return;
     pkMerge = !pkMerge; crCache = { base: null, list: [] };
     const g = document.getElementById('p22PkGrid'); if (g) g.dataset.html = '';
@@ -20013,7 +20022,11 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     if (!keys) { if (el) el.hidden = true; const tl0 = document.getElementById('p22TitleLegend'); if (tl0) tl0.style.display = 'none'; box.classList.remove('p22-pkg-on'); if (cv) cv.style.visibility = ''; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = ''; return; }
     if (!el) { el = document.createElement('div'); el.id = 'p22PkGrid'; el.addEventListener('click', pkChartClick); el.style.cssText = 'position:absolute;inset:32px 0 0 0;z-index:5;background:#fffefb;border-radius:14px;display:flex;flex-direction:column;padding:4px 6px 4px'; box.appendChild(el); }
     el.hidden = false; box.classList.add('p22-pkg-on'); cv.style.visibility = 'hidden'; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = 'none';
-    const legend = pkgList().map(([, , lb, col]) => `<span style="display:inline-flex;align-items:center;gap:6px;font:700 13px/1 Pretendard,sans-serif;color:#555"><i style="width:15px;height:15px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</span>`).join('') + `<span style="display:inline-flex;align-items:center;gap:6px;font:700 13px/1 Pretendard,sans-serif;color:#555"><svg width="26" height="12" viewBox="0 0 26 12"><path d="M1 8 C7 0 13 12 19 4 L25 6" fill="none" stroke="#0A6B4E" stroke-width="2.6" stroke-linecap="round"></path><circle cx="19" cy="4" r="3" fill="#0A6B4E"></circle></svg>누적 총 소득</span>` + `<button type="button" id="p22PkMergeBtn" aria-pressed="${pkMerge}" style="margin-left:6px;padding:5px 12px;border-radius:999px;border:1px solid #405DE6;background:${pkMerge ? '#405DE6' : '#fff'};color:${pkMerge ? '#fff' : '#405DE6'};font:700 12px/1 Pretendard,sans-serif;cursor:pointer">${pkMerge ? '근로·사업 분리' : '근로·사업 합치기'}</button>`;
+    const chip = (key, inner, lb) => { const off = pkHidden.has(key); return `<button type="button" data-pkl="${key}" aria-pressed="${!off}" title="${lb} ${off ? '켜기' : '끄기'}" style="display:inline-flex;align-items:center;gap:6px;font:700 13px/1 Pretendard,sans-serif;color:${off ? '#aaa' : '#555'};background:none;border:0;padding:3px 4px;cursor:pointer;opacity:${off ? '.45' : '1'};text-decoration:${off ? 'line-through' : 'none'}">${inner}${lb}</button>`; };
+    const legend = pkgList().map(([k, , lb, col]) => chip(k, `<i style="width:15px;height:15px;border-radius:50%;background:${col};display:inline-block"></i>`, lb)).join('')
+      + chip('cum', '<svg width="26" height="12" viewBox="0 0 26 12"><path d="M1 8 C7 0 13 12 19 4 L25 6" fill="none" stroke="#0A6B4E" stroke-width="2.6" stroke-linecap="round"></path><circle cx="19" cy="4" r="3" fill="#0A6B4E"></circle></svg>', '누적 총 소득')
+      + `<button type="button" id="p22PkAllBtn" style="margin-left:4px;padding:5px 12px;border-radius:999px;border:1px solid #0A6B4E;background:${pkHidden.size ? '#fff' : '#0A6B4E'};color:${pkHidden.size ? '#0A6B4E' : '#fff'};font:700 12px/1 Pretendard,sans-serif;cursor:pointer">모두 선택</button>`
+      + `<button type="button" id="p22PkMergeBtn" aria-pressed="${pkMerge}" style="margin-left:2px;padding:5px 12px;border-radius:999px;border:1px solid #405DE6;background:${pkMerge ? '#405DE6' : '#fff'};color:${pkMerge ? '#fff' : '#405DE6'};font:700 12px/1 Pretendard,sans-serif;cursor:pointer">${pkMerge ? '근로·사업 분리' : '근로·사업 합치기'}</button>`;
     const tr = box.closest('.chart-panel')?.querySelector('.panel-title-row');
     if (tr) { let tl = document.getElementById('p22TitleLegend'); if (!tl) { tl = document.createElement('div'); tl.id = 'p22TitleLegend'; tl.style.cssText = 'display:flex;align-items:center;gap:14px;flex-wrap:nowrap;position:absolute;left:170px;top:0;height:26px;z-index:8'; box.appendChild(tl); } tl.style.display = 'flex'; const place = () => { const h = tr.querySelector('h2'); if (h) { const op = tl.offsetParent || box; const z = (op.getBoundingClientRect().width / (op.offsetWidth || 1)) || 1; tl.style.left = `${Math.round((h.getBoundingClientRect().right - op.getBoundingClientRect().left) / z + 20)}px`; } }; place(); requestAnimationFrame(place); setTimeout(place, 300); if (!tl._mo) { tl._mo = new MutationObserver(place); tl._mo.observe(tr, { childList: true, characterData: true, subtree: true }); if (window.ResizeObserver) { const ro = new ResizeObserver(place); const h0 = tr.querySelector('h2'); if (h0) ro.observe(h0); } } if (tl.dataset.html !== legend) { tl.dataset.html = legend; tl.innerHTML = legend; } }
     const W = 1100; const rw = el.clientWidth || 1100; const rh = Math.max(200, (el.clientHeight || 560) - 4); const H = Math.round(W * rh / rw);
