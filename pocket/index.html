@@ -19943,7 +19943,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const only4 = (o) => ['①', '②', '③', '④'].reduce((t, k) => t + (o[k] || 0), 0);
     return PKG.map(([k]) => (k === 'total' ? [only4(I), only4(X)] : k === 'M' ? [(I['①'] || 0) + (I['②'] || 0), (X['①'] || 0) + (X['②'] || 0)] : [I[k] || 0, X[k] || 0]));
   }
-  const mn = (v) => { const m = Math.round(v / 100000) / 10; return (m < 0 ? '-' : '') + Math.abs(m).toLocaleString('ko-KR', { minimumFractionDigits: m === 0 ? 0 : 1, maximumFractionDigits: 1 }); };
+  const mn = (v) => { const m = Math.round(v / 1000000); return (m < 0 ? '-' : '') + Math.abs(m).toLocaleString('ko-KR'); };
   /* P22_PKGRID_V2: 모든 연월을 하나의 Y=0 축에 나란히 놓고, 월마다 5개 막대(상자 = 수입~지출, 안쪽 막대·큰 숫자 = 손익)를 그린다 */
   function pkChartSvg(keys, W, H) {
     const PKG = pkgList();
