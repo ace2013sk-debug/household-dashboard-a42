@@ -20495,17 +20495,19 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     }
     const yr = (y) => ALL.all.filter((m) => m.startsWith(y));
     const nYear = (y) => yr(y).reduce((n, m) => n + ROWS_BY_MONTH[m], 0);
-    const btn = (id, label, cls, title) => `<button type="button" data-p22s="${id}" class="p22-sb ${cls || ''} ${scope === id ? 'active' : ''}" aria-pressed="${scope === id}" title="${title}">${label}</button>`;
+    const btn = (id, label, cls, title) => `<button type="button" data-p22s="${id}" class="p22-sb ${cls || ''} ${scope === id && ym === 'm' ? 'active' : ''}" aria-pressed="${scope === id && ym === 'm'}" title="${title}">${label}</button>`;
     const yTitle = (y) => `${y}년 ${yr(y).length}개월 · ${nYear(y).toLocaleString('ko-KR')}건`;
     const html = btn('r12', '최근 12개월', 'wide', `${RECENT[0]} ~ ${RECENT[RECENT.length - 1]} · 최근 12개월 원장 · 보는 중: ${ymActive() ? (ym === 'sum' ? '연도별 총액' : '연도별 월평균') : scopeName()}`)
-      + `<select data-p22ysel class="p22-ysel ${YEARS.includes(scope) ? 'active' : ''}" aria-label="연도별 집계 기준" title="연도별 집계 기준 선택"><option value="" ${YEARS.includes(scope) ? '' : 'selected'} disabled>연도별</option>${YEARS.map((y) => `<option value="${y}" ${scope === y ? 'selected' : ''} title="${yTitle(y)}">${y}년</option>`).join('')}</select>`
+      + `<select data-p22ysel class="p22-ysel ${YEARS.includes(scope) && ym === 'm' ? 'active' : ''}" aria-label="연도별 집계 기준" title="연도별 집계 기준 선택"><option value="" ${YEARS.includes(scope) ? '' : 'selected'} disabled>연도별</option>${YEARS.map((y) => `<option value="${y}" ${scope === y ? 'selected' : ''} title="${yTitle(y)}">${y}년</option>`).join('')}</select>`
       + `<span class="p22-sep"></span>`
       + [['m', '월별'], ['sum', '연도별 총액'], ['avg', '연도별 월평균']].map(([id, lb]) => `<button type="button" data-p22y="${id}" class="p22-sb ymb ${ym === id ? 'active' : ''}" aria-pressed="${ym === id}" title="${id === 'm' ? '월별 금액' : id === 'sum' ? '2019~2026 연도별 총액을 한 차트에' : '2019~2026 연도별 월평균(연 총액 ÷ 그 해 월 수)을 한 차트에'}">${lb}</button>`).join('')
       + `<span class="p22-sep"></span>`;
     if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
   }
   function setScope(next) {
-    if (next === scope || (next !== 'r12' && !YEARS.includes(next))) return;
+    const ymReset = next === 'r12' && ym !== 'm'; /* 연도별 총액·월평균 화면에서 「최근 12개월」을 누르면 월별 보기로 돌아간다 */
+    if ((next === scope && !ymReset) || (next !== 'r12' && !YEARS.includes(next))) return;
+    if (ymReset) ym = 'm';
     scope = next; RAW = scoped(next);
     transactionPageMonthSelection = null; pendingRawMonthKey = '';
     transactionMonthKeySelection = new Set(); transactionSelectionMayBeEmpty = false;
