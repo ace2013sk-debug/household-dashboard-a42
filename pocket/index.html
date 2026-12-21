@@ -19959,6 +19959,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const gw = (W - padL - padR) / (nm + 1); const slot = (gw - 10) / PKG.length; const bw = Math.max(8, slot - 3); const fw = Math.max(5, bw - 6);
     const halo = 'paint-order="stroke" stroke="#fffefb" stroke-width="3" stroke-linejoin="round"';
     let g = `<rect x="${padL - 4}" y="${top - 14}" width="${gw}" height="${bot - top + 24}" rx="8" fill="#f3f4f6"></rect><line x1="${padL - 6}" x2="${W - padR + 6}" y1="${y0}" y2="${y0}" stroke="#334155" stroke-width="2.6"></line>`;
+    /* 세로 눈금선(버튼): 모든 월 묶음의 경계에 회색 선. 굵기는 오렌지 연도선(1.4)의 50%. 연월 글자는 두 선의 정중앙 */
+    if (pkVLines) for (let i = 1; i <= nm + 1; i += 1) { const lx = padL - 4 + gw * i; g += `<line x1="${lx}" x2="${lx}" y1="${top - 14}" y2="${bot + 12}" stroke="#9ca3af" stroke-width="0.7"></line>`; }
     let netTop = ''; const netBoxes = []; /* 손익(안쪽 막대) 숫자는 맨 마지막에 그려 항상 최상단에 보이게 한다 */
     const drawGroup = (gx, st, sc, label, sum, gkey) => {
       const lbs = String(label).split('\n'); lbs.forEach((t, li) => { g += `<text x="${gx + gw / 2}" y="${30 - (lbs.length - 1 - li) * 14}" text-anchor="middle" font-size="11.2" font-weight="800" fill="#334155">${t}</text>`; });
@@ -19984,7 +19986,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     keys.forEach((k, mi) => {
       const gx = padL - 4 + gw * (mi + 1) + 4; const label = ym !== 'm' ? `${k.slice(0, 4)}년` : (k.slice(5, 7) === '01' ? `${k.slice(2, 4)}년\n1월` : `${Number(k.slice(5, 7))}월`);
       if (ym === 'm' && (mi === 0 || k.slice(0, 4) !== keys[mi - 1].slice(0, 4))) {
-        g += `<line x1="${gx}" x2="${gx}" y1="${top - 14}" y2="${bot + 12}" stroke="#fbbf77" stroke-width="1.4" stroke-dasharray="6 5"></line>`;
+        g += `<line x1="${gx - 4}" x2="${gx - 4}" y1="${top - 14}" y2="${bot + 12}" stroke="#fbbf77" stroke-width="1.4" stroke-dasharray="6 5"></line>`;
       }
       drawGroup(gx - 4, months[mi], 1, label, false, k);
     });
@@ -20001,8 +20003,9 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     g += netTop;
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%" role="img" aria-label="전체 합계와 월별 총계·근로·사업·주식·부동산 손익 차트">${g}</svg>`;
   }
-  let pkKeys = [];
+  let pkKeys = []; let pkVLines = false;
   document.addEventListener('click', (e) => {
+    if (e.target.closest && e.target.closest('#p22PkVBtn')) { pkVLines = !pkVLines; const g1 = document.getElementById('p22PkGrid'); if (g1) g1.dataset.html = ''; pkGridShow(pkKeys); return; }
     const c = e.target.closest && e.target.closest('#p22TitleLegend [data-pkl], #p22PkAllBtn');
     if (c) {
       if (c.id === 'p22PkAllBtn') pkHidden.clear(); else { const k = c.getAttribute('data-pkl'); if (pkHidden.has(k)) pkHidden.delete(k); else pkHidden.add(k); }
@@ -20040,7 +20043,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const legend = pkgList().map(([k, , lb, col]) => chip(k, `<i style="width:15px;height:15px;border-radius:50%;background:${col};display:inline-block"></i>`, lb)).join('')
       + chip('cum', '<svg width="26" height="12" viewBox="0 0 26 12"><path d="M1 8 C7 0 13 12 19 4 L25 6" fill="none" stroke="#0A6B4E" stroke-width="2.6" stroke-linecap="round"></path><circle cx="19" cy="4" r="3" fill="#0A6B4E"></circle></svg>', '누적 총 소득')
       + `<button type="button" id="p22PkAllBtn" style="margin-left:4px;padding:5px 12px;border-radius:999px;border:1px solid #0A6B4E;background:${pkHidden.size ? '#fff' : '#0A6B4E'};color:${pkHidden.size ? '#0A6B4E' : '#fff'};font:700 12px/1 Pretendard,sans-serif;cursor:pointer">모두 선택</button>`
-      + `<button type="button" id="p22PkMergeBtn" aria-pressed="${pkMerge}" style="margin-left:2px;padding:5px 12px;border-radius:999px;border:1px solid #405DE6;background:${pkMerge ? '#405DE6' : '#fff'};color:${pkMerge ? '#fff' : '#405DE6'};font:700 12px/1 Pretendard,sans-serif;cursor:pointer">${pkMerge ? '근로·사업 분리' : '근로·사업 합치기'}</button>`;
+      + `<button type="button" id="p22PkMergeBtn" aria-pressed="${pkMerge}" style="margin-left:2px;padding:5px 12px;border-radius:999px;border:1px solid #405DE6;background:${pkMerge ? '#405DE6' : '#fff'};color:${pkMerge ? '#fff' : '#405DE6'};font:700 12px/1 Pretendard,sans-serif;cursor:pointer">${pkMerge ? '근로·사업 분리' : '근로·사업 합치기'}</button>`
+      + `<button type="button" id="p22PkVBtn" aria-pressed="${pkVLines}" title="월 구분 세로 눈금선 ${pkVLines ? '끄기' : '켜기'}" style="margin-left:2px;padding:5px 12px;border-radius:999px;border:1px solid #6b7280;background:${pkVLines ? '#6b7280' : '#fff'};color:${pkVLines ? '#fff' : '#6b7280'};font:700 12px/1 Pretendard,sans-serif;cursor:pointer">세로 눈금선</button>`;
     const tr = box.closest('.chart-panel')?.querySelector('.panel-title-row');
     if (tr) { let tl = document.getElementById('p22TitleLegend'); if (!tl) { tl = document.createElement('div'); tl.id = 'p22TitleLegend'; tl.style.cssText = 'display:flex;align-items:center;gap:14px;flex-wrap:nowrap;position:absolute;left:170px;top:0;height:26px;z-index:8'; box.appendChild(tl); } tl.style.display = 'flex'; const place = () => { const h = tr.querySelector('h2'); if (h) { const op = tl.offsetParent || box; const z = (op.getBoundingClientRect().width / (op.offsetWidth || 1)) || 1; tl.style.left = `${Math.round((h.getBoundingClientRect().right - op.getBoundingClientRect().left) / z + 20)}px`; } }; place(); requestAnimationFrame(place); setTimeout(place, 300); if (!tl._mo) { tl._mo = new MutationObserver(place); tl._mo.observe(tr, { childList: true, characterData: true, subtree: true }); if (window.ResizeObserver) { const ro = new ResizeObserver(place); const h0 = tr.querySelector('h2'); if (h0) ro.observe(h0); } } if (tl.dataset.html !== legend) { tl.dataset.html = legend; tl.innerHTML = legend; } }
     const W = 1100; const rw = el.clientWidth || 1100; const rh = Math.max(200, (el.clientHeight || 560) - 4); const H = Math.round(W * rh / rw);
