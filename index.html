@@ -23851,7 +23851,7 @@ render();
 <script id="p23rules-js">
 /* P23_RULES_V1: 「뱅셀 수정」 추가 탐지 2종. 첫 화면 숫자는 바꾸지 않고, 승인할 때만 반영한다.
    ① 늦게 빠진 월 정기 지출: 같은 거래처·금액이 매월 1번 나가는데 전달이 비고 이번 달에 늦게 나간 건은 거래일은 그대로 두고 전달 지출로 옮긴다.
-   ② 미분류 보정: <내용>이 같은(월 표시·「월세」 등을 뺀 이름) 분류된 거래가 있으면 그 대분류·소분류로 맞춘다. */
+   ② 미분류 보정: <내용>이 같거나 유사한(월 표시·「월세」 등을 뺀 이름) 분류된 거래가 있으면 그 대분류·소분류로 맞춘다. */
 (function () {
   'use strict';
   const GENERIC = /^(출금내역|입금내역|이체내역|송금내역|송금|이체|출금|입금|인출|결제|토스|카카오페이|네이버페이|atm|)$/i;
@@ -23882,6 +23882,45 @@ render();
     const [k, c] = [...n.entries()].sort((a, b) => b[1] - a[1])[0];
     if (c / list.length < 0.6 || (c < 2 && !amt.length)) return null; /* 근거가 1건뿐이고 금액도 다르면 따르지 않는다 */
     const [cat, sub] = k.split('\n'); return { cat, sub, count: c, total: list.length };
+  }
+  /* P23_NEAR_V1: <내용>이 유사한 거래까지 검토. ① 지점·결제대행 표기를 뺀 상호가 같음 ② 같은 단어 포함 ③ 앞 4글자 일치 ④ 글자 유사도 65% 이상 */
+  const NAME = /^[김이박최정강조윤장임한오서신권황안송류전홍고문손양배백허유남심노하곽성차주우구민진지엄채원천방공현함변염여추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편][가-힣]{2}$/;
+  const STOP = /^(월세|월분|자동|자동이체|주식회사|쿠페이|출금|입금|송금|이체|결제|카드|통장|예금|보통예금|체크|할인|매출취소)$|점$|^\d+$/;
+  const sigCache = new Map();
+  function sigOf(desc) {
+    if (sigCache.has(desc)) return sigCache.get(desc);
+    const plain = String(desc).replace(/\(주\)|㈜|주식회사|\([^)]*\)/g, '').replace(/[_\-](KCP|KICC|NICE|나이스|이니시스|토스|페이)\S*/gi, '');
+    const parts = plain.split(/[-_]/).filter(Boolean); const head = parts.length > 1 && parts[0] === parts[1] ? parts[0] : plain;
+    const core = keyOf(head).replace(/\d+/g, '');
+    const tokens = new Set(String(desc).split(/[\s._\-ᅳ·,()\[\]\/]+/).filter((t) => t.length >= 3 && !STOP.test(t)));
+    const grams = new Set(); for (let i = 0; i < core.length - 1; i += 1) grams.add(core.slice(i, i + 2));
+    const v = { core, tokens, grams }; sigCache.set(desc, v); return v;
+  }
+  function tierOf(a, b) {
+    if (a.core.length >= 2 && a.core === b.core) return 1;
+    for (const t of a.tokens) if (b.tokens.has(t)) return 2;
+    const [s, l] = a.core.length <= b.core.length ? [a.core, b.core] : [b.core, a.core];
+    if (s.length >= 3 && !NAME.test(s) && l.includes(s)) return 2;
+    if (s.length >= 4) {
+      if (s.slice(0, 4) === l.slice(0, 4)) return 3;
+      let hit = 0; a.grams.forEach((g) => { if (b.grams.has(g)) hit += 1; });
+      if ((2 * hit) / (a.grams.size + b.grams.size) >= 0.65) return 4;
+    }
+    return 0;
+  }
+  function nearOf(byType, x) {
+    const a = sigOf(x.desc); let best = 9; let list = [];
+    (byType.get(x.type) || new Map()).forEach((rows, desc) => {
+      const t = tierOf(a, sigOf(desc)); if (!t || t > best) return;
+      const ok = rows.filter((r) => blank(x.cat) || r.cat === x.cat); if (!ok.length) return;
+      if (t < best) { best = t; list = []; }
+      list.push(...ok);
+    });
+    if (!list.length) return null;
+    const n = new Map(); list.forEach((r) => n.set(r.cat + '\n' + r.sub, (n.get(r.cat + '\n' + r.sub) || 0) + 1));
+    const [k, c] = [...n.entries()].sort((p, q) => q[1] - p[1])[0];
+    if (c / list.length < 0.6) return null;
+    const [cat, sub] = k.split('\n'); return { cat, sub, near: true, like: list.find((r) => r.cat === cat && r.sub === sub).desc };
   }
   function lateOf(all) {
     const groups = new Map();
@@ -23930,19 +23969,21 @@ render();
         note: `매월 1번 나가는 ${won(Math.abs(x.amt))}원이 ${to}에는 없고 ${x.month}에 늦게 빠진 것으로 판단함${named ? ' (내용에 해당 월이 적혀 있음)' : ''}. 거래일은 그대로 두고 ${to} 지출로 집계함.${ref ? ' 비어 있던 분류는 같은 내용의 거래를 따름.' : ''}` },
       [rowOf([x], [`같은 거래처·금액의 매월 지출 중 ${to} 출금이 없음`])]);
     });
+    const byType = new Map();
+    index.forEach((rows) => rows.forEach((r) => { if (!byType.has(r.type)) byType.set(r.type, new Map()); const m = byType.get(r.type); if (!m.has(r.desc)) m.set(r.desc, []); m.get(r.desc).push(r); }));
     const groups = new Map();
     all.forEach((x) => {
       const id = x.si + ':' + x.i; if (mine.has(id)) return;
       if (!['수입', '지출'].includes(x.type) || !(blank(x.cat) || blank(x.sub))) return;
-      const ref = refOf(index, x); if (!ref) return;
+      const ref = refOf(index, x) || nearOf(byType, x); if (!ref) return;
       mine.add(id);
-      const k = [x.si, x.raw[0], x.type, ref.cat, ref.sub].join('|'); if (!groups.has(k)) groups.set(k, { x, ref, merch: new Map() });
+      const k = [x.si, x.raw[0], x.type, ref.cat, ref.sub, ref.near ? 'N' : ''].join('|'); if (ref.near) x.like = ref.like; if (!groups.has(k)) groups.set(k, { x, ref, merch: new Map() });
       const g = groups.get(k); if (!g.merch.has(x.desc)) g.merch.set(x.desc, []); g.merch.get(x.desc).push(x);
     });
     groups.forEach(({ x, ref, merch }) => {
       const src = srcOf(x); const tgt = `${x.type} > ${ref.cat} > ${ref.sub}`;
-      make({ id: `P23-SIM-${short(src)}-${x.raw[0]}-${x.type}-${ref.cat}-${ref.sub}`, group: groupOf(x.raw[0], x.type), name: `미분류 보정(같은 내용 기준): ${tgt} [${short(src)}]`, src, target: tgt, toType: x.type, toCat: ref.cat, toSub: ref.sub, grade: '유력', note: '<내용>이 같은 분류된 거래의 대분류·소분류를 따름.' },
-        [...merch.values()].map((l) => rowOf(l, ['같은 내용의 분류된 거래를 따름'])).sort((a, b) => b.amount - a.amount));
+      make({ id: `P23-${ref.near ? 'NEAR' : 'SIM'}-${short(src)}-${x.raw[0]}-${x.type}-${ref.cat}-${ref.sub}`, group: groupOf(x.raw[0], x.type), name: `미분류 보정(${ref.near ? '유사 내용' : '같은 내용'} 기준): ${tgt} [${short(src)}]`, src, target: tgt, toType: x.type, toCat: ref.cat, toSub: ref.sub, grade: ref.near ? '제안' : '유력', note: ref.near ? '<내용>이 유사한 분류된 거래의 대분류·소분류를 따름.' : '<내용>이 같은 분류된 거래의 대분류·소분류를 따름.' },
+        [...merch.values()].map((l) => rowOf(l, [ref.near ? `유사 내용 「${l[0].like}」의 분류를 따름` : '같은 내용의 분류된 거래를 따름'])).sort((a, b) => b.amount - a.amount));
     });
     /* 위에서 다루는 거래는 다른 자동 탐지 항목에서 빼서 중복 승인을 막는다 */
     const keep = [];
@@ -24089,7 +24130,7 @@ render();
     /* ⑥ 카드대금 이중 집계 */
     const card = new Map();
     all.forEach((x) => { if (free(x) && x.type === '지출' && x.amt < 0 && /카드(출금|대금|값)?$|카드출금|카드인터넷|결제대금/.test(x.desc) && /통장|예금/.test(x.pay)) bucket(card, x.src, x); });
-    card.forEach((l, src) => { claim(l); make(`P24-CARD-${shortOf(src)}`, `카드대금 이중 집계 의심 → 이체 [${shortOf(src)}]`, '지출', ['이체', '카드대금', '미분류', src], l.map((x) => rowOf([x], ['통장에서 카드사로 출금'])), '카드 사용액이 따로 집계되면 대금 출금은 이체임. 카드 내역이 없으면 승인하지 말 것.', '제안'); });
+    card.forEach((l, src) => { claim(l); make(`P24-CARD-${shortOf(src)}`, `카드대금 이중 집계 의심 → 이체 [${shortOf(src)}]`, '지출', ['이체', '카드대금', '미분류', src], l.map((x) => rowOf([x], ['통장에서 카드사로 출금'])), '카드 사용액이 따로 집계되면 대금 출금은 이체임.', '제안'); });
     /* ⑦ 가족 간 송금 */
     const byAmt = new Map();
     all.forEach((x) => { if (free(x) && Math.abs(x.amt) >= 100000) bucket(byAmt, x.date.toDateString() + '|' + Math.abs(x.amt), x); });
@@ -24101,7 +24142,7 @@ render();
     all.forEach((x) => { if (!free(x) || x.moved || !['수입', '지출'].includes(x.type) || blank(x.cat) || !blank(x.sub)) return; const s = subGuess(x); if (s) bucket(sg, [x.src, x.raw[0], x.type, x.cat, s].join('\t'), x); });
     sg.forEach((l, k) => {
       const [src, from, type, cat, sub] = k.split('\t'); claim(l); const m = new Map(); l.forEach((x) => bucket(m, x.desc, x));
-      make(`P24-SUB-${shortOf(src)}-${from}-${type}-${cat}-${sub}`, `소분류 제안(내용 키워드): ${type} > ${cat} > ${sub} [${shortOf(src)}]`, from, [type, cat, sub, src], [...m.values()].map((v) => rowOf(v, ['내용·결제수단 키워드'])).sort((a, b) => b.amount - a.amount), '업종 키워드로 추정함. 확인 후 승인할 것.', '제안');
+      make(`P24-SUB-${shortOf(src)}-${from}-${type}-${cat}-${sub}`, `소분류 제안(내용 키워드): ${type} > ${cat} > ${sub} [${shortOf(src)}]`, from, [type, cat, sub, src], [...m.values()].map((v) => rowOf(v, ['내용·결제수단 키워드'])).sort((a, b) => b.amount - a.amount), '업종 키워드로 추정함.', '제안');
     });
     return { mine, added };
   }
