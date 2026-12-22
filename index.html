@@ -18524,7 +18524,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     }
     function bsfTargets(mode) {
       const vi = bsfScopeItems(); const all = vi.map((it) => it.id);
-      if (mode === 'approve-all') return all.filter((id) => !bsfState.approved.has(id));
+      if (mode === 'approve-all') return bsfModel().items.map((it) => it.id).filter((id) => !bsfState.approved.has(id)); /* P25: 화면 기간과 관계없이 전 항목 */
       if (mode === 'approve-safe') { const g = new Map(vi.map((it) => [it.id, it.grade])); return all.filter((id) => !bsfState.approved.has(id) && ['확실', '유력', '확정'].includes(g.get(id))); }
       if (mode === 'approve-low') { const m = new Map(vi.map((it) => [it.id, it])); return all.filter((id) => !bsfState.approved.has(id) && !['확실', '유력', '확정'].includes(m.get(id).grade) && m.get(id).grade !== '보류' && m.get(id).rank >= 3); }
       if (mode.startsWith('approve-t:')) { const key = mode.slice(10); const m = new Map(vi.map((it) => [it.id, it])); return all.filter((id) => !bsfState.approved.has(id) && (m.get(id).toType + '>' + m.get(id).toCat) === key && m.get(id).grade !== '보류'); }
@@ -24250,6 +24250,110 @@ render();
       download('클로드_뱅셀_정확도점검_100건.csv', '\ufeff' + [['일자', '내용', '금액', '결제수단', '타입', '대분류', '소분류(승인 가정)', '정답 여부(O/X)', '정답 분류']].concat(pick.map((x) => [String(x.row[0]).slice(0, 10), x.desc, x.amt, x.pay, x.type, x.cat, x.sub || '미분류', '', ''])).map((r) => r.map(q).join(',')).join('\r\n'), 'text/csv');
     }
   });
+})();
+</script>
+<script id="p25rules-js">
+/* P25_RULES_V1: 사용자 장부 규칙(보증금·월세 귀속·청소비 등). 첫 화면은 그대로이며 승인할 때만 반영한다. */
+(function () {
+  'use strict';
+  if (!window.p23Rules) return;
+  const PLATFORM = /삼삼엠투|우주프로퍼티/;
+  const addMonth = (m) => { const t = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 1); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; };
+  const who = (d) => String(d).replace(/\d{1,2}\s*월(분)?|계약금|월세|[\s.\-_·()]/g, '');
+  const shortOf = (s) => String(s || '').replace(/_.*$/, '').replace(/\.xlsx$/i, '');
+  const GRP = { '이체>수입': 'A-1', '수입>이체': 'A-2', '이체>지출': 'A-3', '지출>이체': 'A-4', '지출>수입': 'A-5', '수입>지출': 'A-6', '수입>수입': 'B-1', '지출>지출': 'B-2', '이체>이체': 'B-3' };
+  function scan() {
+    const all = [];
+    bsfState.base.forEach((b, si) => {
+      for (let i = 1; i < (b.sheet.rows || []).length; i += 1) {
+        const row = b.sheet.rows[i]; const c = b.cols[i]; if (!row || !c) continue;
+        const date = parseDate(row[0]); const amt = parseAmount(row[6]); if (!date || !Number.isFinite(amt)) continue;
+        const raw = [normalize(c[0]), normalize(c[1]), normalize(c[2])];
+        all.push({ si, i, row, date, amt, desc: normalize(row[5]), src: String(b.sheet.source || ''), month: monthKey(date), raw, type: raw[0], cat: raw[1], sub: raw[2] });
+      }
+    });
+    return all;
+  }
+  function rowOf(l, ev) {
+    const s = l.slice().sort((a, b) => a.date - b.date); const last = s[s.length - 1];
+    const curs = [...new Map(l.map((x) => [x.raw.join('\n'), [x.raw[0], x.raw[1], x.raw[2] || '미분류']])).values()];
+    return { m: last.desc, count: l.length, amount: l.reduce((a, x) => a + Math.abs(x.amt), 0), ld: String(last.row[0]), lt: String(last.row[1]), la: last.amt, cur: curs.map((c) => c.join(' > ')).join(', '), curs, method: '체크 안 함(건별)', ops: l.length, fixed: l.map((x) => [x.si, x.i]), ev };
+  }
+  const prev = window.p23Rules.inject;
+  window.p23Rules.inject = function (items) {
+    prev(items);
+    const all = scan(); const eff = new Map();
+    items.forEach((it) => it.rows.forEach((r) => (r.fixed || []).forEach(([si, i]) => eff.set(si + ':' + i, it))));
+    all.forEach((x) => { const it = eff.get(x.si + ':' + x.i); if (!it) return; x.locked = /^P24-SAVED/.test(it.id); if (it.toType) { x.type = it.toType; x.cat = normalize(it.toCat); x.sub = normalize(it.toSub); } });
+    const mine = new Set(); const groups = new Map();
+    const put = (key, name, note, x, t, shift) => {
+      const id = x.si + ':' + x.i; if (x.locked || mine.has(id)) return; mine.add(id);
+      const k = [key, x.src, x.raw[0], ...t].join('\t');
+      if (!groups.has(k)) groups.set(k, { key, name, note, src: x.src, from: x.raw[0], t, list: [], shift: {} });
+      const g = groups.get(k); g.list.push(x); if (shift) g.shift[id] = shift;
+    };
+    const share = (x) => /쉐어/.test(x.cat) || /쉐어/.test(x.raw[1]);
+    const income = all.filter((x) => x.type === '수입' && x.amt > 0 && share(x) && !PLATFORM.test(x.desc));
+    /* ① 지출에서 빠지던 큰 입금(환급 근거 없음) → 이체 */
+    all.forEach((x) => {
+      if (x.type !== '지출' || x.amt < 500000 || /환급|환불|취소|캐시백|보험금/.test(x.desc)) return;
+      if (all.some((y) => y.si === x.si && y.desc === x.desc && Math.abs(y.amt + x.amt) < 1 && Math.abs(x.date - y.date) < 30 * 864e5)) return;
+      put('BIGIN', '지출에서 빠지던 큰 입금 → 이체', '환급 근거가 없는 큰 입금이 지출을 줄이지 않도록 이체로 둠.', x, ['이체', '대여·상환', '미분류']);
+    });
+    /* ② 보증금(같은 날 합계 150만·300만원) → 수익에서 제외 */
+    const day = new Map(); income.forEach((x) => { const k = who(x.desc) + '|' + x.date.toDateString(); if (!day.has(k)) day.set(k, []); day.get(k).push(x); });
+    day.forEach((l) => { const sum = l.reduce((a, x) => a + x.amt, 0); if (sum === 1500000 || sum === 3000000) l.forEach((x) => put('DEPOSIT', '쉐어 입주 보증금 → 수익에서 제외', '장부 규칙: 보증금은 수익이 아님.', x, ['이체', '쉐어 보증금', '미분류'])); });
+    /* ③ 1만원 단위가 아닌 입주자 추가 입금 → 공과금 정산 */
+    const rent = new Set(income.filter((x) => x.amt >= 200000 && x.amt % 10000 === 0).map((x) => who(x.desc)));
+    income.forEach((x) => { if (x.amt % 10000 !== 0 && rent.has(who(x.desc))) put('UTIL', '쉐어 공과금 정산 입금 → 수익에서 제외', '장부 규칙: 입주자의 비정액 추가 입금은 공과금 정산.', x, ['이체', '공과금 정산', '미분류']); });
+    /* ④ 월세 귀속월: 거주자별 납부 순서대로 배정(25일 이후 납부는 다음 달 몫, 이미 찬 달이면 그다음 달) */
+    const by = new Map();
+    income.forEach((x) => { if (mine.has(x.si + ':' + x.i) || x.amt % 10000 !== 0 || x.amt < 200000 || x.amt > 800000) return; const k = who(x.desc); if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
+    const lastMonth = monthKey(new Date(Math.max(...all.map((x) => +x.date))));
+    const otherShift = new Set(); items.forEach((it) => Object.keys(it.p23Shift || {}).forEach((id) => otherShift.add(id)));
+    by.forEach((l) => {
+      if (l.length < 2) return;
+      l.sort((a, b) => a.date - b.date); const taken = new Set();
+      l.forEach((x) => {
+        let to = x.date.getDate() >= 25 ? addMonth(x.month) : x.month;
+        if (x.date.getDate() >= 15 && taken.has(to)) to = addMonth(to);
+        if (to > lastMonth && lastMonth.endsWith('-12')) { put('NEXTYR', '다음 해 예약금 → 수익에서 제외', '장부 규칙: 다음 해 재계약·신규 입주 예약금은 수익이 아니라 보증금.', x, ['이체', '쉐어 보증금', '미분류']); return; }
+        if (to > lastMonth) to = x.month;
+        taken.add(to);
+        const id = x.si + ':' + x.i;
+        if (to !== x.month) put('PRE-' + to, `월말 선납 월세 → ${Number(to.slice(5, 7))}월 수익(${to.slice(0, 4)}년)`, '장부 규칙: 월말에 미리 낸 월세는 해당 월세 월의 수익. 거래일은 그대로임.', x, ['수입', x.cat, x.sub], to);
+        else if (otherShift.has(id)) put('KEEP', '월세 귀속월 유지(거래 월)', '납부 순서상 거래한 달의 월세임.', x, ['수입', x.cat, x.sub]);
+      });
+    });
+    all.forEach((x) => {
+      /* ⑤ 유은순님 16만원 = 쉐어 청소비 */
+      if (/유은순/.test(x.desc) && x.amt === -160000) { if (!(x.type === '지출' && x.cat === '5. 사업' && x.sub === '1. 청소비')) put('CLEAN', '유은순님 16만원 → 쉐어 청소비', '장부 규칙.', x, ['지출', '5. 사업', '1. 청소비']); return; }
+      /* ⑥ 공단상환금 통일 */
+      if (/공단상환/.test(x.desc) && x.amt < 0) { put('GONG', '공단상환금 분류 통일', '상환 거래를 한 분류로 모음. 원금·이자 구분은 상환표가 있어야 함.', x, ['지출', '2-1. 주식투자, 이자', '공단상환금(신규)']); return; }
+      /* ⑦ 부동산 잔금·계약금 등 시설투자 */
+      if (x.type === '지출' && x.amt < 0 && /부동산 투자/.test(x.cat) && (!x.sub || x.sub === '미분류') && /잔금|계약금|에어컨|조명|인테리어|공사/.test(x.desc)) put('INVEST', '부동산 시설투자 소분류 지정', '생활 지출과 구분해 볼 수 있게 함.', x, ['지출', x.cat, '시설투자(신규)']);
+    });
+    const keep = [];
+    items.forEach((it) => {
+      let changed = false; const rows = [];
+      it.rows.forEach((r) => {
+        const fx = (r.fixed || []).filter(([si, i]) => !mine.has(si + ':' + i));
+        if (!r.fixed || fx.length === r.fixed.length) { rows.push(r); return; }
+        changed = true; if (!fx.length) return;
+        rows.push(rowOf(fx.map(([si, i]) => { const b = bsfState.base[si]; const row = b.sheet.rows[i]; const c = b.cols[i]; return { si, i, row, date: parseDate(row[0]), amt: parseAmount(row[6]), desc: r.m, raw: [normalize(c[0]), normalize(c[1]), normalize(c[2])] }; }), r.ev));
+      });
+      if (!rows.length) return;
+      if (changed) { it.rows = rows; ['count', 'amount', 'ops'].forEach((f) => { it[f] = rows.reduce((a, r) => a + (r[f] || 0), 0); }); it.rank = bsfRankOf(it.amount); }
+      keep.push(it);
+    });
+    const rej = new Set(bsfRejectList()); let n = 0;
+    groups.forEach((g) => {
+      const rows = g.list.map((x) => rowOf([x], [g.note])); const amount = rows.reduce((a, r) => a + r.amount, 0);
+      const id = `P25-${g.key}-${shortOf(g.src)}-${g.from}-${g.t.join('-')}`; n += 1; if (rej.has(id)) return;
+      keep.push({ id, group: GRP[g.from + '>' + g.t[0]] || 'B-3', no: '', name: `장부 규칙: ${g.name} [${shortOf(g.src)}]`, src: g.src, target: g.t.join(' > '), toType: g.t[0], toCat: g.t[1], toSub: g.t[2], grade: '유력', note: g.note, detail: g.t[2], extra: [], rows, amount, count: rows.length, ops: rows.length, rank: bsfRankOf(amount), ...(Object.keys(g.shift).length ? { p23Shift: g.shift } : {}) });
+    });
+    items.length = 0; keep.forEach((it) => items.push(it));
+  };
 })();
 </script>
 </body>
