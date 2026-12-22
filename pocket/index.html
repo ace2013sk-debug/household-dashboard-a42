@@ -4426,7 +4426,7 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
           <button class="nav-item active" type="button" data-view="cashflow-pattern"><i data-lucide="arrow-left-right" data-symbol="💸"></i><span class="nav-label">부자 아빠</span></button>
           <button class="nav-item" type="button" data-view="rich-dad" hidden style="display:none"><i data-lucide="trophy" data-symbol="🏆"></i><span class="nav-label">부자 아빠</span></button>
           <button class="nav-item" type="button" data-view="value-report" hidden style="display:none"><i data-lucide="heart" data-symbol="💛"></i><span class="nav-label">가치 가계부</span></button>
-          <button class="nav-item" type="button" data-view="bankdata"><i data-lucide="sheet" data-symbol="🧮"></i><span class="nav-label">뱅셀 Data</span></button>
+          <button class="nav-item" type="button" data-view="bankdata"><i data-lucide="sheet" data-symbol="🧮"></i><span class="nav-label">RAW_8개년</span></button>
           <button class="nav-item" type="button" data-view="bangsel-fix"><i data-lucide="wrench" data-symbol="🛠️"></i><span class="nav-label">뱅셀 수정</span></button>
         </div>
         <div class="menu-group">
@@ -5816,7 +5816,7 @@ window.__assetShared=(D)=>{
       'a6-mix': ['자산·부채', '자산·부채 구성과 대출·이자를 보여 줍니다.'],
       'a6-inv': ['투자 집중도', '투자 종목별 비중을 보여 줍니다.'],
       'a6-recon3': ['3번 월별 차이', '3번 엑셀 가계부와의 월별 차이를 보여 줍니다.'],
-      bankdata: ['뱅셀 Data', '뱅셀현황 2.현금흐름현황을 가계부 내역 원장으로 계산해 금액과 거래 건수를 보여 줍니다.'],
+      bankdata: ['RAW_8개년', '뱅셀현황 2.현금흐름현황을 가계부 내역 원장으로 계산해 금액과 거래 건수를 보여 줍니다.'],
       'value-report': ['가치 가계부', '선택한 월의 지출을 효율·성장·책임 가치로 묶어 1page 보고서로 보여 줍니다. 소감·사진·계획은 직접 입력할 수 있습니다.'],
       'cashflow-pattern': ['현금 흐름', '부자들의 현금흐름 패턴 기준으로 소비·부채 상환·자산 구입 비율을 분석합니다.'],
       'rich-dad': ['부자 아빠', '『부자 아빠, 가난한 아빠』 실천 6가지를 이 에이전트의 실제 데이터로 채점하고, 점수를 올리는 방법을 알려 줍니다.'],
@@ -24265,7 +24265,7 @@ render();
   const YEARS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
   const yOpen = new Set([2026]);
   const open = new Set();
-  const W = { b: 112, c: 150, d: 262, g: 150, m: 116, s: 150 };
+  const W = { b: 112, c: 150, d: 103, g: 150, m: 116, s: 150 }; // d: 상세내역(2열 병합) 한 칸 너비
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const kr = new Intl.NumberFormat('ko-KR');
   /* 값 인덱스: v[0]=총계(G), 연 y의 월 m(1~12) = 1+(y-2019)*13+(m-1), 소계 = 1+(y-2019)*13+12 */
@@ -24301,7 +24301,7 @@ render();
   function render() {
     const host = document.getElementById('xlReviewHost'); if (!host) return;
     const cl = cols(); const vis = visibleRows();
-    const lefts = { b: 0, c: W.b, d: W.b + W.c, g: W.b + W.c + W.d };
+    const lefts = { b: 0, c: W.b, d: W.b + W.c, g: W.b + W.c + W.d * 2 };
     const HB = '#DDEBF7';
     const stk = (k, extra = '') => `position:sticky;left:${lefts[k]}px;z-index:3;${extra}`;
     let head = '';
@@ -24314,7 +24314,7 @@ render();
     head += '</tr><tr class="xl-h3">';
     cl.forEach((c) => { head += `<th style="background:${c.m ? (c.y === 2026 ? D.mcol[c.m - 1] : D.ycol[c.y]) : '#000'}">${c.m ? `${c.m}월` : '소계'}</th>`; });
     head += '</tr>';
-    const colgroup = `<colgroup><col style="width:${W.b}px"><col style="width:${W.c}px"><col style="width:${W.d}px"><col style="width:${W.g}px">${cl.map((c) => `<col style="width:${c.m ? W.m : W.s}px">`).join('')}</colgroup>`;
+    const colgroup = `<colgroup><col style="width:${W.b}px"><col style="width:${W.c}px"><col style="width:${W.d}px"><col style="width:${W.d}px"><col style="width:${W.g}px">${cl.map((c) => `<col style="width:${c.m ? W.m : W.s}px">`).join('')}</colgroup>`;
     const fillCss = (s) => (s && s[0] ? `background:${s[0]};` : '') + (s && s[1] ? `color:${s[1]};` : '') + (s && s[2] ? 'font-weight:700;' : '');
     let body = '';
     vis.forEach((i) => {
@@ -24335,7 +24335,7 @@ render();
       });
       body += '</tr>';
     });
-    host.innerHTML = `<table class="xl-table" style="width:${W.b + W.c + W.d + W.g + cl.reduce((s, c) => s + (c.m ? W.m : W.s), 0)}px">${colgroup}<thead>${head}</thead><tbody>${body}</tbody></table>`;
+    host.innerHTML = `<table class="xl-table" style="width:${W.b + W.c + W.d * 2 + W.g + cl.reduce((s, c) => s + (c.m ? W.m : W.s), 0)}px">${colgroup}<thead>${head}</thead><tbody>${body}</tbody></table>`;
   }
   window.renderXlReview = render;
   document.addEventListener('click', (e) => {
