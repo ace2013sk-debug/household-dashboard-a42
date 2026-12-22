@@ -4425,7 +4425,7 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
           <div class="menu-label">시작</div>
           <button class="nav-item active" type="button" data-view="cashflow-pattern"><i data-lucide="arrow-left-right" data-symbol="💸"></i><span class="nav-label">부자 아빠</span></button>
           <button class="nav-item" type="button" data-view="rich-dad" hidden style="display:none"><i data-lucide="trophy" data-symbol="🏆"></i><span class="nav-label">부자 아빠</span></button>
-          <button class="nav-item" type="button" data-view="value-report"><i data-lucide="heart" data-symbol="💛"></i><span class="nav-label">가치 가계부</span></button>
+          <button class="nav-item" type="button" data-view="value-report" hidden style="display:none"><i data-lucide="heart" data-symbol="💛"></i><span class="nav-label">가치 가계부</span></button>
           <button class="nav-item" type="button" data-view="bankdata"><i data-lucide="sheet" data-symbol="🧮"></i><span class="nav-label">뱅셀 Data</span></button>
           <button class="nav-item" type="button" data-view="bangsel-fix"><i data-lucide="wrench" data-symbol="🛠️"></i><span class="nav-label">뱅셀 수정</span></button>
         </div>
@@ -18897,7 +18897,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       vrRendering = true;
       try { if (root.contains(document.activeElement) && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* 무시 */ }
       root.innerHTML = '<div class="vr-page">' +
-        '<div class="vr-top-row"><h2>☀️ 이번 달, 나의 돈은 어떤 가치를 실천하고 어떤 삶을 만들었을까?</h2><div class="vr-month vr-noprint"><button type="button" data-vr-nav="-1">‹</button><b>' + vrPeriodLabel(c.keys) + '</b><button type="button" data-vr-nav="1">›</button></div><div class="vr-actions vr-noprint"><button type="button" data-vr-edit-map>' + (vrEditMap ? '가치 분류 기준 닫기' : '가치 분류 기준 편집') + '</button><button type="button" data-vr-print>PDF로 저장(인쇄)</button><span class="vr-msg">' + vrEsc(vrMsgText) + '</span></div></div>' +
+        '<div class="vr-top-row"><h2>☀️ 이번 달, 나의 돈은 어떤 가치를 실천하고 어떤 삶을 만들었을까?</h2><div class="vr-month vr-noprint"><button type="button" data-vr-nav="-1">‹</button><b>' + vrPeriodLabel(c.keys) + '</b><button type="button" data-vr-nav="1">›</button></div><div class="vr-actions vr-noprint"><button type="button" data-bj-back>↩ 부자 아빠·현금 흐름</button><button type="button" data-vr-edit-map>' + (vrEditMap ? '가치 분류 기준 닫기' : '가치 분류 기준 편집') + '</button><button type="button" data-vr-print>PDF로 저장(인쇄)</button><span class="vr-msg">' + vrEsc(vrMsgText) + '</span></div></div>' +
         '<div class="vr-print-month">' + vrPeriodLabel(c.keys) + '</div>' +
         vrPrHtml(c) +
         '<div class="vr-grid1"><section class="vr-box"><h3>📊 돈의 흐름</h3><div class="vr-flow"><div class="vr-pop" data-vr-pop="inc"><span>총수입</span><b>' + vrWon(c.income) + '</b></div><div class="vr-pop" data-vr-pop="exp"><span>총지출</span><b>' + vrWon(c.spend) + '</b></div><div class="vr-pop" data-vr-pop="sav"><span>저축·투자 (' + (window.p22Fin ? '이체: 저축·예적금' : '총지출에 포함') + ')</span><b>' + vrWon(c.saving) + '</b></div><div class="vr-bal"><span>잔액 (수입−지출)</span><b>' + vrWon(c.balance) + '</b></div></div></section>' +
@@ -23879,7 +23879,7 @@ render();
 
       const sel = bsfSelectedSources();
       root.innerHTML = '<div class="bj-page cfp-v2">' +
-        '<div class="bj-top-row"><h2>💸 현금 흐름 분석 <small>📘 1순위 기준: 현금흐름 패턴 「부자 대 중산층」 도식 · 손익계산서와 대차대조표에 우리 집 숫자를 대입</small></h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-cfp-bjview>🧾 6가지 실천 점수 상세</button><button type="button" class="bj-rulebtn" data-cfp-rule>📘 패턴·분류 기준</button><div class="bj-period">' + esc(vrPeriodLabel(M.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일')) + '</div></div></div>' +
+        '<div class="bj-top-row"><h2>💸 현금 흐름 분석 <small>📘 1순위 기준: 현금흐름 패턴 「부자 대 중산층」 도식 · 손익계산서와 대차대조표에 우리 집 숫자를 대입</small></h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-cfp-vrview>💛 가치 가계부</button><button type="button" class="bj-rulebtn" data-cfp-bjview>🧾 6가지 실천 점수 상세</button><button type="button" class="bj-rulebtn" data-cfp-rule>📘 패턴·분류 기준</button><div class="bj-period">' + esc(vrPeriodLabel(M.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일')) + '</div></div></div>' +
         '<div class="cfp-hero">' +
           '<section class="bj-box cfp-imgbox"><h3>📘 기준 도식 <small>누르면 크게 보기</small></h3><div class="cfp-dgbar"><button type="button" data-cfp-dg="new" class="' + (cfpDg === 'new' ? 'on' : '') + '">🎨 새로 그린 도식</button><button type="button" data-cfp-dg="old" class="' + (cfpDg === 'old' ? 'on' : '') + '">🖼 기존 이미지</button></div><div class="cfp-dgbody">' + cfpDgBody(cfpDg) + '</div></section>' +
           '<section class="bj-box cfp-mine"><h3>🧮 우리 집에 대입 <small><i class="r"></i>부자 쪽 항목 <i class="m"></i>중산층 쪽 항목</small></h3>' +
@@ -24219,6 +24219,7 @@ render();
     const pg = t.closest('[data-cfp-pg]'); if (pg && shDet) { shDet.page += Number(pg.getAttribute('data-cfp-pg')); detailShell(); return; }
     if (t.closest('[data-cfp-close]')) { rulePop(false); return; }
     if (t.closest('[data-cfp-bjview]')) { setView('rich-dad'); return; }
+    if (t.closest('[data-cfp-vrview]')) { setView('value-report'); return; }
     const dg = t.closest('[data-cfp-dg]'); if (dg) { cfpSetDg(dg.getAttribute('data-cfp-dg')); return; }
     if (t.closest('#cfpImg')) { imgPop(true); return; }
     if (t.closest('.nav-item') && !t.closest('[data-view="cashflow-pattern"]')) rulePop(false);
