@@ -23878,22 +23878,31 @@ render();
       const miniRing = (it) => bjRing(it.score, it.color, 46).replace(/<text[^>]*>\s*\/\s*100점\s*<\/text>/, '');
       const b1 = bjI(1); const b2 = bjI(2); const b3 = bjI(3); const b4 = bjI(4); const b5 = bjI(5); const b6 = bjI(6);
       const b15 = { score: Math.round((b1.score + b4.score) / 2), color: '#7fb26d' };
-      const cards = [
-        card('💰', '소득·수입원', '부자 아빠 6 · 근로 외 수입', C.invest, SOFT.invest, miniRing(b6),
+      /* CFP_CARDS3_V1: 유사한 카드를 통합해 5칸 → 3칸(소득·지출 / 자산·투자 / 기록·학습). 통합 점수는 두 점수의 평균 */
+      const pack = (icon, title, sub, color, soft, ringHtml, rows) => rows;
+      const parts = [
+        pack('💰', '소득·수입원', '부자 아빠 6 · 근로 외 수입', C.invest, SOFT.invest, miniRing(b6),
           row('자산 소득(임대·배당·이자)', won(M.assetIncome), share(M.assetIncome, M.totalIncome), M.assetIncome > 0 && M.assetIncome >= L.inc_job ? 'ok' : 'low', 'k_asset') +
           row('급여(직업)', won(L.inc_job), share(L.inc_job, M.totalIncome), 'mid', 'k_job') + bjRow('근로 외 수입 비중', b6.ins[1]), ''),
-        card('🧾', '지출 통제', '부자 아빠 5 · 구독 해지', C.consume, SOFT.consume, miniRing(b5),
+        pack('🧾', '지출 통제', '부자 아빠 5 · 구독 해지', C.consume, SOFT.consume, miniRing(b5),
           row('자산 소득 ÷ 총지출', M.cover < 0 ? '손실' : pct(M.cover), M.cover >= 1 ? '충당' : '부족', M.cover >= 1 ? 'ok' : 'low', 'k_cover') +
           row('중산층 추가 지출', won(midExp), share(midExp, M.spend), midExp ? 'low' : 'ok', 'k_mid') + bjRow('구독·통신 비중', b5.ins[0]), ''),
-        card('⚖️', '자산·부채', '부자 아빠 2 · 자산·부채 구분', '#8fb2dd', '#e1ecf9', miniRing(b2),
+        pack('⚖️', '자산·부채', '부자 아빠 2 · 자산·부채 구분', '#8fb2dd', '#e1ecf9', miniRing(b2),
           row('총부채 ÷ 총자산', pct(totalAst > 0 ? totalLia / totalAst : NaN), totalAst >= totalLia ? '자산 우위' : '부채 우위', totalAst >= totalLia ? 'ok' : 'low', 'k_ratio') +
           row('순자산', won(totalAst - totalLia), '현재', 'mid', 'k_net') + bjRow('총자산 ÷ 총부채', b2.ins[2]), ''),
-        card('📈', '저축·투자 흐름', '부자 아빠 3 · 월급 나누기', '#a99bd6', '#ece8f8', miniRing(b3),
+        pack('📈', '저축·투자 흐름', '부자 아빠 3 · 월급 나누기', '#a99bd6', '#ece8f8', miniRing(b3),
           row('소비·상환·자산 구입', M.mix.map((v) => Math.round(v) + '%').join('·'), '추이', 'mid', 'k_mix') +
           row('자산 구입 합계', won(M.invest), '총소득 ' + pct(M.ofIncome(M.invest), 0), 'mid', 'invest') + bjRow('저축·투자 배분', b3.ins[1]), ''),
-        card('📒', '기록·학습', '부자 아빠 1·4 · 기록, 공부', '#7fb26d', '#e8f3df', miniRing(b15),
+        pack('📒', '기록·학습', '부자 아빠 1·4 · 기록, 공부', '#7fb26d', '#e8f3df', miniRing(b15),
           bjRow('지출 기록일 비율', b1.ins[0]) + bjRow('미분류 금액 비중', b1.ins[1]) + bjRow('교육·도서 지출 개월', b4.ins[0]), ''),
-      ].map((h, i) => h.replace('<div class="bj-card"', '<div class="bj-card" data-bjm-open="bjc:' + ['6', '5', '2', '3', '1,4'][i] + '" role="button" tabindex="0" title="누르면 채점 근거 팝업"')).join('');
+      ];
+      const avg = (x, y, color) => miniRing({ score: Math.round((x.score + y.score) / 2), color });
+      const two = (x, y) => '<div class="cfp-col">' + x + '</div><div class="cfp-col">' + y + '</div>';
+      const cards = [
+        card('💰', '소득·지출', '부자 아빠 6·5 · 수입원, 지출 통제', C.invest, SOFT.invest, avg(b6, b5, C.invest), two(parts[0], parts[1]), ''),
+        card('⚖️', '자산·투자', '부자 아빠 2·3 · 자산·부채, 저축·투자', '#8fb2dd', '#e1ecf9', avg(b2, b3, '#8fb2dd'), two(parts[2], parts[3]), ''),
+        card('📒', '기록·학습', '부자 아빠 1·4 · 기록, 공부', '#7fb26d', '#e8f3df', miniRing(b15), parts[4], ''),
+      ].map((h, i) => h.replace('<div class="bj-card"', '<div class="bj-card' + (i < 2 ? ' cfp-wide' : '') + '" data-bjm-open="bjc:' + ['6,5', '2,3', '1,4'][i] + '" role="button" tabindex="0" title="누르면 채점 근거 팝업"')).join('');
 
       const sel = bsfSelectedSources();
       root.innerHTML = '<div class="bj-page cfp-v2">' +
@@ -23910,7 +23919,7 @@ render();
             (flips ? '<p class="cfp-warn">⚠ 잠정 판정: 보증금 의심 입금 ' + won(M.bigRent) + '을 빼면 「' + altName + '」</p>' : '') +
             '<p class="cfp-note">가족 간 이동 수입 ' + won(M.famIncome) + ' · 지출 ' + won(M.expParts[3]) + ' 제외</p>' + wm +
             '<h3 class="cfp-h3">🏆 먼저 바꿀 것 TOP 3</h3>' + medals + '</section>' +
-        '</div><div class="bj-cards cfp-cards">' + cards + '</div></div>';
+        '</div><div class="bj-cards cfp-cards cfp-3">' + cards + '</div></div>';
     } finally { rendering = false; }
     fit(); drawFlow(); setTimeout(() => { fit(); drawFlow(); }, 200);
   }
@@ -24405,6 +24414,7 @@ render();
   sched();
 })();
 </script>
+<style id="cfp-cards3-css">/* CFP_CARDS3_V1 */#cfpRoot .bj-page .bj-cards.cfp-cards.cfp-3{grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1.15fr)!important}#cfpRoot .cfp-3 .cfp-wide .bj-rows{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px}#cfpRoot .cfp-3 .cfp-col{display:flex;flex-direction:column;justify-content:space-evenly;min-width:0}@media (max-width:1300px){#cfpRoot .bj-page .bj-cards.cfp-cards.cfp-3{grid-template-columns:minmax(0,1fr)!important}}</style>
 </body>
 </html>
 
