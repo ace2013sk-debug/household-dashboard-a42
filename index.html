@@ -24026,19 +24026,14 @@ render();
 (function () {
   'use strict';
   if (!window.p23Rules) return;
-  const KEY = 'bsf.saved.v1:' + location.pathname.split('/').slice(-2)[0];
   const blank = (v) => !v || String(v) === '미분류';
   const won = (n) => Math.round(n).toLocaleString('ko-KR');
-  const esc = (v) => bsfEsc(v);
   const GENERIC = /^(송금 ?내역|출금 ?내역|입금 ?내역|이체 ?내역|송금 수취 내역)$/;
   const RECUR = /관리비|통신|전기|가스|수도|공과금|보험|대출|이자/;
   const addMonth = (m, d) => { const t = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + d, 1); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; };
   const keyOf = (d) => normalize(String(d ?? '')).replace(/(^|[.\s(_])\d{1,2}\s*월\s*(분|치)?/g, '$1').replace(/월세|자동이체|자동/g, '').replace(/[\s.\-_·,()\[\]\/]/g, '');
   const shortOf = (s) => String(s || '').replace(/_.*$/, '').replace(/\.xlsx$/i, '');
   const dayName = (d) => '일월화수목금토'[d.getDay()] + '요일';
-  let loaded = {};
-  const store = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
-  const putStore = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); return true; } catch (e) { return false; } };
   function scan() {
     const all = [];
     bsfState.base.forEach((b, si) => {
@@ -24087,14 +24082,6 @@ render();
     const claim = (l) => l.forEach((x) => mine.add(x.si + ':' + x.i));
     const free = (x) => !mine.has(x.si + ':' + x.i);
     const bucket = (map, k, v) => { if (!map.has(k)) map.set(k, []); map.get(k).push(v); };
-    /* ① 저장해 둔 확정 분류(불러오기를 누른 경우만) */
-    const saved = new Map();
-    all.forEach((x) => { const v = loaded[x.sig]; if (!v) return; if (v.type === x.raw[0] && v.cat === x.raw[1] && v.sub === (x.raw[2] || '미분류') && !v.shift) return; bucket(saved, [x.src, x.raw[0], v.type, v.cat, v.sub].join('\t'), x); });
-    saved.forEach((l, k) => {
-      const [src, from, type, cat, sub] = k.split('\t'); claim(l); const shift = {};
-      l.forEach((x) => { const m = loaded[x.sig].shift; if (m) shift[x.si + ':' + x.i] = m; });
-      make(`P24-SAVED-${shortOf(src)}-${from}-${type}-${cat}-${sub}`, `저장한 확정 분류: ${type} > ${cat} > ${sub} [${shortOf(src)}]`, from, [type, cat, sub, src], l.map((x) => rowOf([x], ['직접 확정해 저장한 분류'])), '저장해 둔 확정 분류를 적용함.', '확실', Object.keys(shift).length ? shift : null);
-    });
     /* ② 금액이 달라지는 정기 지출의 지연, ③ 월말 선납, ④ 수입 지연 입금 */
     const series = new Map();
     all.forEach((x) => { if (free(x) && !x.moved && x.key && !GENERIC.test(x.desc) && ['수입', '지출'].includes(x.type) && Math.abs(x.amt) >= 30000 && (x.type === '지출' ? x.amt < 0 : x.amt > 0)) bucket(series, [x.si, x.type, x.key].join('\t'), x); });
@@ -24167,89 +24154,6 @@ render();
     items.length = 0; keep.concat(added.filter((it) => !rej.has(it.id))).forEach((it) => items.push(it));
   };
 
-  /* ───── 화면 도구 ───── */
-  let note = ''; let isOpen = false; let rows = [];
-  function effective() {
-    const eff = new Map(); bsfModel().items.forEach((it) => it.rows.forEach((r) => (r.fixed || []).forEach(([si, i]) => eff.set(si + ':' + i, it))));
-    const all = scan(); all.forEach((x) => { const it = eff.get(x.si + ':' + x.i); if (it && it.toType) { x.type = it.toType; x.cat = normalize(it.toCat); x.sub = normalize(it.toSub); } }); return all;
-  }
-  function refresh(msg) {
-    note = msg; const keep = new Set(bsfState.approved);
-    bsfState.autoModel = bsfBuildAuto(); bsfState.matches = null; bsfState.selected.clear();
-    const ids = new Set(bsfState.autoModel.items.map((it) => it.id));
-    bsfState.approved = new Set([...keep].filter((id) => ids.has(id)));
-    if (keep.size) bsfCommit(msg); else renderBsf();
-  }
-  function download(name, text, mime) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
-  function approvedEntries() {
-    const m = bsfCompute(); const out = {}; const by = new Map(scan().map((x) => [x.si + ':' + x.i, x]));
-    bsfModel().items.forEach((it) => { if (!bsfState.approved.has(it.id)) return; (m[it.id]?.rows || []).forEach((r) => r.idx.forEach(([si, i]) => { const x = by.get(si + ':' + i); if (!x) return; const v = { type: it.toType, cat: it.toCat, sub: it.toSub || '미분류' }; const s = it.p23Shift && it.p23Shift[si + ':' + i]; if (s) v.shift = s; out[x.sig] = v; })); });
-    return out;
-  }
-  function queue(all) {
-    const g = new Map();
-    all.forEach((x) => { if (!['수입', '지출'].includes(x.type) || !(blank(x.cat) || blank(x.sub))) return; const k = GENERIC.test(x.desc) ? x.sig : [x.src, x.type, x.cat, x.desc].join('\t'); if (!g.has(k)) g.set(k, []); g.get(k).push(x); });
-    return [...g.values()].map((l) => ({ l, amount: l.reduce((a, x) => a + Math.abs(x.amt), 0) })).sort((a, b) => b.amount - a.amount);
-  }
-  function panel() {
-    const all = effective(); const q = queue(all); rows = q.slice(0, 40);
-    const opts = [...new Set(all.filter((x) => !blank(x.cat) && !blank(x.sub)).map((x) => `${x.type} > ${x.cat} > ${x.sub}`))].sort();
-    const dup = new Map(); all.forEach((x) => { if (x.type === '이체') return; if (!dup.has(x.sig)) dup.set(x.sig, []); dup.get(x.sig).push(x); });
-    const dups = [...dup.values()].filter((l) => l.length > 1);
-    const n = Object.keys(store()).length;
-    const table = (head, body) => `<div style="max-height:320px;overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>${head.map((h) => `<th style="text-align:left;position:sticky;top:0;background:#f1f5f9;padding:4px 8px">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
-    const td = (v) => `<td style="padding:3px 8px;border-bottom:1px solid #e2e8f0">${v}</td>`;
-    return `<section id="p24Panel" style="margin:12px 0;padding:12px;border:1px solid #cbd5e1;border-radius:8px">
-      <h3 style="margin:0 0 8px">확정 분류 저장·불러오기</h3>
-      <p style="margin:0 0 8px">승인한 내용을 저장해 두면, 다음 접속 때 「불러오기」 → 「전체 일괄 승인」으로 다시 반영합니다. 저장분 ${won(n)}건</p>
-      <button type="button" class="bsf-btn primary" data-p24="save">승인 내용 저장</button>
-      <button type="button" class="bsf-btn" data-p24="load">저장분 불러오기</button>
-      <button type="button" class="bsf-btn ghost" data-p24="export">저장 파일 내려받기</button>
-      <label class="bsf-btn ghost" style="cursor:pointer">저장 파일 불러오기<input type="file" accept=".json" data-p24-file hidden></label>
-      <button type="button" class="bsf-btn ghost" data-p24="clear">저장분 삭제</button>
-      <span role="status" style="margin-left:8px">${esc(note)}</span>
-      <details data-p24-open ${isOpen ? 'open' : ''} style="margin-top:12px"><summary>직접 분류: 남은 미분류 ${won(q.reduce((a, g) => a + g.l.length, 0))}건 (금액 큰 순 40묶음)</summary>
-        <datalist id="p24Opts">${opts.map((o) => `<option value="${esc(o)}">`).join('')}</datalist>
-        ${table(['내용', '현재 분류', '건수', '금액(원)', '지정 (대분류 선택 후 저장)'], rows.map((g, k) => { const x = g.l[0]; return `<tr>${td(esc(x.desc) + ' <span style="color:#64748b">' + esc(shortOf(x.src)) + (g.l.length === 1 ? ' ' + esc(String(x.row[0]).slice(0, 10)) : '') + '</span>')}${td(esc(`${x.type} > ${x.cat} > ${x.sub || '미분류'}`))}${td(won(g.l.length))}${td(won(g.amount))}${td(`<input list="p24Opts" data-p24-in="${k}" placeholder="타입 > 대분류 > 소분류" style="width:100%;min-width:220px">`)}</tr>`; }).join(''))}
-        <button type="button" class="bsf-btn primary" data-p24="manual">입력한 분류를 제안에 추가</button></details>
-      <details style="margin-top:8px"><summary>중복 의심 ${won(dups.length)}묶음 (자동 삭제하지 않음)</summary>
-        ${table(['일시', '내용', '금액(원)', '건수', '파일'], dups.slice(0, 100).map((l) => { const x = l[0]; return `<tr>${td(esc(String(x.row[0]).slice(0, 10) + ' ' + String(x.row[1]).slice(0, 8)))}${td(esc(x.desc))}${td(won(x.amt))}${td(l.length)}${td(esc(shortOf(x.src)))}</tr>`; }).join(''))}</details>
-      <div style="margin-top:8px"><button type="button" class="bsf-btn ghost" data-p24="sample">정확도 점검 표본 100건 내려받기(CSV)</button></div>
-    </section>`;
-  }
-  function mount() {
-    const root = document.getElementById('bsfRoot'); if (!root || !bsfHasData() || bsfIsWork()) return;
-    const wrap = root.querySelector('.bsf-wrap'); const bar = root.querySelector('#bsfToolbar'); if (!wrap || !bar) return;
-    root.querySelector('#p24Panel')?.remove();
-    try { bar.insertAdjacentHTML('afterend', panel()); } catch (e) { console.error('p24 panel', e); }
-  }
-  const render0 = renderBsf;
-  renderBsf = function () { const r = render0.apply(this, arguments); mount(); return r; };
-  document.addEventListener('toggle', (e) => { if (e.target.matches?.('[data-p24-open]')) isOpen = e.target.open; }, true);
-  document.addEventListener('change', (e) => {
-    const f = e.target.matches?.('[data-p24-file]') && e.target.files[0]; if (!f) return;
-    f.text().then((t) => { try { const v = JSON.parse(t); if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.values(v).every((o) => o && o.type && o.cat)) throw new Error('형식'); putStore({ ...store(), ...v }); loaded = store(); refresh(`파일 ${won(Object.keys(v).length)}건을 불러왔습니다. 승인하면 반영됩니다.`); } catch (err) { note = '불러올 수 없는 파일입니다.'; renderBsf(); } });
-  });
-  document.addEventListener('click', (e) => {
-    const el = e.target.closest?.('[data-p24]'); if (!el) return; const a = el.dataset.p24;
-    if (a === 'save') { const v = approvedEntries(); const n = Object.keys(v).length; if (!n) note = '승인한 항목이 없어 저장하지 않았습니다.'; else note = putStore({ ...store(), ...v }) ? `${won(n)}건을 저장했습니다.` : '브라우저 저장에 실패했습니다. 파일로 내려받아 주세요.'; renderBsf(); }
-    else if (a === 'load') { loaded = store(); const n = Object.keys(loaded).length; if (!n) { note = '저장분이 없습니다.'; renderBsf(); } else refresh(`저장분 ${won(n)}건을 불러왔습니다. 승인하면 반영됩니다.`); }
-    else if (a === 'export') { const v = { ...store(), ...approvedEntries() }; if (!Object.keys(v).length) { note = '내려받을 내용이 없습니다.'; renderBsf(); return; } download('클로드_뱅셀_확정분류.json', JSON.stringify(v), 'application/json'); }
-    else if (a === 'clear') { if (!window.confirm('저장해 둔 확정 분류를 모두 삭제할까요?')) return; try { localStorage.removeItem(KEY); } catch (err) { /* 무시 */ } loaded = {}; refresh('저장분을 삭제했습니다.'); }
-    else if (a === 'manual') {
-      const add = {}; let bad = 0;
-      document.querySelectorAll('[data-p24-in]').forEach((inp) => { const t = inp.value.trim(); if (!t) return; const p = t.split('>').map((s) => s.trim()); if (p.length !== 3 || !['수입', '지출', '이체'].includes(p[0]) || !p[1] || !p[2]) { bad += 1; return; } rows[Number(inp.dataset.p24In)].l.forEach((x) => { add[x.sig] = { type: p[0], cat: p[1], sub: p[2] }; }); });
-      const n = Object.keys(add).length;
-      if (!n) { note = bad ? '「타입 > 대분류 > 소분류」 형식으로 입력해 주세요.' : '입력한 분류가 없습니다.'; renderBsf(); return; }
-      putStore({ ...store(), ...add }); loaded = { ...loaded, ...add };
-      refresh(`${won(n)}건을 「저장한 확정 분류」 제안에 추가했습니다. 승인하면 반영됩니다.${bad ? ` 형식 오류 ${bad}칸은 제외했습니다.` : ''}`);
-    } else if (a === 'sample') {
-      const all = effective().filter((x) => x.type !== '이체'); const step = Math.max(1, all.length / 100); const pick = [];
-      for (let k = 0; k < all.length && pick.length < 100; k += step) pick.push(all[Math.floor(k)]);
-      const q = (v) => { let s = String(v ?? ''); if (/^[=+@]|^-(?!\d)/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
-      download('클로드_뱅셀_정확도점검_100건.csv', '\ufeff' + [['일자', '내용', '금액', '결제수단', '타입', '대분류', '소분류(승인 가정)', '정답 여부(O/X)', '정답 분류']].concat(pick.map((x) => [String(x.row[0]).slice(0, 10), x.desc, x.amt, x.pay, x.type, x.cat, x.sub || '미분류', '', ''])).map((r) => r.map(q).join(',')).join('\r\n'), 'text/csv');
-    }
-  });
 })();
 </script>
 <script id="p25rules-js">
