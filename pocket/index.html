@@ -24316,9 +24316,18 @@ render();
     head += '</tr>';
     const colgroup = `<colgroup><col style="width:${W.b}px"><col style="width:${W.c}px"><col style="width:${W.d}px"><col style="width:${W.d}px"><col style="width:${W.g}px">${cl.map((c) => `<col style="width:${c.m ? W.m : W.s}px">`).join('')}</colgroup>`;
     const fillCss = (s) => (s && s[0] ? `background:${s[0]};` : '') + (s && s[1] ? `color:${s[1]};` : '') + (s && s[2] ? 'font-weight:700;' : '');
+    /* XLR_LEGEND_V1: 총계·①~④ 행 색을 차트 범례(총 소득·근로&사업·주식·부동산) 색에 맞춘다. 대구분은 범례 색 그대로, 나머지 열은 같은 색의 옅은 음영 */
+    const tint = (hex, a) => '#' + [1, 3, 5].map((k) => Math.round(255 - (255 - parseInt(hex.slice(k, k + 2), 16)) * a).toString(16).padStart(2, '0')).join('');
+    const LEG = { '#3F5EE8': '#405DE6', '#E8811A': '#405DE6', '#8A36BD': '#E4336F', '#0A7142': '#FDAF43' };
+    const legend = (r) => {
+      const base = String(r.r) === '7' ? '#0A6B4E' : LEG[r.sb && r.sb[0]];
+      if (!base) return r;
+      const soft = (x) => (x && x[0] && x[0] !== '#F7F8FA' ? [tint(base, r.l === 0 ? 0.28 : 0.11), x[1], x[2]] : x);
+      return { ...r, sb: [base, base === '#FDAF43' ? '#1F2A44' : '#FFFFFF', 1], sc: soft(r.sc), sd: soft(r.sd), sg: soft(r.sg) };
+    };
     let body = '';
     vis.forEach((i) => {
-      const r = ROWS[i]; const kids = hasKids(i); const isOpen = open.has(r.r);
+      const r = legend(ROWS[i]); const kids = hasKids(i); const isOpen = open.has(r.r);
       const tog = kids ? `<button type="button" class="xl-tog" data-xl-row="${r.r}" aria-expanded="${isOpen}" title="${isOpen ? '접기' : '펼치기'}">${isOpen ? '−' : '+'}</button>` : '';
       const h = Math.round((r.l === 0 && /^(7|8|31|141|182|200|210|350|358|359|371)$/.test(String(r.r)) ? 21.95 : 18) * 4 / 3);
       const lab = r.t; const lvl = r.l;
