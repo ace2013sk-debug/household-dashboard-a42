@@ -23114,6 +23114,8 @@ function lineChart(labels,series,opt={}){
     p+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
     s.vals.forEach((v,i)=>{if(v==null)return;p+=`<circle cx="${x(i)}" cy="${y(v)}" r="3.4" fill="${s.color}" stroke="${s.color}" stroke-width="2" data-tip="${s.name} ${labels[i]}\n${fE(v)}"/>`+(opt.recon?`<circle cx="${x(i)}" cy="${y(v)}" r="11" fill="transparent" style="cursor:pointer" data-mi="${i}" data-tip="${s.name} ${labels[i]}\n${fE(v)}\n(클릭: 차이 원인 보기)"/>`:'')});
   });
+  /* A6_RECON3_LABEL_V1: 모든 점에 억 원 수치 표시 · 같은 달에서 큰 값은 점 위, 작은 값은 점 아래 */
+  if(opt.recon)series.forEach((s,k)=>s.vals.forEach((v,i)=>{if(v==null)return;const up=series.every((o,j)=>j===k||o.vals[i]==null||v>o.vals[i]||(v===o.vals[i]&&k<j));p+=`<text x="${i?x(i):x(i)-4}" y="${y(v)+(up?-9:18)}" text-anchor="${i?'middle':'start'}" font-size="11" font-weight="800" fill="${s.color}" stroke="#fff" stroke-width="3" paint-order="stroke" pointer-events="none">${(v/E).toFixed(1)}</text>`}));
   const lgd=legend(series.map(s=>[s.name,s.color]));
   /* A6_RECON3_LEGEND_V1: 3번 월별 차이 「금액 추이」는 범례를 차트 상단 중앙에 둔다(월별 수입·지출 차트와 같은 방식) */
   if(opt.recon)return lgd.replace('<div class="lg">','<div class="lg" style="justify-content:center;margin:2px 0 8px;font-size:13px">')+`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}${p}</svg>`;
@@ -23300,7 +23302,7 @@ VIEWS.recon3=()=>{
   const R=D.recon3,M=R.months,mm=M.slice(1);
   const d3=R.l3.map((v,i)=>i?v-R.l3[i-1]:null),d6=R.l6.map((v,i)=>i?v-R.l6[i-1]:null);
   const df=R.l6.map((v,i)=>v-R.l3[i]);
-  const fm=v=>(v<0?'−':'+')+(Math.abs(v)/1e6).toFixed(1)+'백만',fp=v=>(Math.abs(v)/1e6).toFixed(1)+'백만';
+  const fm=v=>(v<0?'−':'+')+(Math.abs(v)/1e6).toFixed(1)+'백만',fp=v=>(Math.abs(v)/1e6).toFixed(1)+'백만',fk=v=>(v<0?'−':'+')+(Math.abs(v)/1e8).toFixed(2)+'억원';
   const cA=R.comp,dlt=k=>cA[k].map((v,i)=>i?v-cA[k][i-1]:null).slice(1);
   const last=M.length-1,lo=df.indexOf(Math.min(...df)),plSum=R.pl[last]-R.pl[0],stk3=R.st3.reduce((a,b)=>a+b,0);
   const items=[
@@ -23309,10 +23311,10 @@ VIEWS.recon3=()=>{
    {l:'9월 성현 재분류(총변동)',v:585e6,c:'#4fb0ae'}];
   return `<h1>3번 월별 차이</h1><p class="sub">3번 엑셀 가계부 vs 6번 자산·투자 · ${M[0]} ~ ${M[M.length-1]} · 6번 − 3번 (합산, 2025-12 ~ 2026-11)</p>
   <div class="grid g4">
-   <div class="card kpi"><div class="lb">차이 2025-12</div><div class="vl">${fm(df[0])}</div><div class="sb">6번 − 3번 · 개념 차이</div></div>
-   <div class="card kpi"><div class="lb">차이 ${M[last]}</div><div class="vl">${fm(df[last])}</div><div class="sb">최저 ${M[lo]} ${fm(df[lo])}</div></div>
-   <div class="card kpi"><div class="lb">3번 증가분(12→${M[last].slice(5)}월)</div><div class="vl">${fm(R.l3[last]-R.l3[0])}</div><div class="sb">누적 손익 기준</div></div>
-   <div class="card kpi"><div class="lb">6번 증가분(12→${M[last].slice(5)}월)</div><div class="vl">${fm(R.l6[last]-R.l6[0])}</div><div class="sb">총자산−총부채 기준</div></div></div>
+   <div class="card kpi"><div class="lb">차이 2025-12</div><div class="vl">${fk(df[0])}</div><div class="sb">6번 − 3번 · 개념 차이</div></div>
+   <div class="card kpi"><div class="lb">차이 ${M[last]}</div><div class="vl">${fk(df[last])}</div><div class="sb">최저 ${M[lo]} ${fk(df[lo])}</div></div>
+   <div class="card kpi"><div class="lb">3번 증가분(12→${M[last].slice(5)}월)</div><div class="vl">${fk(R.l3[last]-R.l3[0])}</div><div class="sb">누적 손익 기준</div></div>
+   <div class="card kpi"><div class="lb">6번 증가분(12→${M[last].slice(5)}월)</div><div class="vl">${fk(R.l6[last]-R.l6[0])}</div><div class="sb">총자산−총부채 기준</div></div></div>
   <div class="card"><h3>금액 추이 (억 원)</h3><p class="note">3번은 누적 손익(흐름), 6번은 순자산(잔액) · 개념이 달라 수준 차이는 구조적입니다 · 3번 값은 재무 엑셀 11월 최종 「1.리뷰_26년」의 누적 순자산(①~④ 손익 누적)입니다</p>${lineChart(M,[{name:'3번 누적 손익',color:'#405de6',vals:R.l3},{name:'6번 순자산',color:'#e1306c',vals:R.l6}],{recon:1})}</div>
   <div class="card"><h3>3번 누적 · 6번 순자산 · 차이 (백만 원)</h3><p class="note">표 수치 전체를 한 차트에 표시 · 차이 = 6번 순자산 − 3번 누적</p>${divBars(M,[{name:'3번 누적',color:'#405de6',vals:R.l3.map(v=>Math.round(v/1e5)*1e5)},{name:'6번 순자산',color:'#e1306c',vals:R.l6.map(v=>Math.round(v/1e5)*1e5)},{name:'차이 (6번−3번)',color:'#833ab4',sign:true,vals:df.map(v=>Math.round(v/1e5)*1e5)}],{vl:9})}</div>
   <div class="card"><h3>월별 차이 (6번 − 3번, 백만 원)</h3>${divBars(M,[{name:'보고값',color:'#833ab4',vals:df}])}</div>
