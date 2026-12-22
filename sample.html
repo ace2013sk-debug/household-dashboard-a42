@@ -21609,6 +21609,8 @@ function lineChart(labels,series,opt={}){
     p+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
     s.vals.forEach((v,i)=>{if(v==null)return;p+=`<circle cx="${x(i)}" cy="${y(v)}" r="3.4" fill="${s.color}" stroke="${s.color}" stroke-width="2" data-tip="${s.name} ${labels[i]}\n${fE(v)}"/>`});
   });
+  /* A6_RECON3_LABEL_V1: 모든 점에 억 원 수치 표시 · 같은 달에서 큰 값은 점 위, 작은 값은 점 아래 */
+  if(/^3번/.test(series[0]?.name||''))series.forEach((s,k)=>s.vals.forEach((v,i)=>{if(v==null)return;const up=series.every((o,j)=>j===k||o.vals[i]==null||v>o.vals[i]||(v===o.vals[i]&&k<j));p+=`<text x="${i?x(i):x(i)-4}" y="${y(v)+(up?-9:18)}" text-anchor="${i?'middle':'start'}" font-size="11" font-weight="800" fill="${s.color}" stroke="#fff" stroke-width="3" paint-order="stroke" pointer-events="none">${(v/E).toFixed(1)}</text>`}));
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}${p}</svg>`+legend(series.map(s=>[s.name,s.color]));
 }
 function legend(items){return `<div class="lg">${items.map(i=>`<span style="--c:${i[1]}">${i[0]}</span>`).join('')}</div>`}
@@ -21782,20 +21784,21 @@ VIEWS.recon3=()=>{
   const d3=R.l3.map((v,i)=>i?v-R.l3[i-1]:null),d6=R.l6.map((v,i)=>i?v-R.l6[i-1]:null);
   const df=R.l6.map((v,i)=>v-R.l3[i]);
   const fm=v=>(v<0?'−':'+')+(Math.abs(v)/1e6).toFixed(1)+'백만',fp=v=>(Math.abs(v)/1e6).toFixed(1)+'백만';
+  const fk=v=>(v<0?'−':'+')+(Math.abs(v)/1e8).toFixed(2)+'억원';
   const cA=R.comp,dlt=k=>cA[k].map((v,i)=>i?v-cA[k][i-1]:null).slice(1);
   const last=M.length-1,lo=df.indexOf(Math.min(...df)),plSum=R.pl[last]-R.pl[0],stk3=R.st3.reduce((a,b)=>a+b,0);
   const items=[{l:'투자 성격 차이',v:Math.abs(stk3-plSum),c:'#405de6'},{l:'지출 미차감(01~10월, 고정값)',v:R.cfexp,c:'#e1306c'},{l:'3번 항목합 차이',v:8e6,c:'#a0a7b5'}];
   return `<h1>3번 월별 차이</h1><p class="sub">3번 엑셀 가계부 vs 6번 자산·투자 · ${M[0]} ~ ${M[M.length-1]} · 6번 − 3번 (합산, 2025-12 ~ 2026-10)</p>
   <div class="grid g4">
-   <div class="card kpi"><div class="lb">차이 2025-12</div><div class="vl">${fm(df[0])}</div><div class="sb">6번 − 3번 · 개념 차이</div></div>
-   <div class="card kpi"><div class="lb">차이 ${M[last]}</div><div class="vl">${fm(df[last])}</div><div class="sb">최저 ${M[lo]} ${fm(df[lo])}</div></div>
-   <div class="card kpi"><div class="lb">3번 증가분(12→${M[last].slice(5)}월)</div><div class="vl">${fm(R.l3[last]-R.l3[0])}</div><div class="sb">누적 소득 기준</div></div>
-   <div class="card kpi"><div class="lb">6번 증가분(12→${M[last].slice(5)}월)</div><div class="vl">${fm(R.l6[last]-R.l6[0])}</div><div class="sb">총자산−총부채 기준</div></div></div>
-  <div class="card"><h3>금액 추이 (억 원)</h3><p class="note">3번은 누적 소득(흐름), 6번은 순자산(잔액) · 개념이 달라 수준 차이는 구조적입니다 · 3번 값은 3번 엑셀 가계부의 고정 자료입니다</p>${lineChart(M,[{name:'3번 누적 소득',color:'#405de6',vals:R.l3},{name:'6번 순자산',color:'#e1306c',vals:R.l6}])}</div>
+   <div class="card kpi"><div class="lb">차이 2025-12</div><div class="vl">${fk(df[0])}</div><div class="sb">6번 − 3번 · 개념 차이</div></div>
+   <div class="card kpi"><div class="lb">차이 ${M[last]}</div><div class="vl">${fk(df[last])}</div><div class="sb">최저 ${M[lo]} ${fk(df[lo])}</div></div>
+   <div class="card kpi"><div class="lb">3번 증가분(12→${M[last].slice(5)}월)</div><div class="vl">${fk(R.l3[last]-R.l3[0])}</div><div class="sb">누적 손익 기준</div></div>
+   <div class="card kpi"><div class="lb">6번 증가분(12→${M[last].slice(5)}월)</div><div class="vl">${fk(R.l6[last]-R.l6[0])}</div><div class="sb">총자산−총부채 기준</div></div></div>
+  <div class="card"><h3>금액 추이 (억 원)</h3><p class="note">3번은 누적 손익(흐름), 6번은 순자산(잔액) · 개념이 달라 수준 차이는 구조적입니다 · 3번 값은 3번 엑셀 가계부의 고정 자료입니다</p>${lineChart(M,[{name:'3번 누적 손익',color:'#405de6',vals:R.l3},{name:'6번 순자산',color:'#e1306c',vals:R.l6}])}</div>
   <div class="card"><h3>3번 누적 · 6번 순자산 · 차이 (백만 원)</h3><p class="note">표 수치 전체를 한 차트에 표시 · 차이 = 6번 순자산 − 3번 누적</p>${divBars(M,[{name:'3번 누적',color:'#405de6',vals:R.l3.map(v=>Math.round(v/1e5)*1e5)},{name:'6번 순자산',color:'#e1306c',vals:R.l6.map(v=>Math.round(v/1e5)*1e5)},{name:'차이 (6번−3번)',color:'#833ab4',sign:true,vals:df.map(v=>Math.round(v/1e5)*1e5)}],{vl:9})}</div>
   <div class="card"><h3>월별 차이 (6번 − 3번, 백만 원)</h3>${divBars(M,[{name:'보고값',color:'#833ab4',vals:df}])}</div>
-  <div class="card"><h3>월 증감 비교 (백만 원)</h3><p class="note">3번 월 총 소득 vs 6번 순자산 월 증감</p>${divBars(mm,[{name:'3번 월 증감',color:'#405de6',vals:d3.slice(1)},{name:'6번 월 증감',color:'#e1306c',vals:d6.slice(1)}],{line:{name:'증감 차이(6번−3번)',color:'#182033',vals:d6.slice(1).map((v,i)=>v-d3[i+1])}})}</div>
-  <div class="card"><h3>6번 월 증감 구성 (백만 원)</h3><p class="note">자산 구분별 증감 · 부채는 감소를 + 로 표기 · 선은 3번 월 총 소득 (샘플 데이터)</p>${divBars(mm,[{name:'투자성 자산',color:'#405de6',vals:dlt('투자')},{name:'자유입출금',color:'#4fb0ae',vals:dlt('현금')},{name:'부동산·실물',color:'#833ab4',vals:dlt('부동산·실물')},{name:'부채 감소',color:'#fcaf45',vals:dlt('부채').map(v=>-v)},{name:'연금·동산·저축 등',color:'#a0a7b5',vals:d6.slice(1).map((v,i)=>v-(dlt('투자')[i]+dlt('현금')[i]+dlt('부동산·실물')[i]-dlt('부채')[i]))}],{stack:true,line:{name:'3번 월 총 소득',color:'#182033',vals:d3.slice(1)}})}</div>
+  <div class="card"><h3>월 증감 비교 (백만 원)</h3><p class="note">3번 월 손익 vs 6번 순자산 월 증감</p>${divBars(mm,[{name:'3번 월 증감',color:'#405de6',vals:d3.slice(1)},{name:'6번 월 증감',color:'#e1306c',vals:d6.slice(1)}],{line:{name:'증감 차이(6번−3번)',color:'#182033',vals:d6.slice(1).map((v,i)=>v-d3[i+1])}})}</div>
+  <div class="card"><h3>6번 월 증감 구성 (백만 원)</h3><p class="note">자산 구분별 증감 · 부채는 감소를 + 로 표기 · 선은 3번 월 손익 (샘플 데이터)</p>${divBars(mm,[{name:'투자성 자산',color:'#405de6',vals:dlt('투자')},{name:'자유입출금',color:'#4fb0ae',vals:dlt('현금')},{name:'부동산·실물',color:'#833ab4',vals:dlt('부동산·실물')},{name:'부채 감소',color:'#fcaf45',vals:dlt('부채').map(v=>-v)},{name:'연금·동산·저축 등',color:'#a0a7b5',vals:d6.slice(1).map((v,i)=>v-(dlt('투자')[i]+dlt('현금')[i]+dlt('부동산·실물')[i]-dlt('부채')[i]))}],{stack:true,line:{name:'3번 월 손익',color:'#182033',vals:d3.slice(1)}})}</div>
   <div class="card"><h3>차이 원인별 규모 (백만 원)</h3><p class="note">참고 규모이며 항목 간 중복이 있어 합산하지 않습니다 · 지출·투자는 참고 수치</p>${hbars(items,v=>fp(v))}<p style="margin:8px 0 0;font-size:12px;color:#7a8399">그 외: 기준일 차이(3번 월 합계 vs 6번 월중 스냅샷), 시점 차이 [확인 필요]</p></div>`};
 /* ===== 렌더 ===== */
 function render(){
@@ -21828,7 +21831,7 @@ const QA=[
  ['부채는 어떻게 구성되나요?',()=>{let d=0,f=0;OWN.forEach(o=>{const s=loanSplit(o);d+=s.dep;f+=s.fin});return `총부채 ${fE(d+f)} 중 '전세 보증금' 항목이 ${fE(d)}, 금융 대출이 ${fE(f)}입니다. 보증금 항목의 성격은 확인이 필요합니다.`}],
  ['지출 미분류 비중은?',()=>{const j=D.cf.o['엄마'],s=D.cf.o['아빠'];return `최근 ${D.cf.months.length}개월 기준 엄마 ${pct(sum(j.unclass),sum(j.expense)).toFixed(0)}%, 아빠 ${pct(sum(s.unclass),sum(s.expense)).toFixed(0)}%입니다.`}],
  ['순자산이 가장 낮았던 달은?',()=>OWN.map(o=>{const m=D.months.filter(x=>D.nw[o][x]).sort((a,b)=>D.nw[o][a].net-D.nw[o][b].net)[0];return `${o} ${m} (${fE(D.nw[o][m].net)})`}).join(', ')+'입니다. 원본 값 기준입니다.'],
- ['3번과 월별 차이는?',()=>{const R=D.recon3,d=R.l6.map((v,i)=>v-R.l3[i]);return `${R.months[R.months.length-1]} 기준 6번 − 3번은 ${fE(d[d.length-1])}입니다 (2025-12 ${fE(d[0])}). 3번은 누적 소득, 6번은 잔액이라 수준이 아닌 월 증감으로 비교해야 합니다. '3번 월별 차이' 메뉴를 확인하십시오.`}],
+ ['3번과 월별 차이는?',()=>{const R=D.recon3,d=R.l6.map((v,i)=>v-R.l3[i]);return `${R.months[R.months.length-1]} 기준 6번 − 3번은 ${fE(d[d.length-1])}입니다 (2025-12 ${fE(d[0])}). 3번은 누적 손익, 6번은 잔액이라 수준이 아닌 월 증감으로 비교해야 합니다. '3번 월별 차이' 메뉴를 확인하십시오.`}],
  ['3번과 무엇이 다른가요?',()=>'3번은 소득·지출 흐름(2019~2026), 이 화면은 자산·부채·투자 구성(스냅샷)을 보여 줍니다. 순자산은 기준월이 달라 대사가 필요합니다.']
 ];
 const KW=[[/순자산|합산/,0],[/증가|엄마/,1],[/집중|가상전자|투자/,2],[/이자|금리|대출/,3],[/부채|보증금/,4],[/미분류|지출/,5],[/이상|급락/,6],[/월별.*차이|차이.*월별|대사/,7],[/3번|차이|다른/,8]];
