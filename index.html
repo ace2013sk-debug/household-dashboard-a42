@@ -20843,7 +20843,7 @@ body .sidebar .brand{flex-shrink:0}
   function showTx(name,records,amountOf,{period=periodLabel(),shown}={}){
     const total=sum(records,amountOf);
     const rows=records.slice().sort((a,b)=>total<0?amountOf(a)-amountOf(b):amountOf(b)-amountOf(a));
-    show({parts:[period,sourceLabel(),name,`${krw.format(rows.length)}건`,`합계 ${shown?shown(total):fmtMoney(total)}`],headers:TX_HEADERS,rows,total,
+    show({parts:[period,sourceLabel(),ovSel().label,name,`${krw.format(rows.length)}건`,`합계 ${shown?shown(total):fmtMoney(total)}`],headers:TX_HEADERS,rows,total,
       values:(r)=>[r.dateLabel||r.date||'-',r.member||ownerNameFromSource(r.sourceName)||'-',r.type||'-',window.p22PocketOf(r),r.mainCat||'-',r.subCat||'-',r.desc||r.payment||'-',amountOf(r),r.payment||'-']});
   }
   function showTable(parts,headers,data,numCols,total){
@@ -20851,7 +20851,8 @@ body .sidebar .brand{flex-shrink:0}
   }
   window.__a6Pop=(parts,headers,data,numCols,total)=>{showTable(parts,headers,data,numCols,total);if(rawPopupState){rawPopupState.pageSize=Math.max(rawPopupState.pageSize,data.length);renderRawDataPopupPage();}}; // A6_RECON3_POP_V1: 3번 월별 차이 iframe에서 호출
 
-  const txRows=(kind)=>{const sel=filteredTransactionRecords(dashboardData);return ['income','expense'].includes(kind)?sel.filter((r)=>normalize(r?.type||'')===typeDetailConfigs[kind].typeLabel):sel.filter((r)=>isTypeDetailRecord(r,kind));};
+  const ovSel=()=>window.p22OvSel?window.p22OvSel():{data:dashboardData,label:''};
+  const txRows=(kind)=>{const sel=filteredTransactionRecords(ovSel().data);return ['income','expense'].includes(kind)?sel.filter((r)=>normalize(r?.type||'')===typeDetailConfigs[kind].typeLabel):sel.filter((r)=>isTypeDetailRecord(r,kind));};
   const amountFor=(kind)=>(r)=>typeRecordAmount(r,kind);
   const netAmount=(r)=>normalize(r.type)==='수입'?typeRecordAmount(r,'income'):(expenseSignMode==='raw'?1:-1)*typeRecordAmount(r,'expense');
   const netRows=()=>[...txRows('income'),...txRows('expense')];
@@ -20860,7 +20861,7 @@ body .sidebar .brand{flex-shrink:0}
 
   // 핵심 요약 「연 평균 · 대비」: 카드와 같은 월별 계열의 평균
   function showSeriesAverage(kind){
-    const d=buildTypeDetailData(kind,dashboardData);
+    const d=buildTypeDetailData(kind,ovSel().data);
     const hidden=new Set(d.hiddenMajors||[]);
     const series=d.showOnlyTotal===true?(d.majorMonthSeries||[]):(d.majorMonthSeries||[]).filter((s)=>!hidden.has(s.name));
     const labels=d.monthLabels||[];
@@ -20868,7 +20869,7 @@ body .sidebar .brand{flex-shrink:0}
     const avg=sum(byMonth,(x)=>x[1])/Math.max(1,labels.length);
     const now=sum(txRows(kind),amountFor(kind));
     const disp=displayFor(kind);
-    showTable([KIND_NAME[kind],`표시 ${labels.length}개월 월 합계의 평균`,`선택 기간 ${disp(now)}`,`대비 ${disp(now-avg)}`,`평균 ${disp(avg)}`],['월','월 합계(원)'],byMonth.map(([l,v])=>[l,won(v)]),[1],avg);
+    showTable([ovSel().label,KIND_NAME[kind],`표시 ${labels.length}개월 월 합계의 평균`,`선택 기간 ${disp(now)}`,`대비 ${disp(now-avg)}`,`평균 ${disp(avg)}`],['월','월 합계(원)'],byMonth.map(([l,v])=>[l,won(v)]),[1],avg);
   }
   const selectedMonths=()=>{const m=ledgerCashflowData(dashboardData,'selected').months||[];return m.length?m:[...selectedTransactionMonthKeys(dashboardData)].sort();};
   // 지출 금액 「월평균」
@@ -20880,10 +20881,10 @@ body .sidebar .brand{flex-shrink:0}
   }
   // 추정 저축액: 연도별 수입 − 지출
   function showSavingYears(){
-    const inc=txRows('income'),exp=txRows('expense'),k=currentPeriodKpiData(dashboardData);
+    const inc=txRows('income'),exp=txRows('expense'),k=currentPeriodKpiData(ovSel().data);
     const years=[...new Set(selectedMonths().map((m)=>String(m).slice(0,4)))];
     const data=years.map((y)=>{const i=sum(inc.filter((r)=>String(keyOf(r)).startsWith(y)),amountFor('income'));const e=sum(exp.filter((r)=>String(keyOf(r)).startsWith(y)),amountFor('expense'));return [`${y}년`,won(i),won(expenseDisplayAmount(e)),won(expenseSignMode==='raw'?i+e:i-e)];});
-    showTable([periodLabel(),sourceLabel(),'추정 저축액',`저축 비율 ${fmtPct(k.rate||0)}`,`연 평균 ${fmtMoney(annualAverageAmount(k.net,k.yearCount))}`],['연도','수입(원)','지출(원)','저축액(원)'],data,[1,2,3],k.net);
+    showTable([periodLabel(),sourceLabel(),ovSel().label,'추정 저축액',`저축 비율 ${fmtPct(k.rate||0)}`,`연 평균 ${fmtMoney(annualAverageAmount(k.net,k.yearCount))}`],['연도','수입(원)','지출(원)','저축액(원)'],data,[1,2,3],k.net);
   }
   function showCategorySummary(kind,level){
     const d=buildTypeDetailData(kind,dashboardData);
@@ -23548,6 +23549,14 @@ render();
     (pkMerge ? ['M', '③', '④'] : ['①', '②', '③', '④']).forEach((k) => { if (!pkHidden.has(k)) { if (k === 'M') { v.add('①'); v.add('②'); } else v.add(k); } });
     return v.size === 4 ? null : v;
   }
+  /* PK_CARDPOP_V1: 범례에서 고른 주머니만 남긴 데이터(카드 숫자와 팝업이 같은 데이터를 씀) */
+  window.p22OvSel = () => {
+    const V = activeView === 'overview' ? ovVisible() : null;
+    if (!V) return { data: dashboardData, label: '' };
+    const keep = dashboardData.transactionRecords.filter((r) => r.type !== '수입' && r.type !== '지출');
+    const label = (pkMerge ? ['M', '③', '④'] : ['①', '②', '③', '④']).filter((k) => !pkHidden.has(k)).map((k) => (k === 'M' ? '① 근로 + ② 사업' : pkName(k))).join(' + ');
+    return { data: { ...dashboardData, transactionRecords: keep.concat(chartRecords().filter((r) => V.has(r.pk))) }, label: label || '선택 없음' };
+  };
   const baseRUK = renderUnifiedPeriodKpis;
   renderUnifiedPeriodKpis = function (data = dashboardData) {
     const V = activeView === 'overview' && data === dashboardData ? ovVisible() : null;
@@ -23588,7 +23597,9 @@ render();
         if (!inc && !exp) return; /* 해당 항목이 없는(0) 주머니는 막대·수치를 그리지 않음 */
         const col = PKG[i][3]; const net = inc - exp; const cx = gx + 5 + slot * i + slot / 2; const [hi, lo] = ext[i];
         const yT = Y(hi * sc); const yB = Y(lo * sc); const yN = Y(net * sc); const alt = i % 2 ? 11 : 0;
-        g += `<rect x="${cx - bw / 2}" y="${Math.min(yT, yB)}" width="${bw}" height="${Math.max(2, Math.abs(yB - yT))}" fill="#fff" fill-opacity=".55" stroke="${col}" stroke-opacity=".5" stroke-width="0.8" data-pkc="${gkey}|${PKG[i][0]}|net" style="cursor:pointer"></rect>`;
+        g += `<rect x="${cx - bw / 2}" y="${Math.min(yT, yB)}" width="${bw}" height="${Math.max(2, Math.abs(yB - yT))}" fill="#fff" fill-opacity=".55" stroke="${col}" stroke-opacity=".5" stroke-width="0.8" pointer-events="none"></rect>`;
+        /* PK_BOXHIT_V1: 바깥 상자는 0선 위 = 수입, 아래 = 지출 내역 · 안쪽 채운 막대만 손익 내역 */
+        [['inc', Math.min(yT, y0), y0], ['exp', y0, Math.max(yB, y0)]].forEach(([kd, a, b]) => { if (b - a > 0.5) g += `<rect x="${cx - bw / 2}" y="${a}" width="${bw}" height="${b - a}" fill="transparent" data-pkc="${gkey}|${PKG[i][0]}|${kd}" style="cursor:pointer"></rect>`; });
         g += `<rect x="${cx - fw / 2}" y="${Math.min(y0, yN)}" width="${fw}" height="${Math.max(1.5, Math.abs(yN - y0))}" fill="${col}" data-pkc="${gkey}|${PKG[i][0]}|net" style="cursor:pointer"></rect>`;
         const lab = (y, t, sz, wt, kd) => { if (kd === 'net') { const w = String(t).length * 8.6 + 4; const dir = net < 0 ? 1 : -1; for (let n = 0; n < 8 && placed.some((q) => Math.abs(q[0] - cx) < (q[2] + w) / 2 && Math.abs(q[1] - y) < 17); n += 1) y += dir * 17; placed.push([cx, y, w]); netBoxes.push([cx, y, w]); } const out = `<text x="${cx}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="${wt}" fill="${col}" ${kd === 'net' ? halo.replace('stroke-width="3"', 'stroke-width="4"') : halo} data-pkc="${gkey}|${PKG[i][0]}|${kd}" style="cursor:pointer">${t}</text>`; if (kd === 'net') { netTop += out; return ''; } return out; };
         const gapUp = net >= 0 ? yN - yT : 99; const gapDn = net < 0 ? yB - yN : 99;
