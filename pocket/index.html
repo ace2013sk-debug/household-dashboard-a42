@@ -19304,6 +19304,24 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         const tbl = '<table style="border-collapse:collapse;margin-top:15px;width:100%"><thead><tr><th style="' + thS + ';text-align:left">지표</th><th style="' + thS + '">현재 값</th><th style="' + thS + '">점수</th><th style="' + thS + ';text-align:left">채점 근거</th><th style="' + thS + ';text-align:left">올리는 방법</th></tr></thead><tbody>' + rowsH + '</tbody></table>';
         return { title: '🧾 ' + its.map((x) => x.name).join(' · ') + ' 채점 근거', sub: its.map((x) => '부자 아빠 ' + x.id + '번 ' + x.score + '점').join(' · ') + ' · ' + vrPeriodLabel(R.c.keys) + ' · 월별 점수 추이', body: chart, tbl, foot: '지표별 점수는 이 에이전트의 RAW DATA·자산·부채에서 자동 계산한 값입니다. 자산·부채 지표는 최신 기준이라 월마다 같은 값입니다 [확인 필요].', kind: 'bjc' };
       }
+      /* P22_WORKMULT_POP_V1: 「우량 자산 배수」 도넛 상세 — 계산식·월별 근로 손익·해석 주의점 */
+      if (kind === 'wm') {
+        const D = window.cfpWm; const R = D && D.w ? D.w.rows : []; const won = (v) => fmtMoney(Math.round(v));
+        const lb = R.map((r) => r.m.slice(2, 4) + '.' + r.m.slice(5, 7)); const mv = R.map((r) => Math.round(r.net / 100000) / 10);
+        const chart = R.length ? bjLineChart({ labels: lb, series: [{ name: '근로 손익', color: '#405DE6', bold: true, vals: mv, fmt: (v) => v + '백만원', lab: (v) => String(v) }], min: Math.floor(Math.min(0, ...mv) / 25) * 25, max: Math.max(25, Math.ceil(Math.max(...mv) / 25) * 25), aria: '월별 근로 손익 꺾은선 차트(백만원)' }) : '<p>월별 자료가 없습니다.</p>';
+        let cum = 0;
+        const line = (name, vals, bold) => '<tr><td style="' + tdS + ';text-align:left;font-weight:700;white-space:nowrap">' + name + '</td>' + vals.map((v) => '<td style="' + tdS + ';font-size:15px;padding:5px 8px' + (bold ? ';font-weight:700' : '') + '">' + Math.round(v / 10000).toLocaleString('ko-KR') + '</td>').join('') + '</tr>';
+        const tbl = R.length ? '<table style="border-collapse:collapse;margin-top:15px"><thead><tr><th style="' + thS + ';text-align:left">(만원)</th>' + lb.map((l) => '<th style="' + thS + ';font-size:15px;padding:5px 8px">' + l + '</th>').join('') + '</tr></thead><tbody>' + line('근로 수입', R.map((r) => r.inc)) + line('근로 지출', R.map((r) => r.exp)) + line('근로 손익', R.map((r) => r.net), true) + line('누적 손익', R.map((r) => (cum += r.net)), true) + '</tbody></table>' : '';
+        const big = R.reduce((a, r) => (!a || r.net > a.net ? r : a), null); const total = D && D.w ? D.w.net : 0;
+        const li = (t) => '<div style="margin-top:4px">• ' + t + '</div>';
+        const how = D ? '<div style="font-size:17px;line-height:1.5;margin-bottom:10px">' +
+          li('<b>계산식</b> 순자산 ' + won(D.nw) + ' (총자산 ' + won(D.ast) + ' − 총부채 ' + won(D.lia) + ') ÷ 근로 손익 ' + won(total) + ' = <b>' + (D.v === null ? '계산 안 함 (' + D.why + ')' : D.v.toFixed(1) + '배') + '</b>') +
+          li('<b>의미(가설)</b> 한정된 근로 현금 흐름으로 우량 자산을 많이 가질수록 부자 아빠에 가까움') +
+          (big && total > 0 ? li('<b>월 편차</b> 가장 큰 달 ' + big.m.replace('-', '.') + ' ' + won(big.net) + ' = 12개월 합계의 ' + Math.round(big.net / total * 100) + '%') : '') +
+          li('<b>주의</b> 근로 손익이 줄어도 배수는 커짐 · 순자산에는 소득을 만들지 않는 자산도 포함') +
+          (D.part ? li('<b>성현·지혜를 모두 선택해야 배수를 계산</b> (순자산은 가구 전체 기준)') : '') + '</div>' : '';
+        return { title: '📈 우량 자산 배수 상세', sub: '순자산 ÷ 근로 손익(최근 ' + R.length + '개월) · 월별 근로 손익(백만원)', body: how + chart, tbl, foot: '순자산은 현재 잔액이며 월별 이력은 반영하지 않았습니다. 도넛은 ' + (D ? D.full : 100) + '배에서 가득 차며, 이 기준은 임시 값입니다 [확인 필요].', kind: 'wm' };
+      }
       if (kind === 'cfp') {
         const D = window.cfpMonthly(); const real = D.vals.filter((v) => v !== null);
         const note = real.length ? '최고 ' + Math.max(...real).toFixed(0) + '% · 최저 ' + Math.min(...real).toFixed(0) + '% · 평균 ' + (real.reduce((a, v) => a + v, 0) / real.length).toFixed(0) + '%' : '월별 지출 없음';
@@ -19928,8 +19946,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   /* P22_WORKMULT_V1: 근로(①) 손익 최근 12개월 합계 = 핵심 요약 차트 「합계 12개월」의 근로 안쪽 막대 값 */
   window.p22Work12 = () => {
     const seg = segments(); const months = [...new Set(chartRecords().map((r) => r.monthKey).filter(Boolean))].sort().slice(-12);
-    const net = months.reduce((a, m) => a + ((seg[`수입|${m}`] || {})['①'] || 0) - ((seg[`지출|${m}`] || {})['①'] || 0), 0);
-    return { months, net };
+    const rows = months.map((m) => { const inc = (seg[`수입|${m}`] || {})['①'] || 0; const exp = (seg[`지출|${m}`] || {})['①'] || 0; return { m, inc, exp, net: inc - exp }; });
+    return { months, net: rows.reduce((a, r) => a + r.net, 0), rows };
   };
   const segmentsPlugin = {
     id: 'p22PkSegments',
@@ -23825,12 +23843,14 @@ render();
       const wm = (() => {
         let w = null; try { w = window.p22Work12 ? window.p22Work12() : null; } catch (e) { w = null; }
         const nw = totalAst - totalLia; const part = !!bsfSelectedSources(); /* 순자산은 가구 전체이므로 한 사람만 선택하면 계산하지 않음 */
-        const ok = !part && !!w && w.months.length === 12 && w.net > 0;
+        const ok = !part && !!w && w.months.length === 12 && w.net > 0 && nw > 0;
+        const why = ok ? '' : part ? '성현·지혜를 모두 선택하면 계산' : (!w || w.months.length < 12) ? '근로 손익 12개월 자료 부족' : w.net <= 0 ? '근로 손익(12개월)이 마이너스라 계산 불가' : '순자산이 마이너스라 계산 불가';
         const v = ok ? nw / w.net : null; const show = v === null ? '-' : String(Math.round(v));
         const svg = ring(v === null ? 0 : Math.max(0, Math.min(100, v / WM_FULL * 100)), '#405DE6', 88)
           .replace(/(<text[^>]*>)[^<]*(<\/text>)/, '$1' + show + '$2').replace(/충당 %|비중 %/, '배').replace(/aria-label="[^"]*"/, 'aria-label="순자산은 근로 손익의 ' + show + '배"');
-        return '<div class="bj-totalrow cfp-wm" title="순자산 ÷ 근로 손익(최근 12개월) · 도넛은 ' + WM_FULL + '배에서 가득 참">' + svg + '<div><div class="bj-grade" style="background:#405DE6">우량 자산 배수</div><p>' +
-          (v === null ? (part ? '성현·지혜를 모두 선택하면 계산' : '근로 손익(12개월)이 0 이하이거나 자료 부족') : '순자산이 근로 손익의 <b>' + v.toFixed(1) + '배</b>') + '</p></div></div>' +
+        window.cfpWm = { nw, ast: totalAst, lia: totalLia, w, part, v, why, full: WM_FULL };
+        return '<div class="bj-totalrow cfp-wm" data-bjm-open="wm" role="button" tabindex="0" title="누르면 계산 근거와 월별 근로 손익을 팝업으로 확인">' + svg + '<div><div class="bj-grade" style="background:#405DE6">우량 자산 배수</div><p>' +
+          (v === null ? why : '순자산이 근로 손익의 <b>' + v.toFixed(1) + '배</b>') + '</p></div></div>' +
           (part ? '' : '<p>순자산 <b>' + won(nw) + '</b> ÷ 근로 손익 <b>' + (w ? won(w.net) : '-') + '</b></p>');
       })();
 
