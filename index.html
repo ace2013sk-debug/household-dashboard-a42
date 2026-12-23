@@ -25118,7 +25118,7 @@ render();
   /* P6: 앞 질문 이어받기 */
   const PERIOD_RE = /(?:(?:20)?\d{2}\s*년(?:도)?|올해|작년|재작년|\d{1,2}\s*월|상반기|하반기|[1-4]\s*분기|지난\s*달|이번\s*달|최근\s*\d+\s*개?(?:월|달))/g;
   function resolve(q) {
-    if (/^\s*(?:방금|위|이전)\s*(?:답|결과|내용)?.*(?:표|정리)/.test(q)) return { table: true };
+    if (/^\s*(?:(?:방금|위|이전)\s*(?:답|결과|내용)?.*)?(?:표로\s*정리|표로\s*보여)/.test(q) || /^\s*(?:방금|위|이전)\s*(?:답|결과|내용)?.*(?:표|정리)/.test(q)) return { table: true };
     if (/그\s*(?:호점|지점)/.test(q) && !CTX.top) return { none: true };
     if (!CTX.q) return /^\s*(?:그럼|그러면|그\s*(?:호점|항목|달))/.test(q) ? { none: true } : { q };
     let m;
@@ -25168,16 +25168,205 @@ render();
     let lines = r.text.split('\n');
     const zero = /^\d{4}년(?: \d{1,2}월)?\s+0원$/;
     const i = lines.findIndex((x) => /^\d{4}년(?: \d{1,2}월)?\s+-?[\d,]/.test(x));
-    if (i >= 0 && zero.test(lines[i])) { let j = i; while (j < lines.length && zero.test(lines[j])) j += 1; lines.splice(i, j - i); lines.splice(i, 0, '(기록이 없는 앞 기간은 생략)'); }
+    if (!r.keep && i >= 0 && zero.test(lines[i])) { let j = i; while (j < lines.length && zero.test(lines[j])) j += 1; lines.splice(i, j - i); lines.splice(i, 0, '(기록이 없는 앞 기간은 생략)'); }
     if (D.mode === 'ledger') {
       const Y = p.ys.length ? p.ys[p.ys.length - 1] : D.Y1;
       const sp = txs(D).filter((t) => t.type === '지출' && t.y === Y), all = -sum(sp.map((t) => t.amt)), un = -sum(sp.filter((t) => /미분류/.test(t.cat)).map((t) => t.amt));
       if (all > 0 && un / all > 0.3 && !/자산|대출|급여|금리|양도/.test(r.interp) && /생활비|구분별|지출을|이자·월세|명절|고정|저축률|세 줄|현금|연말|월평균 지출|적자|요일|결제자|원인 분석|100만원|비중/.test(r.interp + q)) lines.push(`※ ${Y}년 지출의 ${pc(un / all)}가 「미분류」라 항목·비중·비교 결과는 참고용입니다. 「뱅셀 수정」에서 분류를 승인하면 정확해집니다.`);
       if (/월평균 지출보다|적자인 달/.test(r.interp)) { const n = partial(D, { keys: yKeys(D, Y) }); if (n && !r.text.includes(n)) lines.push(`${n} 진행 중인 달이 포함되어 있습니다.`); }
     }
+    if (D.mode === 'xl' && /수입|남은 돈|남는 돈|저축/.test(`${r.interp} ${q}`) && /(?:^|[\s(])-[\d,]{4,}원|-[\d,]+만원|−[\d.]+억/.test(r.text) && /수입\s*(?:합계는\s*)?-|4분기\s+-/.test(r.text)) lines.push('※ 수입이 음수인 구간은 주식 등 투자 손실이 수입 항목에 반영된 결과입니다.');
     r.text = lines.join('\n');
     return r;
   }
+  /* ───── 부업·중고거래 + 보강 질문 (r19) ───── */
+  const DG = (t) => /당근/.test(`${t.desc} ${t.c0} ${t.cat}`) && !/당근\s*(?:케이크|주스|라페|페이|계좌)/.test(t.desc);
+  const SIDE = {
+    '당근 판매': (t) => DG(t) && t.amt >= 100 && t.type !== '지출' && !/환불/.test(t.desc),
+    '앱테크·미션': (t) => !DG(t) && t.type === '수입' && t.amt > 0 && (t.cat === '앱테크' || /미션|리워드|앱테크/.test(t.desc)),
+    '캐시백·포인트': (t) => !DG(t) && t.type !== '지출' && t.amt > 0 && /캐시백|포인트/.test(t.desc) && !(t.cat === '앱테크' || /미션|리워드|앱테크/.test(t.desc)),
+  };
+  const buyT = (t) => DG(t) && t.amt <= -100;
+  const getAsset = () => (typeof dashboardData !== 'undefined' && dashboardData && dashboardData.asset) || (window.dashboardData && window.dashboardData.asset) || {};
+  const CATS = {
+    장보기: (t) => /장보기|식재료/.test(t.cat), 외식비: (t) => /외식/.test(t.cat) || (t.c0 === '식비' && !/식재료/.test(t.cat)),
+    식비: (t) => /외식|장보기/.test(t.cat) || /^식비$/.test(t.c0) || t.cat === '식비', 교통비: (t) => /교통/.test(`${t.c0} ${t.cat}`),
+    주유비: (t) => /주유/.test(t.cat), 통행료: (t) => /통행료/.test(t.cat) || /통행료|하이패스/.test(t.desc), 구독비: (t) => /구독/.test(t.cat),
+    통신비: (t) => /통신(?!.*관리)|휴대폰/.test(t.cat), 용돈: (t) => /용돈/.test(t.cat), 경조사비: (t) => /경조/.test(`${t.c0} ${t.cat}`),
+    편의점: (t) => t.cat === '편의점' || /세븐일레븐|GS\s?25|지에스\s?25|씨유|(?:^|[^A-Za-z])CU(?![A-Za-z])|이마트\s?24|미니스톱|편의점/i.test(t.desc),
+    '병원·약국': (t) => /의료|병원비|^건강$/.test(`${t.c0}`) || /의료|병원|약국|의원/.test(t.cat) || /약국|병원|의원|치과/.test(t.desc),
+    세금: (t) => /세금|양도소득세/.test(t.cat),
+  };
+  function extra(q, D, p) {
+    const all = txs(D), Y1 = D.Y1;
+    const per = (def) => (p.ys.length || p.ms.length || p.recent ? single(D, p, 'cur') : def === 'all' ? span(D, Array.from({ length: Y1 - D.Y0 + 1 }, (_, i) => D.Y0 + i), []) : span(D, [Y1], []));
+    const inK = (ks) => { const s = new Set(ks); return all.filter((t) => s.has(t.k)); };
+    const tot = (l) => sum(l.map((t) => Math.abs(t.amt))), net = (l) => -sum(l.map((t) => t.amt));
+    const ml = (k) => `${Math.floor(k / 100)}년 ${k % 100}월`;
+    const note = (P) => partial(D, P);
+    const P = per(), keys = P.keys, L = P.label;
+    const top = (l, f, n) => [...l].sort((a, b) => f(b) - f(a)).slice(0, n);
+    const lines = (l) => l.map(txLine);
+    const listOut = (title, l, label, max) => D2(title, [l.length ? `결론: ${label} ${l.length}건 ${won(tot(l))}입니다.` : `결론: ${label} 기록이 없습니다.`, '', ...lines(l.slice(0, max || 15)), l.length > (max || 15) ? `… 나머지 ${l.length - (max || 15)}건은 표를 확인해 주세요.` : null, D.mode === 'ledger' && p.ys.includes(D.Y0) ? `※ 이 화면의 자료는 ${D.Y0}년 ${D.M0}월부터입니다.` : null, /판매/.test(title) ? '※ 「환불」이 적힌 거래와 지출 취소분은 판매에서 제외했습니다.' : null], l.length ? txTable(l) : undefined);
+
+    /* 부업 */
+    const side = /당근|중고\s*거래|부업|앱테크|캐시백|포인트(?:로)?\s*(?:받|수입)|그\s*부업/.test(q);
+    if (side && !/번개장터/.test(q)) {
+      const dgAll = all.filter(DG), has당근 = dgAll.length > 0;
+      const rows = (name, ks) => inK(ks).filter(SIDE[name]);
+      const kinds = Object.keys(SIDE).filter((k) => all.some(SIDE[k]));
+      const sideRows = (ks) => inK(ks).filter((t) => kinds.some((k) => SIDE[k](t)));
+      const inc = (ks) => tot(sideRows(ks));
+      const basis = `※ 부업 수입 = ${kinds.join(' + ') || '당근 판매'} (원장 기준, 환불·1원 인증 제외${D.mode === 'xl' ? ', 쉐어·A&B는 제외' : ''}).`;
+      let kind = /당근|중고/.test(q) ? '당근 판매' : /앱테크|미션/.test(q) ? '앱테크·미션' : /캐시백|포인트/.test(q) ? '캐시백·포인트' : /그\s*부업/.test(q) ? CTX.kind || '' : '';
+      if (/당근|중고/.test(q) && !has당근) return D2('당근 거래', ['결론: 이 화면의 RAW DATA에는 당근 거래 기록이 없습니다.', kinds.length ? `대신 확인되는 부업 수입은 ${kinds.join(', ')}입니다. ${L} 합계는 ${won(inc(keys))}입니다.` : null]);
+      const metric = (ks) => (kind ? tot(rows(kind, ks)) : inc(ks));
+      const name = kind || '부업 수입';
+      const monthly = (ks) => ks.map((k) => [ml(k), metric([k])]);
+      const mt = (ks, extraLines, title) => { const m = monthly(ks); return D2(title || `${L} ${name} 월별`, [...extraLines, '', ...(m.length > 14 ? [] : m.map((x) => `${x[0]}  ${won(x[1])}`)), `합계 ${won(sum(m.map((x) => x[1])))}`, note({ keys: ks }), basis], tbl(['월', name], m.map((x) => [x[0], nf(x[1])]))); };
+      const sg = (l) => ({ s: tot(l.filter(SIDE['당근 판매'])), b: tot(l.filter(buyT)) });
+
+      if (/A\s*&\s*B/i.test(q)) return null;
+      if (/세\s*줄|요약/.test(q)) { const prev = keys.map((k) => k - 100).filter((k) => has(D, Math.floor(k / 100), k % 100)); const g = sg(inK(keys)); const by = kinds.map((k) => [k, tot(rows(k, keys))]).sort((a, b) => b[1] - a[1]); return D2(`${L} 부업 세 줄 요약`, [`① 부업 수입 ${won(inc(keys))} (전년 같은 기간 ${won(inc(prev))})`, `② 가장 큰 부업은 ${by[0] ? `${by[0][0]} ${won(by[0][1])}` : '없음'}`, has당근 ? `③ 당근은 판매 ${won(g.s)}, 구매 ${won(g.b)}으로 순액 ${delta(g.s - g.b)}` : `③ 당근 거래 기록은 없습니다.`, basis]); }
+      if (/당근[\s\S]*캐시백[\s\S]*합|캐시백[\s\S]*당근[\s\S]*합/.test(q)) { const g = sg(inK(keys)), c = tot(rows('캐시백·포인트', keys)); return D2(`${L} 당근 순액 + 캐시백`, [`결론: 합계 ${delta(g.s - g.b + c)}입니다.`, '', `당근 판매 ${won(g.s)} − 구매 ${won(g.b)} = 순액 ${delta(g.s - g.b)}`, `캐시백·포인트 ${won(c)}`, note(P)]); }
+      if (/(?:안\s*했|없었다면|빼면)[\s\S]*수입|수입[\s\S]*(?:안\s*했|없었다면)/.test(q) && /판매|안\s*했/.test(q)) { const s = tot(rows('당근 판매', keys)), t = incomeS(D).sum(keys); return D2(`${L} 당근 판매가 없었다면`, [`결론: ${L} 수입이 ${won(s)} 줄어듭니다${t > 0 ? ` (총수입의 ${(s / t * 100).toFixed(s / t < 0.001 ? 2 : 1)}%)` : ''}.`, '', `총수입 ${won(t)} → ${won(t - s)}`, note(P)]); }
+      if (/(?:부업|당근)[\s\S]*(?:뺀|제외한?)[\s\S]*저축률/.test(q)) { const i = incomeS(D).sum(keys), e = spendS(D).sum(keys), s = inc(keys); return D2(`${L} 부업 제외 저축률`, [i - s > 0 ? `결론: 부업 수입을 빼면 저축률은 ${pc((i - s - e) / (i - s))}입니다 (포함 시 ${pc((i - e) / i)}).` : '결론: 수입이 없어 계산할 수 없습니다.', '', `수입 ${won(i)}, 부업 ${won(s)}, 지출 ${won(e)}`, note(P), basis]); }
+      if (/(?:통신비|급여|지출)[\s\S]*(?:%|퍼센트|비율|비중)/.test(q) && !/당근이\s*전체/.test(q)) {
+        if (/지출/.test(q)) { const b = tot(inK(keys).filter(buyT)), e = spendS(D).sum(keys); return D2(`${L} 지출 중 당근 구매`, [`결론: 당근에서 산 금액 ${won(b)}은 전체 지출 ${won(e)}의 ${pc(b / e)}입니다.`, note(P)]); }
+        const isTel = /통신비/.test(q), base = isTel ? tot(inK(keys).filter((t) => t.type === '지출' && CATS.통신비(t))) : tot(inK(keys).filter((t) => t.type === '수입' && /급여|상여|성과급/.test(`${t.c0} ${t.cat}`))), s = inc(keys), nm = isTel ? '통신비' : '급여';
+        return D2(`${L} ${nm} 대비 부업`, [base ? `결론: 부업 수입 ${won(s)}은 ${nm} ${won(base)}의 ${pc(s / base)}입니다.` : `결론: ${L} ${nm} 기록이 없어 계산할 수 없습니다.`, note(P), basis]);
+      }
+      if (/연말|연간\s*(?:예상|추정)|될\s*것/.test(q)) { const ks = yKeys(D, Y1).filter((k) => k !== key(Y1, D.M1) || D.mode === 'xl'), v = metric(ks), est = ks.length ? v / ks.length * 12 : 0; return D2(`${Y1}년 ${name} 연말 추정`, [`결론: 연말까지 약 ${won(est)}으로 추정합니다.`, '', `${mlabel(ks.map((k) => k % 100))} 실적 ${won(v)} ÷ ${ks.length}개월 × 12`, '※ 단순 평균 추정치이며 확정값이 아닙니다.', basis]); }
+      if (/(\d+)\s*만\s*원?\s*(?:을|를|이)?\s*(?:아래|미만|이하|넘|이상|초과)/.test(q)) { const mm = /(\d+)\s*만\s*원?\s*(?:을|를|이)?\s*(아래|미만|이하|넘|이상|초과)/.exec(q); if (mm) { const th = +mm[1] * 1e4, low = /아래|미만|이하/.test(mm[2]); const l = keys.filter((k) => (low ? metric([k]) < th : metric([k]) > th)); return D2(`${L} ${name} ${mm[1]}만원 ${low ? '아래' : '초과'} 달`, [`결론: ${keys.length}개월 중 ${l.length}번입니다.`, '', ...l.map((k) => `${ml(k)}  ${won(metric([k]))}`), note(P), basis]); } }
+      if (/연속/.test(q)) { const runs = []; let c = []; keys.forEach((k) => { if (metric([k]) === 0) c.push(k); else { if (c.length > 1) runs.push(c); c = []; } }); if (c.length > 1) runs.push(c); return D2(`${L} ${name} 2개월 연속 공백`, [runs.length ? `결론: 있습니다. ${runs.length}번입니다.` : '결론: 2개월 연속 없었던 적은 없습니다.', '', ...runs.map((r) => `${ml(r[0])} ~ ${ml(r[r.length - 1])} (${r.length}개월)`), note(P), basis]); }
+      if (/전년\s*같은\s*달|전년\s*동월/.test(q)) { const ks = yKeys(D, Y1); const r = ks.map((k) => { const a = has(D, Y1 - 1, k % 100) ? metric([k - 100]) : null, b = metric([k]); return [ml(k), a === null ? '-' : nf(a), nf(b), a >= 1000 ? pc(b / a - 1) : '-']; }); return D2(`${name} 전년 같은 달 대비`, [`결론: ${Y1}년 월별 증감률입니다. 전년 값이 1,000원 미만인 달은 「-」로 표시했습니다.`, '', ...r.map((x) => `${x[0]}  ${x[1]} → ${x[2]}원 (${x[3]})`), note({ keys: ks }), basis], tbl(['월', '전년', '올해', '증감률'], r)); }
+      if (/최근[\s\S]*직전/.test(q)) { const ak = allKeys(D), n = +((/최근\s*(\d+)/.exec(q) || [])[1] || 3), a = ak.slice(-2 * n, -n), b = ak.slice(-n), x = metric(a), y = metric(b); return D2(`최근 ${n}개월 ${name} 비교`, [`결론: 직전 ${n}개월보다 ${y > x ? '늘었습니다' : y < x ? '줄었습니다' : '같습니다'} (${delta(y - x)}).`, '', `직전 ${ml(a[0])}~${a[a.length - 1] % 100}월 ${won(x)}`, `최근 ${ml(b[0])}~${b[b.length - 1] % 100}월 ${won(y)}`, note({ keys: b }), basis]); }
+      if (/상반기[\s\S]*하반기/.test(q)) { const Y = p.ys.length ? p.ys[p.ys.length - 1] : Y1, a = yKeys(D, Y, [1, 2, 3, 4, 5, 6]), b = yKeys(D, Y, [7, 8, 9, 10, 11, 12]), x = metric(a), y = metric(b); return D2(`${Y}년 상·하반기 ${name}`, [`결론: 하반기가 상반기보다 ${y > x ? '늘었습니다' : y < x ? '줄었습니다' : '같습니다'} (${delta(y - x)}).`, '', `상반기 ${won(x)}`, `하반기 ${won(y)} (${mlabel(b.map((k) => k % 100))})`, basis]); }
+      if (/연도별|추이/.test(q) && /연도|\d{2}\s*년부터/.test(q)) { const from = p.ys.length > 1 ? p.ys[0] : D.Y0, r = []; for (let y = Math.max(from, D.Y0); y <= Y1; y++) r.push([y, metric(yKeys(D, y))]); return D2(`${name} 연도별`, [`결론: ${r.length}개 연도의 추이입니다.`, from < D.Y0 ? `※ 이 화면의 자료는 ${D.Y0}년 ${D.M0}월부터라 그 이전 연도는 확인할 수 없습니다.` : null, '', ...r.map((x) => `${x[0]}년  ${won(x[1])}`), note({ keys: [key(Y1, D.M1)] }), basis], tbl(['연도', name], r.map((x) => [`${x[0]}년`, nf(x[1])]))); }
+      if (/(?:가장|제일)\s*많았던\s*해/.test(q)) { const r = []; for (let y = D.Y0; y <= Y1; y++) r.push([y, metric(yKeys(D, y))]); const b = top(r, (x) => x[1], 1)[0]; return D2(`${name} 최고 연도`, [`결론: ${b[0]}년 ${won(b[1])}이 가장 많았습니다.`, '', ...r.map((x) => `${x[0]}년  ${won(x[1])}`), basis]); }
+      if (/판매[\s\S]*구매[\s\S]*순액|나눠[\s\S]*비교/.test(q) || /순액/.test(q) && !/누적|처음/.test(q) && !/캐시백/.test(q)) {
+        if (/25년[\s\S]*26년|비교|대비/.test(q)) { const ms = (p.ms.length ? p.ms : monthsOf(D, Y1)).filter((m) => has(D, Y1 - 1, m) && has(D, Y1, m)); const a = sg(inK(yKeys(D, Y1 - 1, ms))), b = sg(inK(yKeys(D, Y1, ms))); const r = [['판매', a.s, b.s], ['구매', a.b, b.b], ['순액', a.s - a.b, b.s - b.b]]; if (D.mode === 'ledger' && ms.length < 2) { const a0 = sg(inK(yKeys(D, Y1 - 1))), b0 = sg(inK(yKeys(D, Y1))); return D2(`당근 ${Y1 - 1}·${Y1}년 비교`, [`결론: 이 화면의 자료는 ${D.Y0}년 ${D.M0}월부터라 같은 기간끼리 비교할 수 없습니다.`, '', `${Y1 - 1}년(${mlabel(monthsOf(D, Y1 - 1))}) 판매 ${won(a0.s)} / 구매 ${won(a0.b)}`, `${Y1}년 판매 ${won(b0.s)} / 구매 ${won(b0.b)}`, basis]); } return D2(`당근 ${Y1 - 1}·${Y1}년 비교 (${mlabel(ms)})`, [`결론: 순액은 ${delta(a.s - a.b)} → ${delta(b.s - b.b)}입니다.`, '', ...r.map((x) => `${x[0]}  ${nf(x[1])} → ${nf(x[2])}원`), basis], tbl(['구분', `${Y1 - 1}년`, `${Y1}년`], r.map((x) => [x[0], nf(x[1]), nf(x[2])]))); }
+        const g = sg(inK(keys)); return D2(`${L} 당근 판매·구매·순액`, [`결론: 순액은 ${delta(g.s - g.b)}입니다.`, '', `판매 ${won(g.s)}`, `구매 ${won(g.b)}`, note(P), basis]);
+      }
+      if (/(?:판\s*금액|판매)[\s\S]*(?:산\s*금액|구매)[\s\S]*월별|월별[\s\S]*(?:판|산)[\s\S]*(?:산|판)/.test(q)) { const r = keys.map((k) => { const g = sg(inK([k])); return [ml(k), g.s, g.b, g.s - g.b]; }); return D2(`${L} 당근 월별 판매·구매`, [`결론: 판매 ${won(sum(r.map((x) => x[1])))}, 구매 ${won(sum(r.map((x) => x[2])))}입니다.`, '', ...r.map((x) => `${x[0]}  판매 ${nf(x[1])} / 구매 ${nf(x[2])}원`), note(P), basis], tbl(['월', '판매', '구매', '순액'], r.map((x) => [x[0], nf(x[1]), nf(x[2]), nf(x[3])]))); }
+      if (/몇\s*배|회수/.test(q)) { const Q = per('all'), g = sg(inK(Q.keys)); return D2(`${Q.label} 당근 구매 대비 판매`, [g.b ? `결론: 판매가 구매의 ${(g.s / g.b).toFixed(2)}배로, 산 돈의 ${pc(g.s / g.b)}를 회수했습니다.` : '결론: 구매 기록이 없습니다.', '', `판매 ${won(g.s)} / 구매 ${won(g.b)}`, basis]); }
+      if (/처음/.test(q)) { const f = dgAll.filter((t) => Math.abs(t.amt) >= 100).sort((a, b) => a.k - b.k || String(a.date).localeCompare(b.date))[0], g = sg(dgAll); return D2('당근 처음 이용·누적 순액', [f ? `결론: 처음 이용한 달은 ${ml(f.k)}이고, 누적 순액은 ${delta(g.s - g.b)}입니다.` : '결론: 거래가 없습니다.', '', `누적 판매 ${won(g.s)} / 누적 구매 ${won(g.b)}`, basis]); }
+      if (/누적|지금까지/.test(q)) { const Q = per('all'), v = metric(Q.keys); return D2(`누적 ${name}`, [`결론: ${Q.label} 누적 ${won(v)}입니다.`, '', ...kinds.map((k) => `${k}  ${won(tot(rows(k, Q.keys)))}`), basis]); }
+      if (/성현[\s\S]*지혜|누가/.test(q)) { const l = rows('당근 판매', per('all').keys), r = ['성현', '지혜'].map((w) => [w, l.filter((t) => t.who === w)]); if (!r.some((x) => x[1].length)) return D2('당근 판매 구성원', ['결론: 당근 거래에 구성원 구분이 없어 비교할 수 없습니다.']); const b = top(r, (x) => tot(x[1]), 1)[0]; return D2(`${per('all').label} 당근 판매 구성원 비교`, [`결론: ${b[0]}의 판매가 더 많습니다.`, '', ...r.map((x) => `${x[0]}  ${x[1].length}건 ${won(tot(x[1]))}`), basis]); }
+      if (/(?:산\s*돈|구매)[\s\S]*(?:많았던|많은)\s*달/.test(q)) { const Q = per('all'), r = Q.keys.map((k) => [k, tot(inK([k]).filter(buyT))]), b = top(r, (x) => x[1], 1)[0]; return D2(`${Q.label} 당근 구매 최고 달`, [`결론: ${ml(b[0])} ${won(b[1])}이 가장 많았습니다.`, '', ...top(r, (x) => x[1], 5).map((x, i) => `${i + 1}. ${ml(x[0])}  ${won(x[1])}`), basis]); }
+      if (/마지막|최근에\s*판/.test(q)) { const l = dgAll.filter(SIDE['당근 판매']).sort((a, b) => String(b.date).localeCompare(a.date)); return D2('마지막 당근 판매', [l.length ? `결론: ${l[0].date} ${l[0].desc} ${won(l[0].amt)}입니다.` : '결론: 판매 기록이 없습니다.', '', ...lines(l.slice(0, 5)), basis]); }
+      if (/(?:판매[\s\S]*(?:금액)?[\s\S]*(?:가장|제일)\s*(?:컸던|큰|많았던)\s*날)/.test(q)) { const Q = per('all'), m = new Map(); rows('당근 판매', Q.keys).forEach((t) => m.set(t.date, (m.get(t.date) || 0) + t.amt)); const r = top([...m], (x) => x[1], 3); return D2(`${Q.label} 당근 판매 최고일`, [r.length ? `결론: ${r[0][0]} ${won(r[0][1])}입니다.` : '결론: 판매 기록이 없습니다.', '', ...r.map((x, i) => `${i + 1}. ${x[0]}  ${won(x[1])}`), basis]); }
+      if (/(?:비싸게|큰)\s*(?:판|산)|비싸게|금액\s*큰\s*순|상위\s*\d/.test(q)) { const buy = /산\s|산\s*거래|구매|샀/.test(q), Q = per(), n = +((/(\d+)\s*(?:건|개)/.exec(q) || [])[1] || (/상위|순/.test(q) ? 5 : 3)); const l = top(inK(Q.keys).filter(buy ? buyT : kind ? SIDE[kind] : (t) => kinds.some((k) => SIDE[k](t))), (t) => Math.abs(t.amt), n); return D2(`${Q.label} ${buy ? '당근 구매' : name} 큰 거래`, [l.length ? `결론: 가장 큰 거래는 ${l[0].date} ${l[0].desc} ${won(Math.abs(l[0].amt))}입니다.` : '결론: 해당 거래가 없습니다.', '', ...lines(l), basis], l.length ? txTable(l) : undefined); }
+      if (/평균보다\s*(?:큰|높은|비싼)/.test(q)) { const l = rows('당근 판매', keys), a = l.length ? tot(l) / l.length : 0; return listOut(`${L} 평균보다 큰 당근 판매`, l.filter((t) => t.amt > a), `건당 평균 ${won(a)}보다 큰 판매`); }
+      if (/건당\s*평균|평균\s*판매\s*금액/.test(q)) { const Q = per('all'), l = rows('당근 판매', Q.keys); return D2(`${Q.label} 당근 건당 평균`, [l.length ? `결론: 건당 평균 ${won(tot(l) / l.length)}입니다.` : '결론: 판매 기록이 없습니다.', `${l.length}건 ${won(tot(l))}`, basis]); }
+      if (/월\s*평균/.test(q)) { const m = monthly(keys), hi = top(m, (x) => x[1], 1)[0], lo = top(m, (x) => -x[1], 1)[0]; return D2(`${L} ${name} 월평균·최고·최저`, [`결론: 월평균 ${won(sum(m.map((x) => x[1])) / m.length)}입니다.`, '', `최고 ${hi[0]} ${won(hi[1])}`, `최저 ${lo[0]} ${won(lo[1])}${m.filter((x) => x[1] === lo[1]).length > 1 ? ` (같은 값 ${m.filter((x) => x[1] === lo[1]).length}개월)` : ''}`, note(P), basis], tbl(['월', name], m.map((x) => [x[0], nf(x[1])]))); }
+      if (/(?:늘었|줄었|나아졌|좋아졌|증가|감소)/.test(q) || /대비/.test(q) && /년/.test(q)) { const b = p.ys.length ? p.ys[p.ys.length - 1] : Y1, a = p.ys.length > 1 ? p.ys[0] : b - 1, Bk = b === a ? Y1 : b; const ms = (p.ms.length ? p.ms : monthsOf(D, Bk)).filter((m) => has(D, a, m) && has(D, Bk, m)), x = metric(yKeys(D, a, ms)), y = metric(yKeys(D, Bk, ms)); if (D.mode === 'ledger' && !p.ms.length && ms.length < 2) return D2(`${name} ${a}→${Bk}년`, [`결론: 이 화면의 자료는 ${D.Y0}년 ${D.M0}월부터라 연도끼리 비교할 수 없습니다.`, `${a}년(${mlabel(monthsOf(D, a))}) ${won(metric(yKeys(D, a)))}`, `${Bk}년 ${won(metric(yKeys(D, Bk)))}`, basis]); return D2(`${name} ${a}→${Bk}년 (${mlabel(ms)})`, [`결론: ${y > x ? '늘었습니다' : y < x ? '줄었습니다' : '같습니다'} (${delta(y - x)}${x ? `, ${pc(y / x - 1)}` : ''}).`, '', `${a}년 ${won(x)}`, `${Bk}년 ${won(y)}`, basis]); }
+      if (/(?:1\s*위|효과|가장\s*큰\s*부업)/.test(q)) { const r = kinds.map((k) => [k, tot(rows(k, keys))]).sort((a, b) => b[1] - a[1]); if (!r.length || !r[0][1]) return D2(`${L} 부업 1위`, [`결론: ${L}에는 부업 수입 기록이 없습니다.`, D.mode === 'ledger' ? `※ 이 화면의 자료는 ${D.Y0}년 ${D.M0}월부터입니다.` : null]); CTX.kind = r[0][0]; return D2(`${L} 부업 1위`, [`결론: 1위는 ${r[0][0]} ${won(r[0][1])}입니다.`, '', ...r.map((x, i) => `${i + 1}. ${x[0]}  ${won(x[1])}`), note(P), basis]); }
+      if (/종류|비중|구성/.test(q)) { const r = kinds.map((k) => [k, tot(rows(k, keys))]).sort((a, b) => b[1] - a[1]), t = sum(r.map((x) => x[1])); return D2(`${L} 부업 종류별 비중`, [t ? `결론: ${/당근이/.test(q) ? `당근 판매 비중은 ${pc(tot(rows('당근 판매', keys)) / t)}입니다.` : `가장 큰 부업은 ${r[0][0]}(${pc(r[0][1] / t)})입니다.`}` : '결론: 부업 수입이 없습니다.', '', ...r.map((x) => `${x[0]}  ${won(x[1])} (${t ? pc(x[1] / t) : '-'})`), `합계 ${won(t)}`, note(P), basis], tbl(['종류', '금액', '비중'], r.map((x) => [x[0], nf(x[1]), t ? pc(x[1] / t) : '-']))); }
+      if (/몇\s*건/.test(q)) { const l = rows(kind || '당근 판매', keys); return D2(`${L} ${kind || '당근 판매'} 건수`, [`결론: ${l.length}건 ${won(tot(l))}입니다.`, note(P), basis]); }
+      const word = (/당근(?:에서|으로)?\s*([가-힣A-Za-z]{2,})\s*(?:산|거래|판)/.exec(q) || [])[1];
+      if (word && !/^(?:판매|구매|거래|산|판|금액|가장)$/.test(word)) { const l = dgAll.filter((t) => t.desc.includes(word)); const g = sg(l); return D2(`당근 「${word}」 거래`, [l.length ? `결론: ${l.length}건 있습니다. 산 금액 ${won(g.b)}, 판 금액 ${won(g.s)}입니다.` : `결론: 내용에 「${word}」가 적힌 당근 거래는 없습니다.`, '', ...lines(l.slice(-10)), '※ 거래 내용에 품목이 적힌 건만 찾습니다.'], l.length ? txTable(l) : undefined); }
+      if (/내역|모두\s*보여|거래를?\s*(?:보여|알려)/.test(q)) { const sale = /판매|판\s/.test(q), l = inK(keys).filter(sale ? SIDE['당근 판매'] : (t) => DG(t) && Math.abs(t.amt) >= 100).sort((a, b) => String(a.date).localeCompare(b.date)); const g = sg(l), r = listOut(`${L} 당근 ${sale ? '판매' : '거래'} 내역`, l, sale ? '판매' : '거래', 20); if (!sale && l.length) r.text = r.text.replace(/^결론:.*$/m, `결론: ${l.length}건입니다. 판매 ${won(g.s)}, 구매 ${won(g.b)}입니다.`); return r; }
+      if (/월별|월\s*표|가장\s*적은\s*달|많았던\s*달/.test(q)) { const m = monthly(keys), lo = top(m, (x) => -x[1], 1)[0], hi = top(m, (x) => x[1], 1)[0]; return mt(keys, [`결론: ${/적은/.test(q) ? `가장 적은 달은 ${lo[0]}(${won(lo[1])})` : `가장 많은 달은 ${hi[0]}(${won(hi[1])})`}입니다.`]); }
+      if (/얼마|벌었|받은|합계|수입/.test(q)) { const l = sideRows(keys).filter((t) => !kind || SIDE[kind](t)); return D2(`${L} ${name}`, [`결론: ${L} ${name}은 ${won(tot(l))} (${l.length}건)입니다.`, '', ...(kind ? [] : kinds.map((k) => `${k}  ${won(tot(rows(k, keys)))}`)), note(P), basis]); }
+      return null;
+    }
+
+    const E = (ks) => inK(ks).filter((t) => t.type === '지출');
+    const I = (ks) => inK(ks).filter((t) => t.type === '수입' && !t.fam);
+    const incT = (ks) => incomeS(D).sum(ks), spT = (ks) => spendS(D).sum(ks);
+    const catSum = (name, ks) => net(E(ks).filter(CATS[name]));
+    const refunds = (l) => { const r = l.filter((t) => t.amt > 0); return r.length && tot(r) > Math.abs(net(l)) * 0.05 ? `※ 환급·취소를 뺀 금액입니다. 결제 ${won(tot(l.filter((t) => t.amt < 0)))} − 환급 ${won(tot(r))}` : null; };
+    const catOut = (name, ks, label) => { const l = E(ks).filter(CATS[name]); if (!l.length) return D2(`${label} ${name}`, [`결론: ${label}에는 「${name}」 분류의 지출이 없습니다.`, note({ keys: ks })]); return D2(`${label} ${name}`, [`결론: ${label} ${name} 합계는 ${won(net(l))}입니다 (${l.length}건, 월평균 ${won(net(l) / ks.length)}).`, refunds(l), '', ...top(l, (t) => Math.abs(t.amt), 5).map(txLine), note({ keys: ks }), '※ 원장의 「지출」 분류 기준입니다.'], l.length ? txTable(l.slice(-50)) : undefined); };
+    const famNote = (l) => (l.some((t) => /^(?:김성현|윤지혜|성현|지혜)$/.test(String(t.desc).trim())) ? '※ 가족 이름으로 된 거래는 실제 지출이 아니라 이체일 수 있습니다. 「뱅셀 수정」에서 확인해 주세요. [확인 필요]' : null);
+    const avgK = () => keys.filter((k) => k !== key(Y1, D.M1) || D.mode === 'xl');
+
+    /* 지출 */
+    if (/(?:가장|제일)\s*(?:많|컸|큰)[가-힣]*\s*달/.test(q) && !/수입|거래|내역|그\s*달/.test(q)) { const n = Object.keys(CATS).find((c) => q.includes(c) || (c === '교통비' && /교통/.test(q))); if (n) { const r = keys.map((k) => [k, catSum(n, [k])]).sort((a, b) => b[1] - a[1]); return D2(`${L} ${n} 최고 달`, [`결론: ${ml(r[0][0])} ${won(r[0][1])}입니다.`, '', ...r.slice(0, 5).map((x, i) => `${i + 1}. ${ml(x[0])}  ${won(x[1])}`), note(P)]); } }
+    if (/지난\s*달보다\s*(?:줄|감소|늘|증가)[\s\S]*항목/.test(q)) { const up = /늘|증가/.test(q), b = key(Y1, D.M1), a = D.M1 === 1 ? key(Y1 - 1, 12) : b - 1, m = new Map(); D.spend.forEach((x) => { const n = x.g && x.g !== x.n ? `${x.n} [${x.g}]` : x.n, v = m.get(n) || [0, 0]; v[0] += x.v.get(a) || 0; v[1] += x.v.get(b) || 0; m.set(n, v); }); const l = [...m].map(([n, v]) => [n, v[0], v[1], v[1] - v[0]]).filter((x) => (up ? x[3] > 0 : x[3] < 0)).sort((x, y) => Math.abs(y[3]) - Math.abs(x[3])); return D2(`${ml(a)} → ${ml(b)} ${up ? '늘어난' : '줄어든'} 지출 항목`, [`결론: ${l.length}개 항목이 ${up ? '늘었' : '줄었'}고, 가장 큰 항목은 ${l.length ? `${l[0][0]}(${delta(l[0][3])})` : '없음'}입니다.`, `전체 지출 ${man(spT([a]))} → ${man(spT([b]))}`, '', ...l.slice(0, 8).map((x, i) => `${i + 1}. ${x[0]}  ${man(x[1])} → ${man(x[2])} (${delta(x[3])})`), note({ keys: [b] })], tbl(['항목', '지난달', '이번 달', '증감'], l.map((x) => [x[0], nf(x[1]), nf(x[2]), nf(x[3])]))); }
+    { const mm = /^(?:\s*(?:올해|작년|\d{2}\s*년(?:에)?)\s*)?([가-힣A-Za-z0-9]{2,}?)(?:에서|에는|은|는|에)\s+(?:(?:올해|작년|\d{2}\s*년(?:에)?)\s+)?몇\s*번/.exec(q), w = mm && mm[1]; if (w && !CATS[w] && all.some((t) => t.desc.includes(w))) { const l = E(keys).filter((t) => t.desc.includes(w)).sort((a, b) => String(a.date).localeCompare(b.date)), pay = l.filter((t) => t.amt < 0), ref = l.filter((t) => t.amt > 0); return D2(`${L} 「${w}」 이용 횟수`, [l.length ? `결론: 결제 ${pay.length}건 ${won(-sum(pay.map((t) => t.amt)))}입니다${ref.length ? ` (환급·취소 ${ref.length}건을 빼면 ${won(net(l))})` : ''}.` : `결론: ${L}에는 「${w}」 결제가 없습니다.`, '', ...l.slice(-8).map(txLine), '※ 거래 내용 글자 기준입니다.', note(P)], l.length ? txTable(l.slice(-50)) : undefined); } }
+    if (/외식/.test(q) && /(\d+)\s*만\s*원?\s*이상/.test(q) && /거래|내역|보여/.test(q)) { const th = +/(\d+)\s*만/.exec(q)[1] * 1e4, l = E(keys).filter((t) => CATS.외식비(t) && -t.amt >= th).sort((a, b) => String(a.date).localeCompare(b.date)); return listOut(`${L} ${th / 1e4}만원 이상 외식`, l, `${th / 1e4}만원 이상 외식`, 20); }
+    if (/하루\s*평균/.test(q)) { const days = keys.reduce((s, k) => { const y = Math.floor(k / 100), m = k % 100; return s + (D.mode === 'ledger' && k === key(Y1, D.M1) ? +D.lastDay.slice(8) : new Date(y, m, 0).getDate()); }, 0), v = spT(keys); return D2(`${L} 하루 평균 지출`, [`결론: 하루 평균 ${won(v / days)}입니다.`, `지출 ${won(v)} ÷ ${days}일`, note(P)]); }
+    const two = ['장보기', '외식비', '교통비', '주유비', '통행료', '구독비', '통신비'].filter((n) => q.includes(n.replace(/비$/, '')) );
+    if (two.length >= 2 && /합치|합친|합하|더하|어느\s*쪽|더\s*(?:커|많)/.test(q)) { const v = two.map((n) => [n, catSum(n, keys)]); const t = sum(v.map((x) => x[1])); return D2(`${L} ${two.join('·')}`, [/어느|더\s*(?:커|많)/.test(q) ? `결론: ${top(v, (x) => x[1], 1)[0][0]}가 더 큽니다 (차이 ${won(Math.abs(v[0][1] - v[1][1]))}).` : `결론: 합계 ${won(t)}, 월평균 ${won(t / keys.length)}입니다.`, '', ...v.map((x) => `${x[0]}  ${won(x[1])}`), note(P)]); }
+    if (/외식비\s*말고\s*식비/.test(q)) { const l = E(keys).filter((t) => CATS.식비(t) && !CATS.외식비(t)); return D2(`${L} 외식 제외 식비`, [net(l) < 0 ? `결론: 외식을 뺀 식비(장보기)는 환급이 결제보다 ${won(-net(l))} 많아 마이너스입니다.` : `결론: 외식을 뺀 식비(장보기)는 ${won(net(l))}입니다.`, refunds(l), '', ...top(l, (t) => Math.abs(t.amt), 5).map(txLine), note(P)]); }
+    if (/주말/.test(q) && /외식|식비|장보기|편의점/.test(q)) { const n = /장보기/.test(q) ? '장보기' : /편의점/.test(q) ? '편의점' : /외식/.test(q) ? '외식비' : '식비', l = E(keys).filter((t) => CATS[n](t) && [0, 6].includes(weekday(t.date))), all_ = catSum(n, keys); return D2(`${L} 주말 ${n}`, [`결론: 주말 ${n}는 ${won(net(l))}입니다 (전체 ${n}의 ${pc(net(l) / all_)}).`, `${l.length}건`, note(P)]); }
+    if (/장보기/.test(q) && /상반기[\s\S]*하반기/.test(q)) { const Y = p.ys.length ? p.ys[p.ys.length - 1] : Y1, a = catSum('장보기', yKeys(D, Y, [1, 2, 3, 4, 5, 6])), b = catSum('장보기', yKeys(D, Y, [7, 8, 9, 10, 11, 12])); return D2(`${Y}년 상·하반기 장보기`, [`결론: 하반기가 ${delta(b - a)}입니다.`, `상반기 ${won(a)}`, `하반기 ${won(b)}`, note({ keys: yKeys(D, Y) })]); }
+    if (/^(?!.*(?:통행료|말고))(?=.*(?:식비는|식비에|식비\s*모두))(?!.*외식)/.test(q)) return catOut('식비', keys, L);
+    if (/편의점/.test(q)) return catOut('편의점', keys, L);
+    if (/병원|약국/.test(q) && /쓴|지출|얼마/.test(q) && !/받은|보험/.test(q)) return catOut('병원·약국', keys, L);
+    if (D.mode === 'ledger' && /경조/.test(q) && !/예산|빼|제외|말고/.test(q)) return catOut('경조사비', keys, L);
+    if (/구독비?[\s\S]*(?:얼마|매달|월평균)/.test(q) && !/통신/.test(q)) return catOut('구독비', keys, L);
+    if (/용돈/.test(q) && /까지|합계/.test(q) && p.ms.length === 1 && /까지/.test(q)) { const ks = yKeys(D, p.ys[0] || Y1, Array.from({ length: p.ms[0] }, (_, i) => i + 1)); return catOut('용돈', ks, `${p.ys[0] || Y1}년 1~${p.ms[0]}월`); }
+    if (/최근\s*\d+\s*개?(?:월|달)[\s\S]*장보기[\s\S]*평균/.test(q)) return catOut('장보기', keys, L);
+    if (/가장\s*큰\s*지출\s*(?:1|한)\s*건|지출\s*1\s*건/.test(q)) { const l = top(E(keys).filter((t) => t.amt < 0), (t) => -t.amt, 3); return D2(`${L} 가장 큰 지출`, [l.length ? `결론: ${l[0].date} ${l[0].desc || l[0].cat} ${won(-l[0].amt)} (${l[0].cat})입니다.` : '결론: 지출이 없습니다.', '', ...l.map(txLine), famNote(l), note(P)], l.length ? txTable(l) : undefined); }
+    if (/1\s*만\s*원?\s*미만/.test(q)) { const l = E(keys).filter((t) => t.amt < 0 && -t.amt < 1e4); return D2(`${L} 1만원 미만 결제`, [`결론: ${l.length}건 ${won(net(l))}입니다.`, note(P)]); }
+    if (/하루(?:에)?\s*가장\s*(?:많이|큰)|가장\s*많이\s*쓴\s*날/.test(q)) { const m = new Map(); E(keys).forEach((t) => m.set(t.date, (m.get(t.date) || 0) - t.amt)); const r = top([...m], (x) => x[1], 3); return D2(`${L} 지출 최고일`, [r.length ? `결론: ${r[0][0]} ${won(r[0][1])}입니다.` : '결론: 지출이 없습니다.', '', ...r.map((x, i) => `${i + 1}. ${x[0]}  ${won(x[1])}`), '', ...top(E(keys).filter((t) => r.length && t.date === r[0][0]), (t) => -t.amt, 3).map(txLine), famNote(E(keys).filter((t) => r.length && t.date === r[0][0])), note(P)]); }
+    if (/지출이?\s*(?:하나도\s*)?없(?:던|었던|는)\s*날/.test(q)) { const used = new Set(E(keys).filter((t) => t.amt < 0).map((t) => t.date)); let days = 0; const free = []; keys.forEach((k) => { const y = Math.floor(k / 100), m = k % 100, n = k === key(Y1, D.M1) ? (D.lastDay ? +D.lastDay.slice(8) : Math.max(0, ...E([k]).map((t) => +String(t.date).slice(-2)))) : new Date(y, m, 0).getDate(); for (let d = 1; d <= n; d++) { days++; const s = `${String(y).slice(2)}.${String(m).padStart(2, '0')}.${String(d).padStart(2, '0')}`; if (!used.has(s)) free.push(s); } }); return D2(`${L} 지출 없는 날`, [`결론: ${days}일 중 ${free.length}일입니다.`, free.length && free.length <= 15 ? free.join(', ') : null, note(P)]); }
+    if (/월초[\s\S]*월말|월말[\s\S]*월초/.test(q)) { const l = E(keys), a = net(l.filter((t) => +String(t.date).slice(-2) <= 10)), b = net(l.filter((t) => +String(t.date).slice(-2) >= 21)); return D2(`${L} 월초·월말 지출`, [`결론: ${a > b ? '월초(1~10일)' : '월말(21일~)'}에 더 씁니다.`, `월초(1~10일) ${won(a)}`, `월말(21일~말일) ${won(b)}`, note(P)]); }
+    if (/분기별/.test(q) && /지출|수입/.test(q)) { const inc_ = /수입/.test(q), Y = p.ys.length ? p.ys[p.ys.length - 1] : Y1, r = [1, 2, 3, 4].map((n) => { const ks = yKeys(D, Y, [3 * n - 2, 3 * n - 1, 3 * n]); return ks.length ? [`${n}분기`, inc_ ? incT(ks) : spT(ks), ks.length] : null; }).filter(Boolean); return D2(`${Y}년 분기별 ${inc_ ? '수입' : '지출'}`, [`결론: 합계 ${won(sum(r.map((x) => x[1])))}입니다.`, '', ...r.map((x) => `${x[0]}  ${won(x[1])}${x[2] < 3 ? ` (${x[2]}개월)` : ''}`), note({ keys: yKeys(D, Y) })], tbl(['분기', '금액'], r.map((x) => [x[0], nf(x[1])]))); }
+    if (/지출/.test(q) && /(\d+)\s*만\s*원?\s*(?:을|를)?\s*(?:넘|초과|이상)[\s\S]*달/.test(q)) { const th = +/(\d+)\s*만/.exec(q)[1] * 1e4, l = keys.filter((k) => spT([k]) > th); return D2(`${L} 지출 ${th / 1e4}만원 초과 달`, [`결론: ${keys.length}개월 중 ${l.length}번입니다.`, '', ...l.map((k) => `${ml(k)}  ${won(spT([k]))}`), note(P)]); }
+    if (/외식비[\s\S]*(\d+)\s*만\s*원?\s*예산[\s\S]*(?:넘|초과)/.test(q)) { const th = +/(\d+)\s*만/.exec(q)[1] * 1e4, l = keys.filter((k) => catSum('외식비', [k]) > th); return D2(`${L} 외식비 ${th / 1e4}만원 초과 달`, [`결론: ${keys.length}개월 중 ${l.length}개월 넘겼습니다.`, '', ...l.map((k) => `${ml(k)}  ${won(catSum('외식비', [k]))}`), note(P)]); }
+    if (/이체(?:를)?\s*(?:빼|제외)/.test(q)) { const all_ = spT(keys), l = net(E(keys)); return D2(`${L} 이체 제외 지출`, [`결론: 거래 유형이 「지출」인 금액만 보면 ${won(l)}입니다.`, Math.abs(all_ - l) < 1 ? '화면의 지출 합계와 같아, 이미 이체가 포함되어 있지 않습니다.' : `화면 지출 합계 ${won(all_)}`, note(P)]); }
+
+    /* 수입 */
+    if (/이자\s*수입|받은\s*이자/.test(q)) { const l = I(keys).filter((t) => /이자/.test(`${t.desc} ${t.cat}`) || /금융수입/.test(t.cat)); return D2(`${L} 이자 수입`, [`결론: ${l.length ? `${won(tot(l))} (${l.length}건)입니다.` : '기록이 없습니다.'}`, '', ...l.slice(-8).map(txLine), note(P)]); }
+    if (/보험금/.test(q)) { const l = inK(per('cur').keys).filter((t) => t.amt > 0 && /보험금/.test(`${t.cat} ${t.c0} ${t.desc}`)); return listOut(`${L} 보험금 수령`, l, '보험금'); }
+    if (/환급/.test(q) && !/당근/.test(q)) { const l = inK(keys).filter((t) => t.amt > 0 && /환급/.test(`${t.desc} ${t.cat}`)); return listOut(`${L} 환급`, l, '환급'); }
+    if (/(?:수입이?\s*(?:가장|제일)\s*많(?:았던|은)\s*달)/.test(q)) { const r = top(keys.map((k) => [k, incT([k])]), (x) => x[1], 3); return D2(`${L} 수입 최고 달`, [`결론: ${ml(r[0][0])} ${won(r[0][1])}입니다.`, '', ...r.map((x, i) => `${i + 1}. ${ml(x[0])}  ${won(x[1])}`), note(P)]); }
+    if (/수입이?\s*지출보다\s*(?:많|큰)|흑자(?:인)?\s*달/.test(q)) { const l = keys.filter((k) => incT([k]) > spT([k])); return D2(`${L} 수입이 지출보다 많은 달`, [`결론: ${keys.length}개월 중 ${l.length}개월입니다.`, '', ...l.map((k) => `${ml(k)}  +${nf(incT([k]) - spT([k]))}원`), note(P)]); }
+    if (/급여/.test(q) && /며칠|언제\s*들어|입금일/.test(q)) { const l = I(allKeys(D).slice(-12)).filter((t) => /급여/.test(`${t.c0} ${t.cat}`) && t.amt >= 3e5), c = new Map(); l.forEach((t) => { const k = `${t.who || ''}|${+String(t.date).slice(-2)}`; c.set(k, (c.get(k) || 0) + 1); }); const who = [...new Set(l.map((t) => t.who || ''))]; return D2('급여 입금일', [l.length ? '결론: 최근 12개월 기준 가장 잦은 입금일입니다.' : '결론: 급여 기록이 없습니다.', '', ...who.map((w) => { const r = top([...c].filter((x) => x[0].startsWith(w + '|')), (x) => x[1], 2); return `${w || '급여'}: ${r.map((x) => `${x[0].split('|')[1]}일(${x[1]}회)`).join(', ')}`; })]); }
+    if (/(?:상여|성과급)(?:를|을)?\s*(?:뺀|제외)[\s\S]*급여/.test(q)) { const ks = avgK(), l = I(ks).filter((t) => /급여/.test(`${t.c0} ${t.cat}`) && !/상여|성과/.test(`${t.cat} ${t.desc}`)); return D2(`${L} 상여 제외 월평균 급여`, [`결론: 월평균 ${won(tot(l) / ks.length)}입니다.`, `급여 ${won(tot(l))} ÷ ${ks.length}개월`, note({ keys: ks })]); }
+    if (/급여\s*외\s*수입/.test(q)) { const sal = tot(I(keys).filter((t) => /급여|상여|성과급/.test(`${t.c0} ${t.cat}`))), all_ = incT(keys); return D2(`${L} 급여 외 수입`, [`결론: ${won(all_ - sal)}입니다.`, `총수입 ${won(all_)} − 급여·상여 ${won(sal)}`, note(P)]); }
+    if (/100\s*만\s*원?\s*(?:넘|이상)[\s\S]*수입/.test(q)) { const l = I(keys).filter((t) => t.amt >= 1e6).sort((a, b) => String(a.date).localeCompare(b.date)); const r = listOut(`${L} 100만원 이상 수입`, l, '100만원 이상 수입', 25); r.text += '\n※ 날짜는 거래일이며 합계는 귀속월 기준입니다.'; return r; }
+
+    /* 저축·목표 */
+    if (/이번\s*달[\s\S]*남은\s*돈/.test(q)) { const k = key(Y1, D.M1), i = incT([k]), e = spT([k]); return D2(`${ml(k)} 남은 돈`, [`결론: 수입 − 지출 = ${delta(i - e)}입니다.`, `수입 ${won(i)} / 지출 ${won(e)}`, note({ keys: [k] })]); }
+    if (/(?:모으려면|모으려|모으기)/.test(q)) { const m = /([\d,]+)\s*(억|만)\s*원?/.exec(q); if (m) { const goal = +m[1].replace(/,/g, '') * (m[2] === '억' ? 1e8 : 1e4), ks = yKeys(D, Y1), sv = incT(ks) - spT(ks), av = sv / ks.length; return D2(`${man(goal)} 모으기`, [`결론: ${Y1}년 1년 목표라면 매달 ${won(goal / 12)}씩 남겨야 합니다.`, `올해 ${mlabel(ks.map((k) => k % 100))} 실제 남는 돈(수입 − 지출)은 ${delta(sv)}으로 ${sv >= goal ? '목표를 이미 넘었습니다' : `목표까지 ${man(goal - sv)} 부족합니다`} (월평균 ${delta(av)}).`, `지금부터 새로 모은다면 12월 한 달에 ${man(goal)}이 필요합니다.`, note({ keys: ks })]); } }
+    if (/올해[\s\S]*저축해|얼마를?\s*저축|지금\s*속도/.test(q) && !/순자산|몇\s*년/.test(q)) { const ks = avgK(), av = (incT(ks) - spT(ks)) / ks.length; return D2(`${Y1}년 저축 추정`, [`결론: 현재 속도면 연간 ${delta(av * 12)}으로 추정합니다.`, `${mlabel(ks.map((k) => k % 100))} 월평균 ${delta(av)} × 12`, '※ 수입 − 지출 기준의 단순 추정치입니다.']); }
+    if (/외식비를?\s*(\d+)\s*%\s*줄이/.test(q)) { const r = +/(\d+)\s*%/.exec(q)[1] / 100, ks = avgK(), av = catSum('외식비', ks) / ks.length; return D2(`외식비 ${Math.round(r * 100)}% 절감`, [`결론: 1년에 약 ${won(av * 12 * r)}을 아낄 수 있습니다.`, `올해 외식비 월평균 ${won(av)} × ${Math.round(r * 100)}% × 12개월`, note({ keys: ks })]); }
+    if (/비상금/.test(q)) { const n = +((/(\d+)\s*개월/.exec(q) || [])[1] || 6), ks = allKeys(D).filter((k) => !(D.mode === 'ledger' && k === key(Y1, D.M1))).slice(-6), av = spT(ks) / ks.length; return D2(`비상금 ${n}개월치`, [`결론: 약 ${man(av * n)}이 필요합니다.`, `최근 ${ks.length}개월 월평균 지출 ${won(av)} × ${n}`, D.mode === 'xl' ? '※ 세금·사업·투자 비용까지 포함한 전체 지출 기준입니다.' : null, D.spend.some((x) => x.g === '생활') ? `생활비 구분만 보면 약 ${man(sum(ks.map((k) => sum(D.spend.filter((x) => x.g === '생활').map((x) => x.v.get(k) || 0)))) / ks.length * n)}입니다.` : null, note({ keys: ks })]); }
+    if (/줄이기\s*(?:쉬운|좋은)|아낄\s*수\s*있는\s*항목/.test(q)) { const v = ['외식비', '구독비', '편의점', '장보기', '용돈'].map((n) => [n, catSum(n, keys)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]); return D2(`${L} 줄여볼 항목`, ['결론: 생활에서 조절 가능한 항목을 금액순으로 정리했습니다.', '', ...v.map((x, i) => `${i + 1}. ${x[0]}  ${won(x[1])} (월 ${won(x[1] / keys.length)})`), '※ 「줄이기 쉬움」은 일반적인 변동비 기준의 판단입니다.', note(P)]); }
+    if (/작년\s*이맘때|전년\s*같은\s*기간[\s\S]*저축/.test(q) && /저축/.test(q)) { const ms = monthsOf(D, Y1).filter((m) => has(D, Y1 - 1, m)); if (ms.length < 2) return D2('작년 이맘때 저축 비교', ['결론: 이 화면의 RAW DATA에는 작년 같은 기간 자료가 부족해 비교할 수 없습니다.']); const a = yKeys(D, Y1 - 1, ms), b = yKeys(D, Y1, ms), x = incT(a) - spT(a), y = incT(b) - spT(b); return D2(`저축 전년 비교 (${mlabel(ms)})`, [`결론: ${y > x ? '늘었습니다' : '줄었습니다'} (${delta(y - x)}).`, `${Y1 - 1}년 ${delta(x)}`, `${Y1}년 ${delta(y)}`]); }
+    if (/월평균[\s\S]*남는\s*돈/.test(q)) { const ks = avgK(), av = (incT(ks) - spT(ks)) / ks.length; return D2(`${L} 월평균 남는 돈`, [`결론: 월평균 ${delta(av)}입니다.`, `수입 ${won(incT(ks))} − 지출 ${won(spT(ks))}, ${ks.length}개월`, ks.length < keys.length ? `※ 진행 중인 ${D.M1}월은 제외했습니다.` : null, note({ keys: ks })]); }
+
+    /* 자산·부채 */
+    const A = getAsset(), loans = (A.loanItems || []).filter((l) => l.balance > 0);
+    if (/대출/.test(q) && /(?:금리)[\s\S]*(?:가장|제일)\s*높|(?:가장|제일)\s*높은\s*금리/.test(q)) { const l = loans.filter((x) => x.rate > 0).sort((a, b) => b.rate - a.rate).slice(0, 3); return D2('금리가 높은 대출', [l.length ? `결론: ${l[0].name} 연 ${pc(l[0].rate)}, 잔액 ${man(l[0].balance)}입니다.` : '결론: 금리 정보가 없습니다.', '', ...l.map((x, i) => `${i + 1}. ${x.name}  ${pc(x.rate)} / ${man(x.balance)}`)]); }
+    if (/대출[\s\S]*(?:목록|금리로)/.test(q)) { const l = [...loans].sort((a, b) => b.balance - a.balance); return D2('대출 목록', [`결론: ${l.length}건, 잔액 합계 ${man(sum(l.map((x) => x.balance)))}입니다.`, '', ...l.map((x, i) => `${i + 1}. ${x.name}  ${man(x.balance)} / ${x.rate > 0 ? pc(x.rate) : '금리 [확인 필요]'}`)], tbl(['대출', '잔액', '금리'], l.map((x) => [x.name, nf(x.balance), x.rate > 0 ? pc(x.rate) : '[확인 필요]']))); }
+    if (/대출[\s\S]*몇\s*건/.test(q)) return D2('대출 건수', [`결론: 잔액이 있는 대출은 ${loans.length}건, 합계 ${man(sum(loans.map((x) => x.balance)))}입니다.`, '※ 대출 명세 기준이며, 임대 보증금은 부채 목록에 따로 있을 수 있습니다.']);
+    if (/마이너스/.test(q) && /잔액/.test(q)) { const l = loans.concat((A.liabilityItems || []).map((x) => ({ name: x.name, balance: x.amount }))).filter((x) => /마이너스|한도/.test(x.name)); const u = [...new Map(l.map((x) => [`${x.name}|${x.balance}`, x])).values()]; return D2('마이너스 통장 잔액', [u.length ? `결론: ${man(sum(u.map((x) => x.balance)))}입니다.` : '결론: 부채·대출 명세에 「마이너스」로 표시된 항목이 없어 잔액을 확인할 수 없습니다. [확인 필요]', '', ...u.map((x) => `${x.name}  ${man(x.balance)}`)]); }
+    if (/주식[\s\S]*평가(?:액|금)/.test(q)) { const l = (A.investmentItemsAll || []).filter((x) => /주식/.test(x.kind)); return D2('주식 평가액', [`결론: ${man(sum(l.map((x) => x.value)))} (보유 ${l.length}건)입니다.`, `원금 ${man(sum(l.map((x) => x.principal)))}`, '', ...top(l, (x) => x.value, 5).map((x, i) => `${i + 1}. ${x.name}  ${man(x.value)}`), '※ RAW DATA 기준일 평가액입니다.']); }
+    if (/연금/.test(q) && /자산|얼마/.test(q) && !/대출|공단/.test(q)) { const l = (A.assetItemsAll || []).filter((x) => /연금/.test(`${x.category} ${x.name}`)); const c = l.filter((x) => /연금/.test(x.category)); return D2('연금 자산', [l.length ? `결론: 연금 자산 분류는 ${man(sum(c.map((x) => x.amount)))}${c.length < l.length ? `, 명칭에 「연금」이 있는 다른 분류 상품까지 더하면 ${man(sum(l.map((x) => x.amount)))}` : ''}입니다.` : '결론: 자산 명세에 연금 항목이 없습니다.', '', ...l.map((x) => `${x.name}  ${man(x.amount)}`)]); }
+    if (/(?:가입한?\s*)?보험[\s\S]*(?:알려|목록|뭐|보여)/.test(q) && !/보험(?:료|금)/.test(q)) { const l = A.insuranceItems || []; return D2('가입 보험', [`결론: ${l.length}건입니다.`, '', ...l.map((x, i) => `${i + 1}. ${x.institution} ${x.name} (${x.status || '상태 [확인 필요]'})`)], tbl(['보험사', '상품', '상태'], l.map((x) => [x.institution, x.name, x.status || '']))); }
+    if (/예금|현금/.test(q) && /얼마/.test(q) && !/흐름/.test(q)) { const l = (A.assetItemsAll || []).filter((x) => /입출금|현금|예금|저축/.test(x.category)); const neg = l.filter((x) => x.amount < 0); return D2('예금·현금', [neg.length ? `결론: 잔액이 플러스인 계좌 합계는 ${man(sum(l.filter((x) => x.amount > 0).map((x) => x.amount)))}이고, 마이너스 계좌 ${man(sum(neg.map((x) => x.amount)))}을 빼면 ${man(sum(l.map((x) => x.amount)))}입니다.` : `결론: ${man(sum(l.map((x) => x.amount)))}입니다.`, '', ...[...new Set(l.map((x) => x.category))].map((c) => `${c}  ${man(sum(l.filter((x) => x.category === c).map((x) => x.amount)))}`)]); }
+    if (/부채가?\s*(?:총?자산)[\s\S]*%|부채\s*비율/.test(q) && A.summary && !/총부채|총자산과/.test(q)) return D2('부채 비율', [`결론: 부채는 총자산의 ${pc(A.summary.debtRatio)}입니다.`, `총자산 ${man(A.summary.totalAssets)} / 부채 ${man(A.summary.totalDebt)}`]);
+    if (/자산[\s\S]*항목별/.test(q) && A.assetGroups) return D2('자산 항목별', [`결론: 총자산 ${man(A.summary.totalAssets)}입니다.`, '', ...A.assetGroups.map((g) => `${g.name}  ${man(g.amount)} (${pc(g.ratio)})`)], tbl(['항목', '금액', '비중'], A.assetGroups.map((g) => [g.name, nf(g.amount), pc(g.ratio)])));
+
+    /* 안내 */
+    if (/데이터[\s\S]*(?:언제까지|기간)/.test(q)) return D2('데이터 기간', [`결론: ${D.Y0}년 ${D.M0}월부터 ${D.lastDay ? D.lastDay : `${Y1}년 ${D.M1}월`}까지입니다.`]);
+    if (/뭘\s*(?:물어|할\s*수)|무엇을\s*물어/.test(q)) return D2('질문할 수 있는 것', ['결론: 아래 유형을 물어보실 수 있습니다.', '', '· 기간별 수입·지출·남는 돈', '· 항목·거래처별 금액, 거래 내역, 순위', '· 부업(당근·앱테크·캐시백)', '· 자산·부채·대출·보험', '· 예산·목표 계산']);
+    return null;
+  }
+  function rescue(q, D, p) {
+    if (/빼|제외|말고|대비|비교|왜|이유|원인|%|비중|평균보다|예산|줄|늘/.test(q)) return null;
+    const all = txs(D), P = p.ys.length || p.ms.length || p.recent ? single(D, p, 'cur') : span(D, [D.Y1], []);
+    const s = new Set(P.keys), E = all.filter((t) => t.type === '지출' && s.has(t.k)), L = P.label, note = partial(D, P);
+    const net = (l) => -sum(l.map((t) => t.amt));
+    const n = Object.keys(CATS).find((c) => q.includes(c)) || (/주유/.test(q) ? '주유비' : /통신/.test(q) ? '통신비' : /교통/.test(q) ? '교통비' : '');
+    if (n) {
+      if (/연도별/.test(q)) { const r = []; for (let y = D.Y0; y <= D.Y1; y++) r.push([y, net(all.filter((t) => t.type === '지출' && t.y === y && CATS[n](t)))]); return D2(`${n} 연도별`, [`결론: ${r.length}개 연도의 ${n}입니다.`, '', ...r.map((x) => `${x[0]}년  ${won(x[1])}`), `※ 이 화면의 자료는 ${D.Y0}년 ${D.M0}월부터입니다.`], tbl(['연도', n], r.map((x) => [`${x[0]}년`, nf(x[1])]))); }
+      const l = E.filter(CATS[n]), m = P.keys.map((k) => [`${Math.floor(k / 100)}년 ${k % 100}월`, net(l.filter((t) => t.k === k))]);
+      return D2(`${L} ${n}`, [l.length ? `결론: ${L} ${n} 합계는 ${won(net(l))}입니다 (${l.length}건, 월평균 ${won(net(l) / P.keys.length)}).` : `결론: ${L}에는 「${n}」 분류의 지출이 없습니다.`, '', ...(/월별|달별/.test(q) ? m.map((x) => `${x[0]}  ${won(x[1])}`) : l.slice(-5).map(txLine)), note], l.length ? tbl(['월', n], m.map((x) => [x[0], nf(x[1])])) : undefined);
+    }
+    const w = (/^(?:\s*(?:올해|작년|\d{2}\s*년(?:에)?)\s*)?([가-힣A-Za-z0-9]{2,}?)(?:에서|에는|은|는|에)\s/.exec(q) || [])[1];
+    if (w && /몇\s*번|얼마|산\s*금액|쓴/.test(q)) {
+      const l = E.filter((t) => t.desc.includes(w)).sort((a, b) => String(a.date).localeCompare(b.date)), out_ = l.filter((t) => t.amt < 0), ref = l.filter((t) => t.amt > 0);
+      return D2(`${L} 「${w}」 거래`, [l.length ? `결론: 결제 ${out_.length}건 ${won(-sum(out_.map((t) => t.amt)))}${ref.length ? `, 환급·취소 ${ref.length}건을 빼면 ${won(net(l))}` : ''}입니다.` : `결론: ${L}에는 내용에 「${w}」가 있는 지출이 없습니다.`, '', ...l.slice(-10).map(txLine), '※ 거래 내용 글자 기준이며, 결제대행 명칭으로 기록된 거래는 빠질 수 있습니다.', note], l.length ? txTable(l.slice(-50)) : undefined);
+    }
+    return null;
+  }
+
   function answer(q0) {
     if (!q0) return null;
     const D = xlEl ? loadXl() : loadLedger();
@@ -25186,8 +25375,11 @@ render();
     const c = resolve(q0);
     if (c.table) return CTX.last && CTX.last.table ? D2(`${CTX.last.interp} (표)`, ['직전 답을 표로 정리했습니다.'], CTX.last.table) : CTX.last ? D2(`${CTX.last.interp} (표)`, ['직전 답을 표로 정리했습니다.'], tbl(['내용'], CTX.last.text.split('\n').filter(Boolean).map((x) => [x]))) : D2('표 정리', ['직전 답이 없습니다. 먼저 질문해 주세요.']);
     if (c.none) return D2('앞 질문 없음', ['이어받을 앞 질문이 없습니다. 대상과 기간을 넣어 질문해 주세요.']);
-    const q = c.q, p = parsePeriod(q, D);
-    let r = null;
+    let q = c.q;
+    if (/^\s*(?:그럼\s*)?그\s*달/.test(q) && CTX.month) q = q.replace(/그\s*달(?:의)?/, CTX.month);
+    const p = parsePeriod(q, D);
+    let r = extra(q, D, p);
+    if (r) { r.keep = true; r = polish(q, D, p, r); if (q !== q0) r.interp = `${r.interp} ← 「${q}」`; CTX.q = q; CTX.last = r; CTX.top = ''; CTX.period = p.ys.length ? `${p.ys[p.ys.length - 1]}년` : ''; if (p.ms.length === 1) CTX.month = `${p.ys[0] || D.Y1}년 ${p.ms[0]}월`; return r; }
     if (D.mode === 'ledger') {
       if (/성현|지혜|아내|남편|와이프|부부|공주|춘천|김봄|봄이/.test(q) && !txs(D).some((t) => t.who === '성현' || t.who === '지혜')) { const e = out('이 화면에 없는 대상', ['결론: 이 화면의 RAW DATA에는 해당 가족 구분이 없어 답할 수 없습니다.', '지출·수입·자산·부채 질문은 답할 수 있습니다.']); e.miss = true; return e; }
       const h = /주\s*1(?![\d월일])|호점|지점|세나|서나|청\s*[17](?!\d)|한신|벨라|쉐하|보증금\s*(?:대비|을|이|회수)|투자금|ROI/i.test(q) && !/총\s*자산|부채/.test(q);
@@ -25202,11 +25394,13 @@ render();
     const outY = p.ys.some((y) => y < D.Y0 || y > D.Y1);
     if (!forecast && !outY) r = detail(q, D, p);
     if (!r) r = fallback(q, D, p);
+    if (r && r.miss && !forecast && !outY) { const x = rescue(q, D, p); if (x) { x.keep = true; r = x; } }
     if (r && !r.miss) r = polish(q, D, p, r);
     if (q !== q0) r.interp = `${r.interp} ← 「${q}」`;
     if (r && !r.miss) {
       CTX.q = q; CTX.last = r;
       const h = /(?:호점은|1위는) ([^\s(]+)\(/.exec(r.text); if (h && /세나|서나|청\d|한신|주1|벨라/.test(h[1])) CTX.top = h[1];
+      if (p.ms.length === 1) CTX.month = `${p.ys[p.ys.length - 1] || D.Y1}년 ${p.ms[0]}월`;
       CTX.period = p.ys.length ? `${p.ys[p.ys.length - 1]}년` : '';
     }
     return r;
