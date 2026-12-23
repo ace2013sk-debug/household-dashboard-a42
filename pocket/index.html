@@ -25356,7 +25356,7 @@ render();
 
     /* 매해 같은 달 · 근로소득 추이 */
     { const every = /매\s*해|매\s*년|해마다|연도별|년도별|각\s*(?:연도|해)/.test(q), labor = /근로\s*(?:소득|수입)|급여|월급/.test(q), mon = p.ms.length === 1 ? p.ms[0] : 0;
-      if (every && (labor || (mon && /수입|지출/.test(q))) && !/대비\s*(?:지출|비율)|비중|%|뺀|제외|빼|대출|양도|세금|성현|지혜|부부|나눠|증감률|합산/.test(q)) {
+      if (every && (labor || (mon && /수입|지출/.test(q))) && !/대비\s*(?:지출|비율)|비중|%|뺀|제외|빼|대출|양도|세금|성현|지혜|부부|나눠|합산/.test(q)) {
         const spend_ = !labor && /지출/.test(q) && !/수입/.test(q), payOnly = labor && !/근로/.test(q) && !/상여|성과/.test(q);
         const items = spend_ ? D.spend : labor ? D.income.filter((x) => /급여|상여|성과급/.test(x.n)).filter((x) => !payOnly || /급여/.test(x.n)) : D.income;
         const name = spend_ ? '지출' : !labor ? '수입' : payOnly ? '급여' : '근로소득';
@@ -25368,19 +25368,21 @@ render();
           const who = ['성현', '지혜'].filter((w) => labor && items.some((x) => x.n.includes(w)));
           const rows = ys.map((y) => ({ y, t: val(items, y), w: who.map((w) => val(items.filter((x) => x.n.includes(w)), y)) }));
           const head = mon ? `매해 ${mon}월` : '연도별', josa = name === '급여' ? '는' : '은';
+          const rt = (a, b) => (b > 0 ? `${a >= b ? '+' : ''}${pc(a / b - 1)}` : '-');
           const last = rows[rows.length - 1], prev = rows[rows.length - 2], first = rows[0];
           const hi = rows.reduce((a, b) => (b.t > a.t ? b : a)), lo = rows.reduce((a, b) => (b.t < a.t ? b : a));
-          const lines_ = [short_ ? `결론: 연도마다 자료 기간이 달라 증감은 비교할 수 없습니다 (${ys.map((y) => `${y}년 ${mlabel(monthsOf(D, y))}`).join(', ')}).` : rows.length < 2 ? `결론: 이 화면의 자료는 ${D.Y0}년 ${D.M0}월부터라 ${mon ? `${mon}월은 ${first.y}년 한 해` : '한 해'}만 있어 연도 비교는 할 수 없습니다. ${first.y}년 ${mon ? `${mon}월 ` : ''}${name}${josa} ${won(first.t)}입니다.`
-            : `결론: ${head} ${name}${!mon && cm.length < 12 ? `(매년 ${mlabel(cm)} 같은 기간)` : ''}${josa} ${first.y}년 ${won(first.t)} → ${last.y}년 ${won(last.t)}${first.t > 0 ? ` (${last.t >= first.t ? '+' : ''}${pc(last.t / first.t - 1)})` : ''}이며, 직전 해보다 ${delta(last.t - prev.t)}입니다.`, ''];
-          rows.forEach((r, i) => lines_.push(`${r.y}년  ${won(r.t)}${who.length > 1 ? ` (${who.map((w, j) => `${w} ${nf(r.w[j])}`).join(' / ')})` : ''}${i && !short_ ? `  전년 대비 ${delta(r.t - rows[i - 1].t)}` : ''}`));
+          const lines_ = [short_ ? `결론: 연도마다 자료 기간이 달라 증감은 비교할 수 없습니다 (${ys.map((y) => `${y}년 ${mlabel(monthsOf(D, y))}`).join(', ')}).` : rows.length < 2 ? `결론: 이 화면의 자료는 ${D.Y0}년 ${D.M0}월부터라 ${mon ? `${mon}월은 ${first.y}년 한 해` : '한 해'}만 있어 연도 비교와 상승률 계산은 할 수 없습니다. ${first.y}년 ${mon ? `${mon}월 ` : ''}${name}${josa} ${won(first.t)}입니다.`
+            : `결론: ${head} ${name}${!mon && cm.length < 12 ? `(매년 ${mlabel(cm)} 같은 기간)` : ''}${josa} ${first.y}년 ${won(first.t)} → ${last.y}년 ${won(last.t)}${first.t > 0 ? ` (${last.t >= first.t ? '+' : ''}${pc(last.t / first.t - 1)})` : ''}이며, 직전 해보다 ${delta(last.t - prev.t)}(${rt(last.t, prev.t)})입니다.`, ''];
+          rows.forEach((r, i) => lines_.push(`${r.y}년  ${won(r.t)}${who.length > 1 ? ` (${who.map((w, j) => `${w} ${nf(r.w[j])}${i && !short_ ? ` ${rt(r.w[j], rows[i - 1].w[j])}` : ''}`).join(' / ')})` : ''}${i && !short_ ? `  전년 대비 ${delta(r.t - rows[i - 1].t)} (${rt(r.t, rows[i - 1].t)})` : ''}`));
           if (rows.length > 1 && !short_) lines_.push('', `최고 ${hi.y}년 ${won(hi.t)}, 최저 ${lo.y}년 ${won(lo.t)}`);
-          if (rows.length > 1 && !short_ && who.length > 1) lines_.push(`직전 해 대비: ${who.map((w, j) => `${w} ${delta(last.w[j] - prev.w[j])}`).join(', ')}`);
+          if (rows.length > 1 && !short_ && first.t > 0 && last.t > 0) lines_.push(`상승률(${first.y}→${last.y}년): 누적 ${rt(last.t, first.t)}, 연평균 ${rt(Math.pow(last.t / first.t, 1 / (last.y - first.y)), 1)}${who.length > 1 ? ` · ${who.map((w, j) => `${w} 누적 ${rt(last.w[j], first.w[j])}`).join(', ')}` : ''}`);
+          if (rows.length > 1 && !short_ && who.length > 1) lines_.push(`직전 해 대비: ${who.map((w, j) => `${w} ${delta(last.w[j] - prev.w[j])}(${rt(last.w[j], prev.w[j])})`).join(', ')}`);
           who.forEach((w, j) => { if (last.w[j] === 0 && rows.some((r) => r.w[j] > 0)) lines_.push(`※ ${last.y}년${mon ? ` ${mon}월` : ''} ${w} 급여 기록이 없어 합계가 줄어 보입니다. [확인 필요]`); });
           const sup = D.income.filter((x) => /지원금/.test(x.n)), supRows = labor ? ys.filter((y) => val(sup, y)) : [];
           if (labor) lines_.push(`※ ${name} = ${payOnly ? '급여' : '급여 + 상여·성과급'} (귀속월 기준)${supRows.length ? `. 지원금은 뺐습니다: ${supRows.map((y) => `${y}년 ${won(val(sup, y))}`).join(', ')}` : ''}.`);
           if (name === '수입' && D.income.some((x) => /시세/.test(x.n))) lines_.push('※ 수입에는 투자 실현수익과 부동산 시세상승이 들어 있습니다.');
           if (!mon) lines_.push(note({ keys: yKeys(D, D.Y1) }));
-          return D2(`${head} ${name} 추이`, lines_, tbl(['연도', ...(who.length > 1 ? who : []), '합계', '전년 대비'], rows.map((r, i) => [`${r.y}년`, ...(who.length > 1 ? r.w.map(nf) : []), nf(r.t), i && !short_ ? delta(r.t - rows[i - 1].t) : '-'])));
+          return D2(`${head} ${name} 추이`, lines_, tbl(['연도', ...(who.length > 1 ? who : []), '합계', '전년 대비', '상승률', '누적 상승률'], rows.map((r, i) => [`${r.y}년`, ...(who.length > 1 ? r.w.map(nf) : []), nf(r.t), i && !short_ ? delta(r.t - rows[i - 1].t) : '-', i && !short_ ? rt(r.t, rows[i - 1].t) : '-', i && !short_ ? rt(r.t, first.t) : '-'])));
         }
       } }
 
