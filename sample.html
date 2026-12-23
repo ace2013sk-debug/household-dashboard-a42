@@ -23570,8 +23570,211 @@ render();
     '병원·약국': (t) => /의료|병원비|^건강$/.test(`${t.c0}`) || /의료|병원|약국|의원/.test(t.cat) || /약국|병원|의원|치과/.test(t.desc),
     세금: (t) => /세금|양도소득세/.test(t.cat),
   };
+  /* ───── 다년 분석 리포트 (주제·분류·세부 항목·거래처) ───── */
+  const AN_STOP = /^(?:최근|지난|몇|수|년|년간|동안|의|간|연도별|해마다|매년|올해|작년|재작년|분석|수익성|현황|추이|흐름|리포트|보고서?|총정리|종합|정리|해|주세요|해주세요|해줘|줘|알려|알려줘|보여|보여줘|부탁|드려요|좀|어때|어떤가요|어떻게|되|돼|됐|변했|우리|집|우리집|가계|가정|관련|대한|대해|서|에|을|를|은|는|이|가|도|및|그리고|지출|수입|비용|금액|내역|항목|분류|구분|상세|전체|총|월별|진단|평가|해줄래|설명|살펴|몇년|몇년간|동안의|그림|차트|도식|도표|그래프|수치|구체적|오늘|어제|내일|날씨|요즘|지금|이번|지난달|달|해|top|부업|판매|현금|흐름)$/;
+  const AN_STRONG = /최근\s*\d{1,2}\s*년|분석|수익성|리포트|총정리|종합\s*(?:보고|정리|현황)|(?:몇|수)\s*년|\d\s*년\s*(?:간|동안|치)/;
+  /* 「대상 + 추이/현황」처럼 조건이 없는 짧은 질문도 분석 답변으로 */
+  const AN_SIMPLE = /^\s*(?:(?:아내|남편|우리\s*집)\s*)?\S{1,10}(?:\s*(?:지출|수입|판매|비))?\s*(?:추이|흐름|현황|트렌드)(?:\s*(?:는|은|를|알려\s*줘|보여\s*줘|해\s*줘|어때))*\s*[?.]?\s*$|^\s*\S{1,8}비\s*(?:어때|연도별)\s*[?.]?\s*$/;
+  const AN_WEAK = /추이|흐름|현황|트렌드|연도별|해마다|어때|어떤가|어떻게\s*(?:변|되어|돼)/;
+  function anTopic(q, D) {
+    const nq = norm(q), all = txs(D), xl = D.mode === 'xl';
+    const wife = /아내|와이프|지혜|배우자|부인|집사람/.test(q), me = /남편|성현|영균/.test(q), person = wife && !me ? '지혜' : me && !wife ? '성현' : '';
+    const who = person === '지혜' ? '아내(지혜) ' : person ? `${person} ` : '';
+    const fromItems = (kind, label, list) => {
+      const m = new Map(), parts = new Map();
+      list.forEach((it) => { const pn = it.g && it.g !== it.n && list.filter((x) => x.n === it.n).length > 1 ? `${it.n} [${it.g}]` : it.n; if (!parts.has(pn)) parts.set(pn, new Map()); it.v.forEach((v, k) => { add(m, +k, v); add(parts.get(pn), +k, v); }); });
+      return { kind, label, m, parts, basis: xl ? '재무 리뷰의 항목 집계 (이체 제외)' : '화면의 거래 분류 (이체 제외)' };
+    };
+    const fromTx = (type, label, f, basis) => {
+      const l = all.filter((t) => t.type === type && f(t) && (!person || !t.who || t.who === person)); if (!l.length) return null;
+      const m = new Map(), parts = new Map(), many = new Set(l.map((t) => t.cat)).size > 1;
+      const out_ = type === '지출' || (type === '이체' && sum(l.map((t) => t.amt)) < 0); if (type === '이체' && out_) label += ' 순출금';
+      l.forEach((t) => { const v = out_ ? -t.amt : t.amt, pn = many ? t.cat : (t.desc || t.cat); add(m, t.k, v); if (!parts.has(pn)) parts.set(pn, new Map()); add(parts.get(pn), t.k, v); });
+      return { kind: type, label, m, parts, tx: l, basis: basis || '거래 내역(RAW DATA) 집계' };
+    };
+    const items = (list, f) => list.filter(f);
+    const has_ = (kind, label, l) => (l.length ? fromItems(kind, label, l) : null);
+    const byWho = (it) => !person || it.n.includes(person);
+    if (/이자/.test(q) && !/이자\s*(?:수입|수익|소득|받)|배당|예금/.test(q)) {
+      const r = fromTx('지출', '대출 이자', (t) => /이자/.test(t.c0) && /이자|대출|신용|주담대|마이너스/.test(t.cat) && !/주식|월세/.test(t.cat), '거래 내역 중 이자·대출 분류(지출). 원금 상환 이체와 쉐어 호점에 배분된 이자는 별도입니다.') || fromTx('지출', '대출 이자', (t) => /이자|대출/.test(`${t.c0} ${t.cat}`)) || fromTx('이체', '이자 이체', (t) => /이자/.test(t.cat), '「이자」로 분류된 이체 내역입니다. 지출로 분류된 대출 이자는 없습니다.');
+      if (r) return r;
+    }
+    if (/상여|성과급/.test(q) && !/급여|월급|근로/.test(q)) return has_('수입', `${who}상여`, items(D.income, (it) => /상여|성과급/.test(it.n) && byWho(it))) || fromTx('수입', `${who}상여`, (t) => /상여|성과급/.test(`${t.c0} ${t.cat}`));
+    if (/급여|월급|연봉/.test(q)) return has_('수입', `${who}급여`, items(D.income, (it) => /급여|월급/.test(it.n) && byWho(it))) || fromTx('수입', `${who}급여`, (t) => /급여|월급/.test(`${t.c0} ${t.cat}`));
+    if (/근로/.test(q)) return has_('수입', `${who}근로소득`, items(D.income, (it) => (it.g === '근로' || /급여|상여|성과/.test(it.n)) && byWho(it)));
+    for (const [re, g] of [[/사업\s*(?:소득|수입|수익)/, '사업'], [/투자\s*(?:소득|수입|수익)|실현\s*수익/, '투자'], [/부동산\s*(?:소득|수입|수익)|시세\s*상승/, '부동산']]) if (re.test(q)) { const r = has_('수입', `${g} 수입`, items(D.income, (it) => it.g === g)); if (r) return r; }
+    if (/당근/.test(q)) { const r = fromTx('이체', '당근 판매 입금', (t) => DG(t) && t.amt > 0) || fromTx('수입', '당근 판매', (t) => DG(t)); return r || null; }
+    for (const [re, g, label] of [[/생활비/, /^생활(?:비)?$/, '생활비'], [/부부\s*외/, /^부부 외$/, '부부 외 지출'], [/김봄|봄이|육아|양육/, /^(?:김봄|봄이)$/, '봄이(자녀) 지출'], [/부부\s*(?:지출|생활|비)/, /^부부$/, '부부 지출'], [/투자비|부동산\s*(?:지출|비용)/, /^(?:부동산|부동산 투자비)$/, '부동산 지출']]) if (re.test(q)) { const living = label === '생활비' && D.mode === 'xl', r = has_('지출', label, items(D.spend, (it) => g.test(it.g) && !(living && it.n === '월세'))); if (r) { if (living) r.basis += '. 생활비에는 월세를 넣지 않았습니다(엑셀 「1. 생활비」와 같은 범위)'; return r; } }
+    /* 항목·분류 이름 직접 일치 (긴 이름 우선) */
+    const names = [];
+    [['지출', D.spend], ['수입', D.income]].forEach(([kind, list]) => list.forEach((it) => [[it.n, 'n'], [it.g, 'g']].forEach(([v, f]) => { const n = norm(String(v).replace(/_/g, '')); if (n.length >= 2 && !/^(?:지출|수입|기타|미분류|사업|부부|생활|아내|남편|성현|지혜|투자|근로|부동산|호점)$/.test(n)) names.push({ kind, list, f, v, n }); })));
+    const hit = names.filter((x) => nq.includes(x.n)).sort((a, b) => b.n.length - a.n.length || (a.f === 'n' ? -1 : 1))[0];
+    if (/용돈/.test(q)) { const r = has_('지출', `${who}용돈`, items(D.spend, (it) => /용돈/.test(it.n) && byWho(it))) || fromTx('지출', `${who}용돈`, (t) => /용돈/.test(t.cat)); if (r) return r; }
+    if (hit) return fromItems(hit.kind, `${hit.v}`, items(hit.list, (it) => it[hit.f] === hit.v && (!person || byWho(it) || !/성현|지혜/.test(it.n))));
+    const ck = Object.keys(CATS).find((c) => nq.includes(norm(c))) || (/외식/.test(q) ? '외식비' : /주유/.test(q) ? '주유비' : /통신/.test(q) ? '통신비' : /교통/.test(q) ? '교통비' : /경조/.test(q) ? '경조사비' : /병원|약국|의료/.test(q) ? '병원·약국' : /구독/.test(q) ? '구독비' : /장보|식재료/.test(q) ? '장보기' : /식비|식대/.test(q) ? '식비' : '');
+    if (ck) { const r = fromTx('지출', ck, CATS[ck]); if (r) return r; }
+    /* 거래 분류 → 거래 내용(거래처) */
+    const toks = q.replace(/[?!.,~]/g, ' ').split(/\s+/).map((w) => w.replace(/(?:에서|으로|에|의|은|는|이|가|을|를|도|로|와|과)$/, '')).filter((w) => w.length >= 2 && !AN_STOP.test(w) && !/\d|분석|추이|흐름|현황|수익성|해주|알려|보여|최근|몇년|동안|어때|어떻|리포트|정리/.test(w));
+    if (!toks.length || toks.every((w) => /^(?:총지출|총수입|총소득|소득|벌이|소비|씀씀이|돈)$/.test(w))) {
+      if (/지출|소비|씀씀이/.test(q) && !/수입|소득/.test(q)) return fromItems('지출', '총지출', D.spend);
+      if (/수입|소득|벌이/.test(q) && !/지출/.test(q)) return fromItems('수입', '총수입', D.income);
+      return { overall: true };
+    }
+    for (const w of toks) {
+      const n = norm(w);
+      for (const type of ['지출', '수입', '이체']) { const r = fromTx(type, `「${w}」 ${type}`, (t) => norm(t.cat).includes(n) || norm(t.c0).includes(n)); if (r) return r; }
+      for (const type of ['지출', '수입', '이체']) { const r = fromTx(type, `「${w}」 ${type}`, (t) => norm(t.desc).includes(n)); if (r) return r; }
+    }
+    return { unknown: toks[0] };
+  }
+  const anYears = (D, p, have) => {
+    let ys = p.ys.filter((y) => y >= D.Y0 && y <= D.Y1);
+    if (p.since && ys.length) for (let y = ys[0] + 1; y <= D.Y1; y++) ys.push(y);
+    if (ys.length >= 2) return [...new Set(ys)].sort();
+    const n = +((/(\d{1,2})\s*(?:개\s*)?년\s*(?:간|동안|치)/.exec(p.q_ || '') || [])[1] || 5);
+    const all_ = []; for (let y = D.Y0; y <= D.Y1; y++) if (!have || have(y)) all_.push(y);
+    return ys.length === 1 ? all_.filter((y) => y >= ys[0] - 1 && y <= ys[0]) : all_.slice(-Math.max(2, n));
+  };
+  const anMonths = (D, y) => monthsOf(D, y).filter((m) => D.mode === 'xl' || key(y, m) >= key(D.Y0, D.M0));
+  const anSum = (D, m, y) => anMonths(D, y).reduce((s, mm) => s + (m.get(key(y, mm)) || 0), 0);
+  const anRate = (a, b) => (b > 0 ? `${a >= b ? '+' : '−'}${Math.abs((a / b - 1) * 100).toFixed(1)}%` : '-');
+  const anYL = (D, y) => (anMonths(D, y).length < 12 ? `${y}년(${anMonths(D, y).length}개월)` : `${y}년`);
+
+  function anHouse(q, D, p) {
+    const named = namedHouses(q, D);
+    const ys = anYears(D, p, (y) => anSum(D, D.shRev.v, y) !== 0); if (!ys.length) return null;
+    const hs = named.length ? named : D.houses;
+    const val = (it, y) => (it ? anSum(D, it.v, y) : 0);
+    const Y = ys.map((y) => {
+      const rev = named.length ? sum(hs.map((h) => val(h.sub.rev, y))) : val(D.shRev, y), pf = named.length ? sum(hs.map((h) => val(h, y))) : val(D.shPf, y);
+      const rent = sum(hs.map((h) => val(h.sub.rent, y))), intr = sum(hs.map((h) => val(h.sub.intr, y)));
+      return { y, rev, pf, cost: rev - pf, rent, intr, etc: rev - pf - rent - intr, n: anMonths(D, y).length, open: hs.filter((h) => val(h.sub.rev, y) > 0).length, mg: rev > 0 ? pf / rev * 100 : 0 };
+    });
+    const T = (k) => sum(Y.map((x) => x[k])), last = Y[Y.length - 1], prev = Y[Y.length - 2];
+    const mon = (x, k) => Math.round(x[k] / x.n);
+    const who = named.length ? named.map((h) => h.n).join('·') : '쉐어하우스';
+    const range = `${ys[0]}~${ys[ys.length - 1]}년`;
+    const rank = hs.map((h) => { const rev = sum(ys.map((y) => val(h.sub.rev, y))), pf = sum(ys.map((y) => val(h, y))), lp = val(h, last.y), lm = anMonths(D, last.y).filter((mm) => (h.sub.rev && h.sub.rev.v.get(key(last.y, mm))) || 0).length;
+      return { n: h.n, rev, pf, lp, lm, roi: DEP[h.n] && lm ? lp * 12 / lm / DEP[h.n] * 100 : null }; }).filter((x) => x.rev || x.pf).sort((a, b) => b.pf - a.pf);
+    const bestY = [...Y].sort((a, b) => b.pf - a.pf)[0], rois = rank.filter((x) => x.roi !== null).sort((a, b) => b.roi - a.roi);
+    const trend = prev ? mon(last, 'pf') - mon(prev, 'pf') : 0;
+    const head = `결론: ${range} ${who} 누적 손익은 ${won(T('pf'))}(수익 ${man(T('rev'))} − 비용 ${man(T('cost'))}, 이익률 ${T('rev') > 0 ? (T('pf') / T('rev') * 100).toFixed(1) : 0}%)입니다.${prev ? ` ${last.y}년 월평균 손익은 ${man(mon(last, 'pf'))}으로 ${prev.y}년(${man(mon(prev, 'pf'))}) 대비 ${anRate(mon(last, 'pf'), mon(prev, 'pf'))}입니다.` : ''}`;
+    const lines_ = [head, '', '■ 연도별 수익성', ...Y.map((x) => `${anYL(D, x.y)}  수익 ${man(x.rev)} · 비용 ${man(x.cost)} · 손익 ${man(x.pf)} · 이익률 ${x.mg.toFixed(1)}% · 월평균 손익 ${man(mon(x, 'pf'))}`),
+      '', '■ 진단', `· 손익이 가장 큰 해: ${bestY.y}년 ${man(bestY.pf)}`,
+      prev ? `· 월평균 비교: 수익 ${anRate(mon(last, 'rev'), mon(prev, 'rev'))}, 비용 ${anRate(mon(last, 'cost'), mon(prev, 'cost'))}, 손익 ${anRate(mon(last, 'pf'), mon(prev, 'pf'))}` : null,
+      rank.length > 1 ? `· 누적 손익 1위 ${rank[0].n} ${man(rank[0].pf)}, 최하위 ${rank[rank.length - 1].n} ${man(rank[rank.length - 1].pf)}` : null,
+      rois.length ? `· ${last.y}년 보증금 대비 연환산 수익률: 최고 ${rois[0].n} ${rois[0].roi.toFixed(1)}%${rois.length > 1 ? `, 최저 ${rois[rois.length - 1].n} ${rois[rois.length - 1].roi.toFixed(1)}%` : ''}${rank.some((x) => x.n === '세나_1호') ? ' (세나_1호 보증금은 임의값 [확인 필요])' : ''}` : null,
+      '', named.length ? HOUSE_BASIS : '기준: 전체 수익·손익은 재무 리뷰의 쉐어 합계(호점 미구분 금액 포함)이며, 비용 = 수익 − 손익입니다. 호점별 값은 배분된 수익·비용만 반영해 합계와 다를 수 있습니다.',
+      ys.includes(D.Y1) && anMonths(D, D.Y1).length < 12 ? `${D.Y1}년은 ${D.M1}월까지라 연도 합계보다 월평균으로 비교해 주세요.` : null];
+    const xs = ys.map((y) => anYL(D, y).replace('년', '년 ').trim());
+    const viz = [
+      { type: 'flow', title: `${range} 수익 구조`, steps: [['수익', T('rev'), '#2a78d6'], ['− 월세', sum(Y.map((x) => x.rent)), '#eb6834'], ['− 대출이자', sum(Y.map((x) => x.intr)), '#eda100'], [named.length ? '− 시설·기타' : '− 시설·공과·기타', sum(Y.map((x) => x.etc)), '#8b93a7'], ['= 손익', T('pf'), T('pf') >= 0 ? '#008300' : '#e34948']] },
+      { type: 'group', title: '연도별 수익 · 비용 · 손익', x: xs, series: [['수익', '#2a78d6', Y.map((x) => x.rev)], ['비용', '#eb6834', Y.map((x) => x.cost)], ['손익', '#008300', Y.map((x) => x.pf)]] },
+      { type: 'group', title: '월평균 비교 (개월 수가 달라도 비교 가능)', x: xs, series: [['수익', '#2a78d6', Y.map((x) => mon(x, 'rev'))], ['손익', '#008300', Y.map((x) => mon(x, 'pf'))]] },
+      { title: '연도별 이익률', u: '%', items: Y.map((x) => [anYL(D, x.y), x.mg, x.mg < 0 ? '#e34948' : '#008300']) },
+      rank.length > 1 ? { title: `호점별 누적 손익 (${range})`, items: rank.map((x) => [x.n, x.pf, x.pf < 0 ? '#e34948' : '#2a78d6']) } : null,
+      rois.length > 1 ? { title: `${last.y}년 보증금 대비 연환산 수익률`, u: '%', items: rois.map((x) => [x.n, x.roi, x.roi < 0 ? '#e34948' : '#4a3aa7']) } : null,
+    ].filter(Boolean);
+    return D2(`${range} · ${who} 수익성 분석`, lines_, tbl(['연도', '수익', '비용', '손익', '이익률', '월평균 손익'], Y.map((x) => [anYL(D, x.y), nf(x.rev), nf(x.cost), nf(x.pf), `${x.mg.toFixed(1)}%`, nf(mon(x, 'pf'))])),
+      { viz, big: man(T('pf')), tone: trend > 0 ? 'up' : trend < 0 ? 'down' : '', used: ['세나'] });
+  }
+
+  /* 화면에 호점 구분이 없는 경우: 「쉐하」로 분류된 거래(이체·지출)를 참고용으로 분석 */
+  function anHouseTx(D, p) {
+    const l = txs(D).filter((t) => (/쉐하|쉐어하우스/.test(t.c0) || /쉐하|쉐어하우스/.test(t.cat)) && !/보증금/.test(t.cat)); if (!l.length) return null;
+    const ys = anYears(D, p, (y) => l.some((t) => t.y === y)); if (!ys.length) return null;
+    const Y = ys.map((y) => { const a = l.filter((t) => t.y === y), rev = sum(a.filter((t) => t.amt > 0).map((t) => t.amt)), cost = -sum(a.filter((t) => t.amt < 0).map((t) => t.amt)); return { y, rev, cost, pf: rev - cost, n: Math.max(1, new Set(a.map((t) => t.m)).size) }; });
+    const T = (k) => sum(Y.map((x) => x[k])), cats = new Map(); l.filter((t) => ys.includes(t.y) && t.amt < 0).forEach((t) => add(cats, t.cat, -t.amt));
+    const range = ys.length > 1 ? `${ys[0]}~${ys[ys.length - 1]}년` : `${ys[0]}년`, xs = Y.map((x) => (x.n < 12 ? `${x.y}년(${x.n}개월)` : `${x.y}년`));
+    return D2(`${range} · 쉐어하우스 분석(참고)`, [`결론: ${range} 「쉐하」 거래의 입금 − 출금 차액은 ${won(T('pf'))}(입금 ${man(T('rev'))}, 출금 ${man(T('cost'))})입니다. 호점 구분·대출이자가 없는 참고값입니다.`, '', ...Y.map((x) => `${x.y}년(기록 ${x.n}개월)  입금 ${man(x.rev)} · 출금 ${man(x.cost)} · 차액 ${man(x.pf)}`), '',
+      '기준: 「쉐하」로 분류된 이체·지출 거래이며 보증금은 뺐습니다. 호점 구분·대출이자가 없어 정확한 수익성이 아닌 참고값입니다. 호점별 분석은 「2-2. 주머니 가계부」에서 확인해 주세요.'],
+      tbl(['연도', '입금', '출금', '차액'], Y.map((x) => [`${x.y}년`, nf(x.rev), nf(x.cost), nf(x.pf)])),
+      { big: man(T('pf')), viz: [{ type: 'flow', title: `${range} 흐름`, steps: [['입금', T('rev'), '#2a78d6'], ['− 출금', T('cost'), '#eb6834'], ['= 차액', T('pf'), T('pf') >= 0 ? '#008300' : '#e34948']] },
+        { type: 'group', title: '연도별 입금 · 출금 · 차액', x: xs, series: [['입금', '#2a78d6', Y.map((x) => x.rev)], ['출금', '#eb6834', Y.map((x) => x.cost)], ['차액', '#008300', Y.map((x) => x.pf)]] },
+        cats.size ? { title: '출금 구성', items: [...cats].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, v]) } : null].filter(Boolean) });
+  }
+
+  function anOverall(D, p) {
+    const sumM = (list) => { const m = new Map(); list.forEach((it) => it.v.forEach((v, k) => add(m, +k, v))); return m; };
+    const inc = sumM(D.income), sp = sumM(D.spend);
+    const ys = anYears(D, p, (y) => anSum(D, inc, y) || anSum(D, sp, y)); if (!ys.length) return null;
+    const Y = ys.map((y) => ({ y, i: anSum(D, inc, y), s: anSum(D, sp, y), n: anMonths(D, y).length }));
+    const T = (k) => sum(Y.map((x) => x[k])), range = ys.length > 1 ? `${ys[0]}~${ys[ys.length - 1]}년` : `${ys[0]}년`, xs = Y.map((x) => anYL(D, x.y));
+    const top = (list) => { const m = new Map(); list.forEach((it) => ys.forEach((y) => add(m, it.n, anSum(D, it.v, y)))); return [...m].filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 8); };
+    return D2(`${range} · 가계 수입·지출 분석`, [`결론: ${range} 누적 수입 ${man(T('i'))} − 지출 ${man(T('s'))} = 차액 ${won(T('i') - T('s'))}입니다.`, '', ...Y.map((x) => `${anYL(D, x.y)}  수입 ${man(x.i)} · 지출 ${man(x.s)} · 차액 ${man(x.i - x.s)} · 지출/수입 ${pct(x.s, x.i)}`), '', '기준: 수입·지출 항목 집계이며 이체(대출 원금·보증금 등)는 제외했습니다.'],
+      tbl(['연도', '수입', '지출', '차액'], Y.map((x) => [anYL(D, x.y), nf(x.i), nf(x.s), nf(x.i - x.s)])),
+      { big: man(T('i') - T('s')), viz: [{ type: 'flow', title: `${range} 가계 흐름`, steps: [['수입', T('i'), '#2a78d6'], ['− 지출', T('s'), '#eb6834'], ['= 차액', T('i') - T('s'), T('i') >= T('s') ? '#008300' : '#e34948']] },
+        { type: 'group', title: '연도별 수입 · 지출 · 차액', x: xs, series: [['수입', '#2a78d6', Y.map((x) => x.i)], ['지출', '#eb6834', Y.map((x) => x.s)], ['차액', '#008300', Y.map((x) => x.i - x.s)]] },
+        { title: '수입 구성', items: top(D.income) }, { title: '지출 상위 항목', items: top(D.spend).map(([k, v]) => [k, v, '#eb6834']) }] });
+  }
+
+  /* weak=true: 기존 답변이 실패했을 때만 쓰는 보조 분석(대상을 찾은 경우만) */
+  function analyze(q, D, p, weak) {
+    if (!(weak ? AN_WEAK.test(q) : AN_STRONG.test(q) || AN_SIMPLE.test(q)) || /왜|이유|원인|휴직|급증|급감|급락|급등|예상|예측|전망|자산|순자산|부채|주가|평가액|점수|금리|매뉴얼|대비|비교|순위|1\s*위|가장|제일|몇\s*(?:번|건|개|월|퍼)/.test(q)) return null;
+    p.q_ = q;
+    if (/쉐어|셰어|쉐하|호점|세나|서나|청\s*[17](?!\d)|한신|벨라|주\s*1(?![\d월일])/.test(q)) {
+      if (D.mode === 'xl') return anHouse(q, D, p);
+      if (weak) return null;
+      return anHouseTx(D, p) || D2('쉐어하우스 분석', ['결론: 이 에이전트의 RAW DATA에는 쉐어하우스 거래가 없어 수익성을 계산할 수 없습니다.', '「2-2. 주머니 가계부」에서 같은 질문을 해 주세요.'], undefined, { miss: true });
+    }
+    const t = anTopic(q, D);
+    if (!t || t.unknown || (weak && t.overall)) return null; /* 대상을 못 찾으면 기존 답변 로직에 맡긴다 */
+    if (t.overall) return anOverall(D, p);
+    const ys = anYears(D, p, (y) => anSum(D, t.m, y) !== 0); if (!ys.length) return D2('분석 대상 확인', [`결론: ${t.label} 기록이 해당 기간에 없습니다.`], undefined, { miss: true });
+    const Y = ys.map((y) => { const ms = anMonths(D, y), v = ms.map((m) => t.m.get(key(y, m)) || 0), s = sum(v); let pk = 0; v.forEach((x, i) => { if (x > v[pk]) pk = i; }); return { y, s, n: ms.length, avg: Math.round(s / ms.length), pk: ms[pk], pv: v[pk], cnt: t.tx ? t.tx.filter((x) => x.y === y).length : null }; });
+    const T = sum(Y.map((x) => x.s)), N = sum(Y.map((x) => x.n)), last = Y[Y.length - 1], prev = Y[Y.length - 2], range = ys.length > 1 ? `${ys[0]}~${ys[ys.length - 1]}년` : `${ys[0]}년`;
+    const verb = t.kind === '수입' ? '수입' : t.kind === '지출' ? '지출' : '금액';
+    const parts = [...t.parts].map(([n, m]) => ({ n, all: sum(ys.map((y) => anSum(D, m, y))), last: anSum(D, m, last.y), prev: prev ? anSum(D, m, prev.y) : 0 })).filter((x) => x.all).sort((a, b) => b.all - a.all);
+    const movers = prev ? parts.map((x) => ({ n: x.n, d: Math.round(x.last / last.n - x.prev / prev.n) })).filter((x) => x.d).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 6) : [];
+    const rate = prev ? anRate(last.avg, prev.avg) : '-';
+    const maxY = [...Y].sort((a, b) => b.avg - a.avg)[0], minY = [...Y].sort((a, b) => a.avg - b.avg)[0];
+    const head = `결론: ${range} ${t.label} 합계는 ${won(T)}(월평균 ${man(T / N)})이며${prev ? `, ${last.y}년 월평균은 ${man(last.avg)}으로 ${prev.y}년(${man(prev.avg)}) 대비 ${rate}입니다.${prev.n < 6 ? ` (${prev.y}년은 ${prev.n}개월 기록뿐이라 참고용)` : ''}` : ' 비교할 이전 연도 기록은 없습니다.'}`;
+    const lines_ = [head, '', '■ 연도별', ...Y.map((x, i) => `${anYL(D, x.y)}  합계 ${man(x.s)} · 월평균 ${man(x.avg)}${i ? ` (${anRate(x.avg, Y[i - 1].avg)})` : ''} · 최고 ${x.pk}월 ${man(x.pv)}${x.cnt !== null ? ` · ${nf(x.cnt)}건` : ''}`),
+      '', '■ 진단', Y.length > 1 ? `· 월평균이 가장 큰 해 ${maxY.y}년(${man(maxY.avg)}), 가장 작은 해 ${minY.y}년(${man(minY.avg)})` : null,
+      parts.length > 1 ? `· 비중 1위: ${parts[0].n} ${man(parts[0].all)} (${pct(parts[0].all, T)})` : null,
+      movers.length ? `· ${prev.y}년 → ${last.y}년 월평균 변화가 가장 큰 항목: ${movers[0].n} ${delta(movers[0].d)}` : null,
+      '', prev && prev.n < 6 ? `※ ${prev.y}년은 기록이 ${prev.n}개월뿐이라 증감률은 참고만 해 주세요.` : null,
+      /아내|와이프|지혜|남편|성현|영균/.test(q) && !/지혜|성현|영균/.test(t.label) ? '※ 이 항목은 아내·남편 구분이 없어 전체 금액입니다.' : null,
+      `기준: ${t.basis}. 증감률은 월평균으로 비교합니다.`];
+    const xs = ys.map((y) => anYL(D, y));
+    const main = t.kind === '수입' ? '#2a78d6' : '#eb6834';
+    const mkeys = []; ys.forEach((y) => anMonths(D, y).forEach((m) => mkeys.push(key(y, m))));
+    const viz = [
+      { type: 'flow', title: '월평균 흐름', steps: Y.map((x, i) => [anYL(D, x.y), x.avg, i && x.avg > Y[i - 1].avg ? '#e34948' : i && x.avg < Y[i - 1].avg ? '#2a78d6' : '#8b93a7', i ? anRate(x.avg, Y[i - 1].avg) : '']) },
+      { type: 'group', title: `연도별 ${verb} 합계`, x: xs, series: [['합계', main, Y.map((x) => x.s)]] },
+      { type: 'cols', title: '월별 추이', x: mkeys.map((k) => `${Math.floor(k / 100)}년 ${k % 100}월`), y: mkeys.map((k) => t.m.get(k) || 0), hi: mkeys.map(() => main) },
+      parts.length > 1 ? { title: `구성 (${range}, 큰 순)`, items: parts.slice(0, 8).map((x) => [x.n, x.all, main]) } : null,
+      movers.length > 1 ? { title: `${prev.y}→${last.y}년 월평균 증감`, items: movers.map((x) => [x.n, x.d, x.d > 0 ? '#e34948' : '#2a78d6']), signed: true } : null,
+      parts.length <= 1 && ys.length > 1 ? { type: 'group', title: '1~12월 월평균 (계절 흐름)', x: Array.from({ length: 12 }, (_, i) => `${i + 1}월`), series: [['월평균', main, Array.from({ length: 12 }, (_, i) => { const v = ys.filter((y) => anMonths(D, y).includes(i + 1)).map((y) => t.m.get(key(y, i + 1)) || 0); return v.length ? Math.round(sum(v) / v.length) : 0; })]] } : null,
+    ].filter(Boolean);
+    if (parts.length <= 1 && !t.tx && t.kind === '지출') {
+      const dm = new Map(); txs(D).filter((x) => x.type === '지출' && ys.includes(x.y) && norm(x.cat) === norm(t.label)).forEach((x) => add(dm, x.desc || x.cat, -x.amt));
+      const s_ = sum([...dm.values()]);
+      if (s_ > 0 && dm.size > 1) viz.push({ title: `주요 거래처 (거래 내역 ${man(s_)} 기준)`, items: [...dm].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [k, v, main]) });
+    }
+    return D2(`${range} · ${t.label} 분석`, lines_, tbl(['연도', '합계', '월평균', '전년 대비', '최고 월'], Y.map((x, i) => [anYL(D, x.y), nf(x.s), nf(x.avg), i ? anRate(x.avg, Y[i - 1].avg) : '-', `${x.pk}월 ${nf(x.pv)}`])),
+      { viz, big: man(T), tone: prev ? (last.avg > prev.avg ? 'up' : last.avg < prev.avg ? 'down' : '') : '' });
+  }
+
+  /* 연도별 묶음 막대 */
+  function vgroup(title, labels, series) {
+    const W = 330, H = 160, T = 14, B = 16, vals = series.flatMap((s) => s[2]), max = Math.max(0, ...vals), min = Math.min(0, ...vals), span_ = max - min || 1;
+    const yy = (v) => T + (max - v) / span_ * (H - T - B), gw = W / labels.length, bw = Math.min(30, gw * 0.8 / series.length), y0 = yy(0);
+    const tx = (x, y, s, size) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${size}" fill="${VZ.ink}">${esc(s)}</text>`;
+    const short = (v) => (Math.abs(v) >= 1e8 ? `${(v / 1e8).toFixed(1)}억` : Math.abs(v) >= 1e4 ? `${nf(v / 1e4)}만` : nf(v));
+    const showVal = labels.length * series.length <= 12;
+    const g = labels.map((l, i) => series.map((s, j) => { const v = s[2][i], x = i * gw + (gw - bw * series.length) / 2 + j * bw; return `<rect x="${x.toFixed(1)}" y="${Math.min(yy(v), y0).toFixed(1)}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${Math.max(v ? 1.5 : 0, Math.abs(yy(v) - y0)).toFixed(1)}" rx="2" fill="${s[1]}"><title>${esc(l)} ${esc(s[0])} ${nf(v)}원</title></rect>${showVal ? tx(x + bw / 2, v >= 0 ? yy(v) - 3 : yy(v) + 9, short(v), 8) : ''}`; }).join('') + tx(i * gw + gw / 2, H - 3, String(l).replace(/^20/, ''), 9)).join('');
+    const tbl_ = showVal ? '' : `<div style="display:grid;grid-template-columns:auto repeat(${series.length},auto);justify-content:space-between;white-space:nowrap;gap:1px 6px;font-size:10.5px;margin-top:4px"><b></b>${series.map((s) => `<b style="text-align:right">${esc(s[0])}</b>`).join('')}${labels.map((l, i) => `<span>${esc(String(l).replace(/^20/, ''))}</span>${series.map((s) => `<span style="text-align:right">${esc(man(s[2][i]))}</span>`).join('')}`).join('')}</div>`;
+    return vbox(title, `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(title)}"><line x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="#aab2c3"/>${g}</svg>${tbl_}`, series.length > 1 ? series.map((s) => [s[1], s[0]]) : null);
+  }
+  /* 흐름 도식: 상자와 화살표 */
+  function vflow(title, steps) {
+    return vbox(title, steps.map(([k, v, c, note], i) => `${i ? '<div style="text-align:center;color:#8b93a7;font-size:11px;line-height:1.1">▼</div>' : ''}<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid ${c};border-left-width:9px;border-radius:10px;padding:5px 9px"><span style="font-size:12px;font-weight:700">${esc(k)}</span><span style="text-align:right"><b style="font-size:14px">${esc(man(v))}</b>${note ? `<span style="display:block;font-size:11px;color:${VZ.sub}">직전 대비 ${esc(note)}</span>` : ''}</span></div>`).join(''));
+  }
+
   function extra(q, D, p) {
     const all = txs(D), Y1 = D.Y1;
+    { const an = analyze(q, D, p); if (an) return an; }
     const per = (def) => (p.ys.length || p.ms.length || p.recent ? single(D, p, 'cur') : def === 'all' ? span(D, Array.from({ length: Y1 - D.Y0 + 1 }, (_, i) => D.Y0 + i), []) : span(D, [Y1], []));
     const inK = (ks) => { const s = new Set(ks); return all.filter((t) => s.has(t.k)); };
     const tot = (l) => sum(l.map((t) => Math.abs(t.amt))), net = (l) => -sum(l.map((t) => t.amt));
@@ -23984,6 +24187,7 @@ render();
     if (!r) r = fallback(q, D, p);
     if (r && r.miss && !forecast && !outY) { const x = rescue(q, D, p); if (x) { x.keep = true; r = x; } }
     if (r && !r.miss) r = polish(q, D, p, r);
+    if (r && r.miss && !forecast) { const x = analyze(q, D, p, true); if (x) { x.keep = true; r = x; } }
     if (q !== q0) r.interp = `${r.interp} ← 「${q}」`;
     if (r && !r.miss) {
       CTX.q = q; CTX.last = r;
@@ -24049,14 +24253,14 @@ render();
   function vhead(res, head) {
     const body = head.replace(/^\s*결론\s*[:：]\s*/, '');
     const miss = res.miss || /답을 드리지|답할 수 없|찾지 못|이해하지 못|판정할 수 없|거래가 없|데이터가 없|기록이 없습니다/.test(head);
-    const up = /급증|늘었|늘어|증가|올랐/.test(head), dn = /급감|줄었|줄어|감소|적자|내렸/.test(head);
+    const up = res.tone ? res.tone === 'up' : /급증|늘었|늘어|증가|올랐/.test(head), dn = res.tone ? res.tone === 'down' : /급감|줄었|줄어|감소|적자|내렸/.test(head);
     const [icon, color] = miss ? ['?', '#8b93a7'] : /없음|없습니다/.test(head) ? ['–', '#8b93a7'] : up && !dn ? ['▲', VZ.up] : dn && !up ? ['▼', VZ.down] : up && dn ? ['↕', '#4a3aa7'] : ['●', VZ.base];
     const plain = body.replace(/(\d[\d,]*원)\s*\([^)]*\)/g, '$1').replace(/\d{2,4}년|\d{1,2}월(?:\s*\d{1,2}일)?/g, ' ').replace(/\d+\s*점\s*만점/g, ' ');
     const clean_ = (x) => x.trim(), all_ = (plain.match(new RegExp(VNUM, 'g')) || []).map(clean_).filter((x) => !/개월$/.test(x));
     const concl = [...plain.matchAll(new RegExp(`(${VNUM})\\s*(?:\\([^)]*\\)\\s*)?(?:입니다|이에요|예요)`, 'g'))].map((x) => clean_(x[1])).filter((x) => !/개월$/.test(x)).pop();
     const after = new RegExp(`→[^→\\d]{0,14}(${VNUM})`).exec(plain);
     const pick = concl || (after && clean_(after[1])) || all_.find((x) => /원$/.test(x)) || all_.find((x) => /(?:번|건|회|점|배|%)$/.test(x));
-    const nums = pick ? [pick] : null;
+    const nums = res.big ? [res.big] : pick ? [pick] : null;
     const d = document.createElement('div'); d.className = 'p28-head';
     d.style.cssText = `white-space:normal;display:flex;gap:10px;align-items:center;border-radius:12px;padding:10px;background:#f2f5ff;border-left:5px solid ${color};color:${VZ.ink}`;
     d.innerHTML = `<span style="flex:0 0 40px;height:40px;border-radius:50%;background:${color};color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800">${icon}</span><div style="min-width:0">${nums && !miss ? `<div style="font-size:20px;font-weight:800;line-height:1.2">${esc(nums[0].trim())}</div>` : ''}<div style="font-size:12.5px;line-height:1.45">${esc(body)}</div></div>`;
@@ -24106,6 +24310,8 @@ render();
     const out_ = [];
     (res.viz || []).forEach((v) => {
       if (v.type === 'cols') out_.push(vcols(v.title, v.x, v.y, v.hi, v.u || '원', v.legend));
+      else if (v.type === 'group') out_.push(vgroup(v.title, v.x, v.series));
+      else if (v.type === 'flow') out_.push(vflow(v.title, v.steps));
       else if (v.items && v.items.length) out_.push(vbars(v.title, v.items, v.u || '원', v.legend));
     });
     if (!out_.length && res.bars && res.bars.length > 1) out_.push(vbars('항목 비교', res.bars.slice(0, 14).map(([k, v]) => [k, v]), res.bars[0][2] === '%' ? '%' : '원'));
