@@ -23423,6 +23423,65 @@ render();
     const lines = (l) => l.map(txLine);
     const listOut = (title, l, label, max) => D2(title, [l.length ? `결론: ${label} ${l.length}건 ${won(tot(l))}입니다.` : `결론: ${label} 기록이 없습니다.`, '', ...lines(l.slice(0, max || 15)), l.length > (max || 15) ? `… 나머지 ${l.length - (max || 15)}건은 표를 확인해 주세요.` : null, D.mode === 'ledger' && p.ys.includes(D.Y0) ? `※ 이 화면의 자료는 ${D.Y0}년 ${D.M0}월부터입니다.` : null, /판매/.test(title) ? '※ 「환불」이 적힌 거래와 지출 취소분은 판매에서 제외했습니다.' : null], l.length ? txTable(l) : undefined);
 
+    /* 급여 급감 시점 (휴직 등) */
+    { const leave = /휴직/.test(q) && !/지원금|지출/.test(q), pay = /급여|월급|근로\s*(?:소득|수입)|소득|벌이/.test(q), down = /줄어|줄었|줄은|준\s*(?:달|때|시점|연월|기간)|감소|급감|급격|갑자기|떨어[진졌지]|깎|낮아|적어[진졌]/.test(q), when = /언제|연월|몇\s*년|몇\s*월|시점|기간|때|달(?!라)|구간/.test(q);
+      if (leave || (pay && down && when && !/지출|사업\s*소득|임대|배당|이자|주식|연도별|매\s*(?:해|년)/.test(q))) {
+        const wife = /아내|와이프|지혜|배우자|부인|집사람/.test(q), man_ = /남편|성현|영균|(?:^|\s)(?:내|나의|제|저의)\s*(?:월급|급여|근로|소득|벌이)/.test(q);
+        const targets = wife && !man_ ? ['지혜'] : man_ && !wife ? ['성현'] : leave && !wife ? ['지혜'] : ['성현', '지혜'];
+        const title = (n) => (n === '지혜' ? '아내(지혜)' : n);
+        const kl = []; for (let y = D.Y0; y <= D.Y1; y++) monthsOf(D, y).forEach((m) => kl.push(key(y, m)));
+        const lines_ = [], rows = [], heads = [], dup = [], short_ = []; let found = 0, none = [];
+        const med = (a) => { const s = [...a].sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : Math.round((s[h - 1] + s[h]) / 2); };
+        const rt = (a, b) => (b > 0 ? `${a >= b ? '+' : ''}${pc(a / b - 1)}` : '-');
+        targets.forEach((name) => {
+          const mine = all.filter((t) => t.type === '수입' && !t.fam && !/지원/.test(t.cat) && (D.mode === 'xl' ? new RegExp(name + '[\\s_]*급여').test(t.cat + ' ' + t.c0) : t.who === name && /급여|월급/.test(t.cat + t.c0) && !/상여|성과급/.test(t.cat + t.c0)));
+          if (!mine.length) { none.push(title(name)); return; }
+          const tot_ = new Map(), reg = new Map(); const other = name === '지혜' ? new Set(all.filter((t) => t.type === '수입' && /성현[\s_]*급여/.test(t.cat + ' ' + t.c0)).map((t) => `${t.k}|${t.desc}|${t.amt}`)) : new Set();
+          mine.forEach((t) => { add(tot_, t.k, t.amt); if (other.has(`${t.k}|${t.desc}|${t.amt}`)) { dup.push(t); return; } if (!/상여|성과급|연말정산|복지비|환급/.test(t.desc)) add(reg, t.k, t.amt); });
+          const first = Math.min(...tot_.keys()), ks = kl.filter((k) => k >= first), V = ks.map((k) => tot_.get(k) || 0), R_ = ks.map((k) => reg.get(k) || 0), normal = [], eps = [], dips = [];
+          for (let i = 0; i < ks.length; i++) {
+            const base = normal.length >= 6 ? med(normal.slice(-12)) : 0;
+            if (base && R_[i] < base * 0.7 && !(i === ks.length - 1 && !V[i])) {
+              if (i + 1 < ks.length && R_[i + 1] < base * 0.7) {
+                let j = i + 2; while (j < ks.length && !(R_[j] >= base * 0.8 && (j + 1 >= ks.length || R_[j + 1] >= base * 0.8))) j++;
+                eps.push({ a: i, b: j, base }); i = j - 1; continue;
+              }
+              dips.push({ i, base }); continue;
+            }
+            if (R_[i] > 0) normal.push(R_[i]);
+          }
+          if (normal.length < 6) short_.push(title(name));
+          const amt = (i) => (V[i] ? won(V[i]) : '기록 없음');
+          heads.push(`${title(name)} ${eps.length ? `${eps.length}번` : '없음'}${eps.length ? ` (${eps.map((e) => `${ml(ks[e.a])}~`).join(', ')})` : ''}`);
+          lines_.push('', `■ ${title(name)}`);
+          if (!eps.length) lines_.push(normal.length < 6 ? '평소 월급을 정할 자료(6개월 이상)가 부족해 판정할 수 없습니다.' : '2개월 이상 이어진 급감 구간이 없습니다.');
+          eps.forEach((e, n) => {
+            found++; const open = e.b >= ks.length, end = e.b - 1, len = e.b - e.a, sumV = sum(V.slice(e.a, e.b)), avg = Math.round(sumV / len);
+            const zero = []; for (let i = e.a; i < e.b; i++) if (!V[i]) zero.push(i);
+            lines_.push('', `${'①②③④⑤⑥⑦⑧'[n] || n + 1} ${ml(ks[e.a])} ~ ${ml(ks[end])} (${len}개월)${open ? ' · 자료 끝까지 회복 없음' : ''}`,
+              `· 감소 시작: ${ml(ks[e.a - 1])} ${amt(e.a - 1)} → ${ml(ks[e.a])} ${amt(e.a)}${V[e.a] ? ` (전월 대비 ${rt(V[e.a], V[e.a - 1])})` : ''}`,
+              `· 구간 월평균 ${won(avg)}${zero.length ? '(기록 없는 달은 0원)' : ''}, 평소 월급 ${won(e.base)} 대비 ${rt(avg, e.base)}`,
+              zero.length ? `· 이 중 ${zero.length}개월은 급여 기록이 없습니다 [확인 필요]` : null,
+              open ? null : `· 회복: ${ml(ks[e.b])} ${amt(e.b)} ${V[end] ? `(전월 대비 ${rt(V[e.b], V[end])})` : ''}`);
+            for (let i = e.a - 1; i <= Math.min(e.b, ks.length - 1); i++) {
+              const tag = i < e.a ? '감소 전' : i >= e.b ? '회복' : `감소 ${'①②③④⑤⑥⑦⑧'[n] || n + 1}`;
+              let z = i; if (!V[i] && i < e.b) while (z + 1 < e.b && !V[z + 1]) z++;
+              rows.push([title(name), tag, z > i ? `${ml(ks[i])}~${ml(ks[z])}` : ml(ks[i]), V[i] ? nf(V[i]) : '기록 없음', i && V[i] ? rt(V[i], V[i - 1]) : '-', i < e.a || !V[i] ? '-' : rt(V[i], e.base)]); i = z;
+            }
+          });
+          if (dips.length) lines_.push('', `한 달만 줄었다가 돌아온 달: ${dips.map((d) => `${ml(ks[d.i])} ${amt(d.i)} (평소 대비 ${rt(V[d.i], d.base)})`).join(', ')}`);
+        });
+        const interp = `${D.Y0}~${D.Y1}년 · ${targets.map(title).join('·')} 근로소득 급감 시점`;
+        if (!heads.length) return D2(interp, [`결론: 이 화면의 RAW DATA에는 ${none.join('·')}의 급여 거래가 없어 답할 수 없습니다.`]);
+        const head = found ? `결론: 급여가 갑자기 줄어 2개월 이상 이어진 구간은 ${heads.join(', ')}입니다.`
+          : short_.length ? `결론: 이 화면의 자료(${D.Y0}년 ${D.M0}월 ~ ${D.Y1}년 ${D.M1}월)로는 평소 월급을 정할 기간이 부족해 급감 시점을 판정할 수 없습니다. 2019년부터의 자료가 있는 「2-2. 주머니 가계부」 챗봇에서 확인해 주세요.`
+          : `결론: 이 화면의 자료(${D.Y0}년 ${D.M0}월 ~ ${D.Y1}년 ${D.M1}월)에서는 급감 구간이 확인되지 않습니다.`;
+        return D2(interp, [head, ...lines_, '', none.length ? `※ ${none.join('·')}의 급여 거래는 이 화면 데이터에 없습니다.` : null,
+          '※ 판정 기준: 평소 월급(직전 정상 최대 12개월의 중간값)보다 30% 이상 적은 달이 2개월 이상 이어진 경우. 상여·연말정산·복지비는 판정에서 빼고, 금액은 입금 합계입니다.',
+          dup.length ? `※ ${[...new Set(dup.map((t) => ml(t.k)))].join(', ')}의 지혜 급여에는 성현 급여와 내용·금액이 같은 입금 ${dup.length}건(${won(sum(dup.map((t) => t.amt)))})이 있습니다. 판정에서는 뺐고, 원본 확인이 필요합니다. [확인 필요]` : null,
+          '※ 감소 사유(육아휴직 여부)는 RAW DATA에 기록이 없어 확인이 필요합니다.'], rows.length ? tbl(['대상', '구분', '연월', '급여', '전월 대비', '평소 대비'], rows) : undefined);
+      } }
+
     /* 매해 같은 달 · 근로소득 추이 */
     { const every = /매\s*해|매\s*년|해마다|연도별|년도별|각\s*(?:연도|해)/.test(q), labor = /근로\s*(?:소득|수입)|급여|월급/.test(q), mon = p.ms.length === 1 ? p.ms[0] : 0;
       if (every && (labor || (mon && /수입|지출/.test(q))) && !/대비\s*(?:지출|비율)|비중|%|뺀|제외|빼|대출|양도|세금|성현|지혜|부부|나눠|합산/.test(q)) {
