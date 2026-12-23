@@ -5151,7 +5151,7 @@ body.sbc .stage{left:0}
   <div class=&quot;in&quot;>
     <span class=&quot;tag&quot;>시작하기</span>
     <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--purple)&quot;>부자 아빠 (첫 화면)</h2>
-    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>기준 도식</b><br>「부자 대 중산층」 도식입니다. 누르면 크게 보고, 새 도식과 기존 이미지를 바꿉니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>우리 집에 대입</b><br>손익계산서·대차대조표에 우리 숫자를 넣고, 자산→소득·급여→부채·부채→지출을 선으로 잇습니다.</div><div class=&quot;box p&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>결론</b><br>지출 충당률, 우량 자산 배수(순자산 ÷ 12개월 근로 손익), 먼저 바꿀 것 TOP 3를 봅니다.</div><div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>하단 카드 3개</b><br>소득·지출 / 자산·투자 / 기록·학습. 항목을 누르면 근거 내역이 열립니다.</div></div>
+    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>기준 도식</b><br>「부자 대 중산층」 도식입니다. 누르면 크게 볼 수 있습니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>우리 집에 대입</b><br>손익계산서·대차대조표에 우리 숫자를 넣고, 자산→소득·급여→부채·부채→지출을 선으로 잇습니다.</div><div class=&quot;box p&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>결론</b><br>지출 충당률, 우량 자산 배수(순자산 ÷ 12개월 근로 손익), 먼저 바꿀 것 TOP 3를 봅니다.</div><div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>하단 카드 3개</b><br>소득·지출 / 자산·투자 / 기록·학습. 항목을 누르면 근거 내역이 열립니다.</div></div>
     <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>오른쪽 위 「패턴·분류 기준」에서 판정 기준을 확인합니다.</div>
   </div>
 </section>
@@ -23816,9 +23816,9 @@ render();
 
       const sel = bsfSelectedSources();
       root.innerHTML = '<div class="bj-page cfp-v2">' +
-        '<div class="bj-top-row"><h2>💸 현금 흐름 분석 <small>📘 1순위 기준: 현금흐름 패턴 「부자 대 중산층」 도식 · 손익계산서와 대차대조표에 우리 집 숫자를 대입</small></h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-cfp-vrview>💛 가치 가계부</button><button type="button" class="bj-rulebtn" data-cfp-bjview>🧾 6가지 실천 점수 상세</button><button type="button" class="bj-rulebtn" data-cfp-rule>📘 패턴·분류 기준</button><div class="bj-period">' + esc(vrPeriodLabel(M.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일')) + '</div></div></div>' +
+        '<div class="bj-top-row"><h2>💸 현금 흐름 분석</h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-cfp-vrview>💛 가치 가계부</button><button type="button" class="bj-rulebtn" data-cfp-bjview>🧾 6가지 실천 점수 상세</button><button type="button" class="bj-rulebtn" data-cfp-rule>📘 패턴·분류 기준</button><div class="bj-period">' + esc(vrPeriodLabel(M.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일')) + '</div></div></div>' +
         '<div class="cfp-hero">' +
-          '<section class="bj-box cfp-imgbox"><h3>📘 기준 도식 <small>누르면 크게 보기</small></h3><div class="cfp-dgbar"><button type="button" data-cfp-dg="new" class="' + (cfpDg === 'new' ? 'on' : '') + '">🎨 새로 그린 도식</button><button type="button" data-cfp-dg="old" class="' + (cfpDg === 'old' ? 'on' : '') + '">🖼 기존 이미지</button></div><div class="cfp-dgbody">' + cfpDgBody(cfpDg) + '</div></section>' +
+          '<section class="bj-box cfp-imgbox"><h3>📘 기준 도식</h3><div class="cfp-dgbody">' + cfpDgBody(cfpDg) + '</div></section>' +
           '<section class="bj-box cfp-mine"><h3>🧮 우리 집에 대입 <small><i class="r"></i>부자 쪽 항목 <i class="m"></i>중산층 쪽 항목</small></h3>' +
             '<div class="cfp-cap">손익계산서</div><div class="cfp-two">' + q('소득', incRows, won(M.totalIncome), 'inc') + q('지출', expRows, won(M.spend), 'exp') + '</div>' +
             '<div class="cfp-cap">대차대조표 <small>(현재 잔액)</small></div><div class="cfp-two">' + q('자산', sheet(AST, M.astLines, 'ast'), won(totalAst), 'ast') + q('부채', sheet(LIA, M.liaLines, 'lia'), won(totalLia), 'lia') + '</div></section>' +
@@ -24135,7 +24135,7 @@ render();
       '#cfpRulePop{left:calc(50vw - 380px);top:60px;width:760px;height:min(720px,84vh)}';
     const P = VIEW + ' .cfp-v2 ';
     css += P + '.cfp-hero{display:grid;grid-template-columns:520px minmax(0,1fr) 330px;gap:10px;margin-bottom:10px;align-items:stretch}' +
-      P + '.cfp-hero>.bj-box{min-width:0;margin:0}' + P + '.cfp-imgbox{display:flex;flex-direction:column;align-items:center}' + P + '.cfp-imgbox h3{align-self:flex-start}' +
+      P + '.cfp-hero>.bj-box{min-width:0;margin:0}' + '#cfpRoot .cfp-v2 .bj-top-row{min-height:39px}' + /* CFP_HEADTRIM_V1: 상단 안내 문구를 지워도 제목 줄 높이를 유지해 아래 카드 크기가 바뀌지 않게 함 */ P + '.cfp-imgbox{display:flex;flex-direction:column;align-items:center}' + P + '.cfp-imgbox h3{align-self:flex-start}' +
       P + '#cfpImg{width:100%;max-width:468px;height:auto;aspect-ratio:717/718;cursor:zoom-in;border-radius:8px;margin:auto 0}' + P + '.cfp-src{font-size:10.5px;color:#888}' +
       P + '.cfp-mine h3 small i,' + P + '.cfp-li i{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 4px 1px 0;background:#c9c5bb}' + P + 'i.r{background:#2F7D5B!important}' + P + 'i.m{background:#B5543F!important}' +
       P + '.cfp-mine h3 small i{margin-left:6px}' + P + '.cfp-cap{font-size:11.5px;font-weight:800;color:#8a8578;text-align:center;margin:2px 0}' +
