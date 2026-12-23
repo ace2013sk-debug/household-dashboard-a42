@@ -4933,7 +4933,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 <head>
 <meta charset=&quot;utf-8&quot;>
 <meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;>
-<title>뱅셀 가계부 대시보드 매뉴얼</title>
+<title>주머니 가계부 매뉴얼</title>
 <style>
 :root{--yellow:#FFE81A;--purple:#BF8CFF;--mint:#7EF0A5;--orange:#FF6B45;--cream:#FBF7EF;--ink:#0A0A0A;--bw:5px;--sh:8px;--sbw:210px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -5027,13 +5027,12 @@ body.sbc .stage{left:0}
 <div class=&quot;tools&quot;>
   <button id=&quot;tg&quot; type=&quot;button&quot; aria-expanded=&quot;true&quot; aria-label=&quot;사이드바 접기·열기&quot;>☰ 목록</button>
   <button id=&quot;pv&quot; type=&quot;button&quot;>◀</button>
-  <span class=&quot;pg&quot; id=&quot;pg&quot;>1 / 14</span>
+  <span class=&quot;pg&quot; id=&quot;pg&quot;>1 / 15</span>
   <button id=&quot;nx&quot; type=&quot;button&quot;>▶</button>
 </div>
 
 <div class=&quot;stage&quot; id=&quot;stage&quot;><div class=&quot;canvas&quot; id=&quot;cv&quot;>
 
-<!-- 1 표지 -->
 <section class=&quot;slide bg-y&quot; data-group=&quot;도입&quot; data-title=&quot;표지&quot;>
   <div class=&quot;cast lg&quot;>
     <div class=&quot;chr&quot; style=&quot;left:20px;top:150px&quot;><i class=&quot;bd&quot; style=&quot;background:#CFE3FA&quot;></i><svg><use href=&quot;#house&quot;/></svg></div>
@@ -5043,219 +5042,134 @@ body.sbc .stage{left:0}
   </div>
   <div class=&quot;in&quot; style=&quot;right:560px&quot;>
     <span class=&quot;tag&quot;>사용 설명서</span>
-    <h1 class=&quot;big h1 ty&quot; style=&quot;margin-top:26px;color:var(--purple)&quot;>뱅셀 가계부<br>대시보드<br>튜토리얼</h1>
-    <div class=&quot;box c&quot; style=&quot;margin-top:34px&quot;>챗봇 · 핵심 요약 · RAW DATA · 새 메뉴 활용법을<br>14쪽으로 알려 드립니다.</div>
-    <div class=&quot;box k&quot; style=&quot;margin-top:22px;display:inline-block&quot;>2026.12.02 · 총 14쪽</div>
+    <h1 class=&quot;big h1 ty&quot; style=&quot;margin-top:26px;color:var(--purple);font-size:66px&quot;>주머니 가계부<br>사용<br>설명서</h1>
+    <div class=&quot;box c&quot; style=&quot;margin-top:34px&quot;>2-2. 주머니 가계부 · 화면과 챗봇 사용법을<br>15쪽으로 알려 드립니다.</div>
+    <div class=&quot;box k&quot; style=&quot;margin-top:22px;display:inline-block&quot;>2026.12.23 현행화 · 총 15쪽</div>
   </div>
 </section>
-
-<!-- 2 목차 -->
 <section class=&quot;slide bg-m&quot; data-group=&quot;도입&quot; data-title=&quot;매뉴얼 순서와 메뉴 구성&quot;>
   <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#FFE29A&quot;></i><svg><use href=&quot;#bookie&quot;/></svg></div></div>
   <div class=&quot;in&quot;>
     <span class=&quot;tag&quot;>순서</span>
     <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--yellow)&quot;>이 매뉴얼의 순서</h2>
     <div class=&quot;grid g5&quot; style=&quot;margin-top:22px&quot;>
-      <div class=&quot;box y&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>시작하기</b><br>정보 입력 · 핵심 요약</div>
-      <div class=&quot;box p&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>데이터 보기</b><br>상세 · RAW · 자산</div>
-      <div class=&quot;box o&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>챗봇 쓰기</b><br>질문 10개 · 상세 페이지</div>
-      <div class=&quot;box c&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>기준 확인</b><br>점수 · 영상 · LLM</div>
-      <div class=&quot;box y&quot;><span class=&quot;num&quot;>5</span><b style=&quot;display:inline&quot;>새 메뉴</b><br>뱅셀 Data · 수정 · 가치 가계부 · 부자 아빠 점수</div>
+      <div class=&quot;box y&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>시작</b><br>설정 · 부자 아빠</div>
+      <div class=&quot;box p&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>월별</b><br>핵심 요약 · 상세 · RAW</div>
+      <div class=&quot;box m&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>원장</b><br>RAW_8개년</div>
+      <div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>자산</b><br>주식 · 대출 · 도구</div>
+      <div class=&quot;box c&quot;><span class=&quot;num&quot;>5</span><b style=&quot;display:inline&quot;>챗봇</b><br>질문 방법 · 한계</div>
     </div>
-    <div class=&quot;box&quot; style=&quot;margin-top:22px;padding:12px 18px&quot;>
-      <div class=&quot;ctitle&quot;>왼쪽 메뉴 구간별 메뉴 수 (단위: 개)</div>
-      <div class=&quot;chart&quot; style=&quot;height:190px&quot; id=&quot;c2&quot;></div>
-    </div>
+    <div class=&quot;box c&quot; style=&quot;margin-top:20px&quot;><div class=&quot;ctitle&quot;>왼쪽 메뉴 구간별 메뉴 수 (단위: 개)</div><div class=&quot;chart&quot; id=&quot;c2&quot; style=&quot;height:190px&quot;></div></div>
   </div>
 </section>
-
-<!-- 3 정보 입력 -->
-<section class=&quot;slide bg-c&quot; data-group=&quot;시작하기&quot; data-title=&quot;정보 입력과 파일 올리기&quot;>
-  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#FFDCDC&quot;></i><svg><use href=&quot;#girl&quot;/></svg></div><div class=&quot;bb&quot; style=&quot;left:0;top:100px&quot;>여기서 시작!</div></div>
-  <div class=&quot;in&quot;>
-    <span class=&quot;tag&quot;>1단계 · 시작하기</span>
-    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--purple)&quot;>정보 입력 화면</h2>
-    <div class=&quot;grid g3&quot; style=&quot;margin-top:26px&quot;>
-      <div class=&quot;box y&quot;><b>👤 고객 정보</b>이름·성별·연령(만)·신용점수(KCB)가 화면 위에 표시됩니다.</div>
-      <div class=&quot;box p&quot;><b>🖼️ 사진 등록</b>대표 사진과 가족 사진을 올리거나 제거할 수 있습니다.</div>
-      <div class=&quot;box m&quot;><b>📂 RAW DATA</b>엑셀을 올리고 분석을 실행하면 모든 페이지가 같은 기준으로 갱신됩니다.</div>
-    </div>
-    <div class=&quot;box k&quot; style=&quot;margin-top:26px&quot;>💡 금액이 부담되면 <b style=&quot;display:inline;color:var(--yellow)&quot;>숫자 가리기</b> 버튼으로 화면의 숫자를 가릴 수 있습니다. 화면의 이동 버튼으로 핵심 요약·RAW DATA·LLM 연결로 바로 갈 수 있습니다.</div>
-  </div>
-  <div class=&quot;ground&quot; id=&quot;gr3&quot;></div>
-</section>
-
-<!-- 4 핵심 요약 -->
-<section class=&quot;slide bg-y&quot; data-group=&quot;시작하기&quot; data-title=&quot;핵심 요약 읽기&quot;>
+<section class=&quot;slide bg-y&quot; data-group=&quot;시작하기&quot; data-title=&quot;처음 설정&quot;>
   <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#CFE3FA&quot;></i><svg><use href=&quot;#coinie&quot;/></svg></div></div>
   <div class=&quot;in&quot;>
-    <span class=&quot;tag&quot;>1단계 · 시작하기</span>
-    <h2 class=&quot;big h2 ty&quot; style=&quot;color:#fff&quot;>핵심 요약 읽기</h2>
-    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;>
-      <div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>상태 한눈에</b><br>최근 1년 수입·소비·저축 상태와 종합 점수·등급을 봅니다.</div>
-      <div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>월별 카드 클릭</b><br>해당 월의 RAW DATA 내역으로 바로 이동합니다.</div>
-      <div class=&quot;box p&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>막대·도넛 클릭</b><br>선택한 구분·분류만 걸러진 RAW DATA를 확인합니다.</div>
-      <div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>점수 바로가기</b><br>머리글의 종합 점수 옆 버튼으로 점수 기준을 엽니다.</div>
-    </div>
-    <div class=&quot;box k&quot; style=&quot;margin-top:24px&quot;>화면 위 기간 바에서 월을 고르면 모든 차트가 같은 기간으로 바뀝니다.</div>
+    <span class=&quot;tag&quot;>시작하기</span>
+    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--purple)&quot;>처음 설정</h2>
+    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>설정 버튼</b><br>화면 오른쪽 위 「설정」에서 화면 표시와 파일을 관리합니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>RAW DATA 분석</b><br>엑셀을 올리고 「분석」을 누르면 모든 페이지가 같은 기준으로 바뀝니다.</div><div class=&quot;box p&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>표시 방식</b><br>숫자 표기, 지출 부호(− / +), 숫자 가림을 바꿉니다.</div><div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>사진·데이터 대조</b><br>사진을 올리고, 화면 값이 RAW DATA와 같은지 확인합니다.</div></div>
+    <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>왼쪽 아래 「샘플/리얼」 버튼으로 샘플 화면과 실제 화면을 바꿉니다.</div>
   </div>
-  <div class=&quot;stamp&quot; style=&quot;right:90px;bottom:100px&quot;>핵심!</div>
 </section>
-
-<!-- 5 상세 드릴다운 -->
-<section class=&quot;slide bg-p&quot; data-group=&quot;데이터 보기&quot; data-title=&quot;수입·지출·이체 상세&quot;>
-  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#FFE29A&quot;></i><svg><use href=&quot;#coinie&quot;/></svg></div></div>
+<section class=&quot;slide bg-c&quot; data-group=&quot;시작하기&quot; data-title=&quot;부자 아빠 (첫 화면)&quot;>
+  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#FFE29A&quot;></i><svg><use href=&quot;#bookie&quot;/></svg></div></div>
   <div class=&quot;in&quot;>
-    <span class=&quot;tag&quot;>2단계 · 데이터 보기</span>
-    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--yellow)&quot;>수입·지출·이체 상세</h2>
-    <div class=&quot;box&quot; style=&quot;margin-top:22px&quot;>
-      <div class=&quot;ctitle&quot;>드릴다운 순서</div>
-      <div class=&quot;steps&quot; id=&quot;st5&quot;></div>
-    </div>
-    <div class=&quot;grid g2&quot; style=&quot;margin-top:22px&quot;>
-      <div class=&quot;box y&quot;><b>🧾 항목을 눌러 내려가기</b>대분류 → 소분류 → 내용 순서로 좁혀 봅니다.</div>
-      <div class=&quot;box m&quot;><b>≡ 분류 기준표</b>타입·대분류·소분류별 금액을 선택 기간과 소유자 기준으로 확인합니다.</div>
-    </div>
+    <span class=&quot;tag&quot;>시작하기</span>
+    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--purple)&quot;>부자 아빠 (첫 화면)</h2>
+    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>기준 도식</b><br>「부자 대 중산층」 도식입니다. 누르면 크게 보고, 새 도식과 기존 이미지를 바꿉니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>우리 집에 대입</b><br>손익계산서·대차대조표에 우리 숫자를 넣고, 자산→소득·급여→부채·부채→지출을 선으로 잇습니다.</div><div class=&quot;box p&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>결론</b><br>지출 충당률, 우량 자산 배수(순자산 ÷ 12개월 근로 손익), 먼저 바꿀 것 TOP 3를 봅니다.</div><div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>하단 카드 3개</b><br>소득·지출 / 자산·투자 / 기록·학습. 항목을 누르면 근거 내역이 열립니다.</div></div>
+    <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>샘플 화면은 「부자 아빠」·「현금 흐름」·「가치 가계부」가 각각 따로 있는 메뉴입니다.</div>
   </div>
 </section>
-
-<!-- 6 RAW DATA -->
-<section class=&quot;slide bg-c&quot; data-group=&quot;데이터 보기&quot; data-title=&quot;기간 선택과 RAW DATA&quot;>
-  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#CFE3FA&quot;></i><svg><use href=&quot;#bookie&quot;/></svg></div></div>
-  <div class=&quot;in&quot;>
-    <span class=&quot;tag&quot;>2단계 · 데이터 보기</span>
-    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--orange)&quot;>RAW DATA 확인하기</h2>
-    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;>
-      <div class=&quot;box y&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>기간 선택</b><br>상단 기간 바에서 한 달 또는 여러 달을 고릅니다. RAW DATA는 전체 기간이 기본입니다.</div>
-      <div class=&quot;box p&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>열 필터·정렬</b><br>열 머리글로 거르고 정렬하며 페이지를 넘겨 모든 시트와 행을 봅니다.</div>
-      <div class=&quot;box m&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>수정 후 재분석</b><br>값을 고친 뒤 저장하면 다시 분석하고, 초기화하면 편집 전 상태로 돌아갑니다.</div>
-      <div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>차트에서 이동</b><br>핵심 요약의 월·막대·도넛을 누르면 같은 조건이 걸린 채 열립니다.</div>
-    </div>
-    <div class=&quot;box k&quot; style=&quot;margin-top:24px&quot;>거래 한 건까지 확인할 때 가장 정확한 곳은 RAW DATA입니다.</div>
-  </div>
-  <div class=&quot;ground&quot; id=&quot;gr6&quot;></div>
-</section>
-
-<!-- 7 자산·계산기 -->
-<section class=&quot;slide bg-m&quot; data-group=&quot;데이터 보기&quot; data-title=&quot;자산·주식·대출과 계산기&quot;>
-  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#FFDCDC&quot;></i><svg><use href=&quot;#heartie&quot;/></svg></div></div>
-  <div class=&quot;in&quot;>
-    <span class=&quot;tag&quot;>2단계 · 데이터 보기</span>
-    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--purple)&quot;>자산·주식·대출</h2>
-    <div class=&quot;grid g3&quot; style=&quot;margin-top:24px&quot;>
-      <div class=&quot;box y&quot;><b>💼 자산_뱅셀</b>올린 자산 RAW DATA를 앱 화면처럼 요약합니다.</div>
-      <div class=&quot;box p&quot;><b>🏦 자산 현황</b>자산·부채·순자산과 주식·대출 구성을 봅니다.</div>
-      <div class=&quot;box o&quot;><b>↗ 주식 및 대출</b>주식·대출·보험 현황을 3단으로 비교합니다.</div>
-    </div>
-    <div class=&quot;grid g2&quot; style=&quot;margin-top:22px&quot;>
-      <div class=&quot;box c&quot;><b>∑ 투자 계산기</b>월 적립식 주식 3개 시나리오를 복리로 비교합니다.</div>
-      <div class=&quot;box c&quot;><b>% 대출 계산기</b>소득·담보가치·대출잔액으로 DSR·LTV를 계산합니다.</div>
-    </div>
-  </div>
-</section>
-
-<!-- 8 챗봇 -->
-<section class=&quot;slide bg-o&quot; data-group=&quot;챗봇·기준&quot; data-title=&quot;챗봇 사용법&quot;>
-  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#CFE3FA&quot;></i><svg><use href=&quot;#girl&quot;/></svg></div><div class=&quot;bb&quot; style=&quot;left:0;top:96px&quot;>궁금하면 눌러요</div></div>
-  <div class=&quot;in&quot;>
-    <span class=&quot;tag&quot;>3단계 · 챗봇</span>
-    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--yellow)&quot;>챗봇 사용법</h2>
-    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;>
-      <div class=&quot;box y&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>자주 하는 질문 10개</b><br>왼쪽 아래 <b style=&quot;display:inline&quot;>챗봇</b> 버튼을 열고 질문을 누르면 바로 답합니다.</div>
-      <div class=&quot;box p&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>&amp;lt;상세 페이지&amp;gt; 버튼</b><br>답변 아래 버튼을 누르면 해당 내용이 있는 화면으로 이동합니다.</div>
-      <div class=&quot;box m&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>이동·크기 조절</b><br>제목줄을 끌어 옮기고, 오른쪽 아래 모서리를 끌어 크기를 바꿉니다.</div>
-      <div class=&quot;box c&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>직접 질문</b><br>LLM 연결을 저장하면 입력창으로 자유롭게 물을 수 있습니다.</div>
-    </div>
-    <div class=&quot;box k&quot; style=&quot;margin-top:24px&quot;>질문 10개는 연결 없이도 바로 쓸 수 있고, 직접 질문만 LLM 연결이 필요합니다.</div>
-  </div>
-</section>
-
-<!-- 9 기준 -->
-<section class=&quot;slide bg-y&quot; data-group=&quot;챗봇·기준&quot; data-title=&quot;점수·영상·LLM 기준&quot;>
+<section class=&quot;slide bg-m&quot; data-group=&quot;시작하기&quot; data-title=&quot;가치 가계부·6가지 실천 점수&quot;>
   <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#FFDCDC&quot;></i><svg><use href=&quot;#sproutie&quot;/></svg></div></div>
   <div class=&quot;in&quot;>
-    <span class=&quot;tag&quot;>4단계 · 기준 확인</span>
-    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--purple)&quot;>점수·영상·LLM</h2>
-    <div class=&quot;grid&quot; style=&quot;grid-template-columns:260px 1fr;margin-top:22px&quot;>
-      <div class=&quot;box c&quot; style=&quot;text-align:center;padding:10px&quot;>
-        <div class=&quot;ctitle&quot;>종합 점수 총 배점</div>
-        <svg class=&quot;ring&quot; viewBox=&quot;0 0 120 120&quot;><circle class=&quot;pop&quot; style=&quot;--i:0;transform-box:fill-box;transform-origin:center&quot; cx=&quot;60&quot; cy=&quot;60&quot; r=&quot;46&quot; fill=&quot;var(--mint)&quot; stroke=&quot;#0a0a0a&quot; stroke-width=&quot;5&quot;/><text class=&quot;pop-fade&quot; style=&quot;--i:1&quot; x=&quot;60&quot; y=&quot;68&quot; text-anchor=&quot;middle&quot; font-size=&quot;26&quot; fill=&quot;#0a0a0a&quot;>100점</text></svg>
-        <div style=&quot;font-size:16px&quot;>6개 항목 합산</div>
-      </div>
-      <div class=&quot;grid&quot; style=&quot;gap:16px&quot;>
-        <div class=&quot;box p&quot;><b>🎯 점수 기준</b>항목별 점수, 종합 점수 게이지, 등급 구간과 개선 목표를 확인합니다.</div>
-        <div class=&quot;box m&quot;><b>▶ 영상 기준</b>분석 기준에 반영한 재테크 영상 원본을 볼 수 있습니다.</div>
-        <div class=&quot;box o&quot;><b>AI LLM 연결</b>모델·URL·API_KEY를 저장하고 연결 테스트를 실행합니다.</div>
-      </div>
-    </div>
+    <span class=&quot;tag&quot;>시작하기</span>
+    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--yellow)&quot;>가치 가계부·6가지 실천 점수</h2>
+    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>가치 가계부 버튼</b><br>「부자 아빠」 화면 위의 버튼으로 엽니다. 지출을 효율·성장·책임·그 외 가치로 묶습니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>직접 입력·인쇄</b><br>소감·사진·계획은 이 브라우저에만 저장됩니다. PDF로 저장(인쇄)할 수 있습니다.</div><div class=&quot;box p&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>6가지 실천 점수</b><br>「6가지 실천 점수 상세」 버튼에서 항목별 점수, 종합 등급, TOP 3를 봅니다.</div><div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>채점 근거</b><br>카드를 누르면 지표별 점수와 올리는 방법이 나옵니다.</div></div>
+    <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>선택한 기간이 길수록 점수와 판정이 정확합니다.</div>
   </div>
 </section>
-
-<!-- 10 뱅셀 Data -->
-<section class=&quot;slide bg-c&quot; data-group=&quot;새 메뉴&quot; data-title=&quot;뱅셀 Data&quot;>
-  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#7EF0A5&quot;></i><svg><use href=&quot;#bookie&quot;/></svg></div></div>
+<section class=&quot;slide bg-y&quot; data-group=&quot;월별 가계부&quot; data-title=&quot;핵심 요약&quot;>
+  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#7EF0A5&quot;></i><svg><use href=&quot;#heartie&quot;/></svg></div></div>
   <div class=&quot;in&quot;>
-    <span class=&quot;tag&quot;>5단계 · 새 메뉴</span>
-    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--purple)&quot;>뱅셀 Data</h2>
-    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;>
-      <div class=&quot;box y&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>현금흐름 원장</b><br>뱅셀현황 2.현금흐름현황을 가계부 내역 원장으로 계산해 금액과 거래 건수를 보여 줍니다.</div>
-      <div class=&quot;box p&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>숫자 클릭</b><br>표의 금액·비율·건수를 누르면 해당 RAW DATA 내역이 팝업으로 열립니다.</div>
-      <div class=&quot;box m&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>총계 행 숨기기</b><br>월수입·월지출·월이체의 총계 행을 버튼으로 숨기거나 다시 펼칩니다.</div>
-      <div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>비율 색조</b><br>비율 열은 빨강·주황·노랑·연두·녹색 5단계 색으로 높낮이를 구분합니다.</div>
-    </div>
-    <div class=&quot;box k&quot; style=&quot;margin-top:24px&quot;>월지출 아래에 월이체 구역이 이어져 있어 수입·지출·이체를 한 표에서 확인합니다.</div>
+    <span class=&quot;tag&quot;>월별 가계부</span>
+    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--purple)&quot;>핵심 요약</h2>
+    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>주머니별 손익 차트</b><br>월별 총 소득·근로&amp;amp;사업·주식·부동산을 백만원 단위로 비교합니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>범례 선택</b><br>단수·복수, 모두 선택, 근로·사업 분리/합치기, 누적 총 소득, 세로 눈금선을 고릅니다.</div><div class=&quot;box p&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>클릭하면 내역</b><br>막대·숫자·바깥 상자를 누르면 해당 거래 팝업이 열립니다.</div><div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>카드·상세 연동</b><br>위 카드와 아래 수입·지출 상세가 고른 범례를 따라 바뀝니다.</div></div>
+    <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>위쪽 바에서 최근 12개월 / 연도 선택, 월별 · 연도별 총액 · 연도별 월평균을 바꿉니다.</div>
   </div>
 </section>
-
-<!-- 11 뱅셀 수정 -->
-<section class=&quot;slide bg-p&quot; data-group=&quot;새 메뉴&quot; data-title=&quot;뱅셀 수정&quot;>
-  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#FFE29A&quot;></i><svg><use href=&quot;#sproutie&quot;/></svg></div></div>
+<section class=&quot;slide bg-m&quot; data-group=&quot;월별 가계부&quot; data-title=&quot;수입·지출·이체 상세&quot;>
+  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#CFE3FA&quot;></i><svg><use href=&quot;#house&quot;/></svg></div></div>
   <div class=&quot;in&quot;>
-    <span class=&quot;tag&quot;>5단계 · 새 메뉴</span>
-    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--yellow)&quot;>뱅셀 수정</h2>
-    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;>
-      <div class=&quot;box y&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>분류 수정 레포트</b><br>작업서 기준으로 이체·수입·지출 사이의 이동과 소분류 이동 내용을 확인합니다.</div>
-      <div class=&quot;box c&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>자동 탐지(제안)</b><br>연결된 RAW DATA에서 찾은 이동 후보는 제안이므로, 직접 확인한 뒤 승인합니다.</div>
-      <div class=&quot;box m&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>승인 · 원복</b><br>선택 항목 승인 또는 전체 일괄 승인을 하면 모든 페이지가 수정 후 DATA로 바뀌고, 원복으로 되돌립니다.</div>
-      <div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>기간·파일 연동</b><br>상단 고정 바의 월과 RAW DATA 파일 선택에 따라 레포트가 바뀌고, 숫자를 누르면 상세 내역이 팝업됩니다.</div>
-    </div>
-    <div class=&quot;box k&quot; style=&quot;margin-top:24px&quot;>레포트는 <b style=&quot;display:inline;color:var(--yellow)&quot;>PDF 다운로드</b> 또는 인쇄로 저장할 수 있습니다.</div>
+    <span class=&quot;tag&quot;>월별 가계부</span>
+    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--yellow)&quot;>수입·지출·이체 상세</h2>
+    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>내려가며 보기</b><br>주머니 → 구분_0 → 구분_1 → 내용 → RAW 거래 순서로 좁혀 봅니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>포함·제외</b><br>모두 포함/제외, 미분류 포함/제외로 합계에 넣을 항목을 고릅니다.</div><div class=&quot;box p&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>주머니 범례</b><br>카드 제목줄에서 근로&amp;amp;사업·주식·부동산(이체는 가족·이체)을 고릅니다.</div><div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>월별 비교</b><br>아래 월별 카드에서 항목의 월별 추이를 봅니다.</div></div>
+    <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>금액을 누르면 근거 거래를 확인할 수 있습니다.</div>
   </div>
 </section>
-
-<!-- 12 가치 가계부 -->
-<section class=&quot;slide bg-m&quot; data-group=&quot;새 메뉴&quot; data-title=&quot;가치 가계부&quot;>
-  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#FFDCDC&quot;></i><svg><use href=&quot;#heartie&quot;/></svg></div></div>
+<section class=&quot;slide bg-c&quot; data-group=&quot;월별 가계부&quot; data-title=&quot;지출 금액·RAW DATA·분류 기준표&quot;>
+  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#CFE3FA&quot;></i><svg><use href=&quot;#coinie&quot;/></svg></div></div>
   <div class=&quot;in&quot;>
-    <span class=&quot;tag&quot;>5단계 · 새 메뉴</span>
-    <h2 class=&quot;big h2 ty&quot; style=&quot;color:#fff&quot;>가치 가계부</h2>
-    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;>
-      <div class=&quot;box y&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>1page 보고서</b><br>선택한 기간의 지출을 효율·성장·책임·그 외 가치로 묶어 한 장으로 보여 줍니다.</div>
-      <div class=&quot;box p&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>같은 숫자</b><br>수입·지출·잔액은 기존 수입·지출 상세와 같은 기준이며, 상단 고정 바의 월·파일 선택을 따릅니다.</div>
-      <div class=&quot;box c&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>직접 입력</b><br>소감·사진·계획을 입력합니다. 입력 내용은 사용 중인 브라우저에만 저장됩니다.</div>
-      <div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>클릭·편집</b><br>숫자와 내역을 누르면 상세 팝업이 열리고, 「가치 분류 기준 편집」에서 소분류의 가치를 바꿉니다.</div>
-    </div>
-    <div class=&quot;box k&quot; style=&quot;margin-top:24px&quot;><b style=&quot;display:inline;color:var(--yellow)&quot;>PDF로 저장(인쇄)</b> 버튼으로 보고서를 그대로 PDF에 담을 수 있습니다.</div>
+    <span class=&quot;tag&quot;>월별 가계부</span>
+    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--purple)&quot;>지출 금액·RAW DATA·분류 기준표</h2>
+    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>지출 금액</b><br>지출이 큰 상위 20건을 봅니다. 월은 2개까지 나란히 비교합니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>RAW DATA</b><br>머리글로 거르고 정렬합니다. 「필터 해제」로 처음 상태로 돌아갑니다.</div><div class=&quot;box p&quot; style=&quot;grid-column:1/-1&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>분류 기준표</b><br>타입·주머니·구분_0·구분_1별 금액을 확인합니다.</div></div>
+    <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>거래 한 건까지 확인할 때 가장 정확한 곳은 RAW DATA입니다.</div>
   </div>
 </section>
-
-<!-- 13 부자 아빠 점수 -->
-<section class=&quot;slide bg-y&quot; data-group=&quot;새 메뉴&quot; data-title=&quot;부자 아빠 점수&quot;>
-  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#FFE29A&quot;></i><svg><use href=&quot;#coinie&quot;/></svg></div></div>
+<section class=&quot;slide bg-p&quot; data-group=&quot;원장·수정&quot; data-title=&quot;RAW_8개년&quot;>
+  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#FFE29A&quot;></i><svg><use href=&quot;#bookie&quot;/></svg></div></div>
   <div class=&quot;in&quot;>
-    <span class=&quot;tag&quot;>5단계 · 새 메뉴</span>
-    <h2 class=&quot;big h2 ty&quot; style=&quot;color:#fff&quot;>부자 아빠 점수</h2>
-    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;>
-      <div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>실천 6가지 채점</b><br>『부자 아빠, 가난한 아빠』 실천 6가지를 이 에이전트의 실제 데이터로 항목별 100점 만점 채점합니다.</div>
-      <div class=&quot;box p&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>종합 점수·레이더</b><br>6개 항목의 평균 점수와 A~D 등급, 레이더 차트와 먼저 올릴 항목 TOP 3를 보여 줍니다.</div>
-      <div class=&quot;box m&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>채점 근거·개선 방법</b><br>카드마다 지표별 점수와 ‘몇 점 더 오를 수 있는지’, 올리는 방법을 안내합니다.</div>
-      <div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>직접 입력 1곳</b><br>투자 공부 일수(4번)는 직접 입력해야 점수에 반영되며, 이 브라우저에만 저장됩니다.</div>
-    </div>
-    <div class=&quot;box k&quot; style=&quot;margin-top:24px&quot;>상단 고정 바의 월·파일 선택을 따르며, 여러 달을 선택할수록 정확합니다.</div>
+    <span class=&quot;tag&quot;>원장·수정</span>
+    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--yellow)&quot;>RAW_8개년</h2>
+    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>8개년 원장</b><br>재무 엑셀 「1.리뷰_26년」 양식으로 2019~2026년 수입·지출·손익을 보여 줍니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>색상 구분</b><br>행 색상이 차트 범례(주머니) 색과 같습니다.</div><div class=&quot;box p&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>접기·펼치기</b><br>표 위 버튼과 +·−로 보이는 단계를 바꿉니다.</div><div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>숫자 확인</b><br>핵심 요약 차트·상세와 같은 엑셀 기준입니다.</div></div>
+    <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>2-2에는 「뱅셀 수정」 메뉴가 없습니다. 분류를 바꾸려면 엑셀 원본을 고친 뒤 다시 반영해야 합니다.</div>
   </div>
 </section>
-
-<!-- 14 마무리 -->
+<section class=&quot;slide bg-y&quot; data-group=&quot;자산·도구&quot; data-title=&quot;자산 및 주식&quot;>
+  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#FFDCDC&quot;></i><svg><use href=&quot;#sproutie&quot;/></svg></div></div>
+  <div class=&quot;in&quot;>
+    <span class=&quot;tag&quot;>자산·도구</span>
+    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--purple)&quot;>자산 및 주식</h2>
+    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>자산_뱅셀·자산 현황</b><br>올린 자산 자료를 앱 화면처럼 요약하고 자산·부채·순자산을 봅니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>주식 및 대출</b><br>주식·대출·보험 현황을 비교합니다.</div><div class=&quot;box p&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>요약·추이 / 자산·부채 / 투자 집중도</b><br>자산 추이, 자산·부채 구성, 투자 쏠림을 봅니다.</div><div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>3번 월별 차이</b><br>차트의 점을 누르면 그달 금액 차이의 주요 원인이 팝업됩니다.</div></div>
+    <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>왼쪽 메뉴의 「자산 및 주식」 제목을 누르면 하위 메뉴가 펼쳐집니다.</div>
+  </div>
+</section>
+<section class=&quot;slide bg-m&quot; data-group=&quot;자산·도구&quot; data-title=&quot;도구·자료&quot;>
+  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#7EF0A5&quot;></i><svg><use href=&quot;#heartie&quot;/></svg></div></div>
+  <div class=&quot;in&quot;>
+    <span class=&quot;tag&quot;>자산·도구</span>
+    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--yellow)&quot;>도구·자료</h2>
+    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>투자·대출 계산기</b><br>적립식 투자 3개 시나리오, DSR·LTV를 계산합니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>점수 기준</b><br>6개 항목 합산 100점 기준, 등급 구간, 다음 목표를 확인합니다.</div><div class=&quot;box p&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>영상 기준</b><br>분석 기준에 반영한 재테크 영상을 봅니다.</div><div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>LLM 연결·매뉴얼</b><br>LLM 연결은 선택 사항입니다. 챗봇은 연결 없이도 답합니다.</div></div>
+    <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>「도구」·「자료」 제목을 누르면 메뉴가 펼쳐집니다.</div>
+  </div>
+</section>
+<section class=&quot;slide bg-c&quot; data-group=&quot;챗봇&quot; data-title=&quot;챗봇 기본&quot;>
+  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#CFE3FA&quot;></i><svg><use href=&quot;#house&quot;/></svg></div></div>
+  <div class=&quot;in&quot;>
+    <span class=&quot;tag&quot;>챗봇</span>
+    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--purple)&quot;>챗봇 기본</h2>
+    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>열기</b><br>왼쪽 아래 「챗봇」 버튼을 누릅니다. 제목줄을 끌어 옮기고 크기를 바꿉니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>질문 10개</b><br>목록을 누르면 바로 답합니다. <상세 페이지>·매뉴얼 버튼으로 이동합니다.</div><div class=&quot;box p&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>직접 질문</b><br>입력창에 문장으로 묻습니다. API 키 없이 화면의 RAW DATA만으로 계산합니다.</div><div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>해석 확인</b><br>답변 첫 줄의 「해석」에서 어떤 기간·항목으로 계산했는지 확인합니다.</div></div>
+    <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>표현을 이해하지 못하면 추측하지 않고 다시 묻거나 선택 버튼을 보여 줍니다.</div>
+  </div>
+</section>
+<section class=&quot;slide bg-y&quot; data-group=&quot;챗봇&quot; data-title=&quot;챗봇 질문 예시&quot;>
+  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#CFE3FA&quot;></i><svg><use href=&quot;#coinie&quot;/></svg></div></div>
+  <div class=&quot;in&quot;>
+    <span class=&quot;tag&quot;>챗봇</span>
+    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--purple)&quot;>챗봇 질문 예시</h2>
+    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>연·월 금액</b><br>“2026년 5월 외식비 얼마야?”</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>추이·상승률</b><br>“매해 5월 근로소득 추이를 비교해 주세요”</div><div class=&quot;box p&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>거래 찾기</b><br>“5만원 이상 외식 보여줘”<br>“편의점에서 얼마 썼어?”</div><div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>부업·이어 묻기</b><br>“당근 판매 얼마야?”<br>“2026년 5월 지출” 다음에 “그럼 6월은?”</div></div>
+    <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>합계·건수·평균·순위·비교·추이·조건 검색·원인·자산·부채·순자산을 물을 수 있습니다.</div>
+  </div>
+</section>
+<section class=&quot;slide bg-m&quot; data-group=&quot;챗봇&quot; data-title=&quot;챗봇이 답하지 못하는 것&quot;>
+  <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#FFE29A&quot;></i><svg><use href=&quot;#bookie&quot;/></svg></div></div>
+  <div class=&quot;in&quot;>
+    <span class=&quot;tag&quot;>챗봇</span>
+    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--yellow)&quot;>챗봇이 답하지 못하는 것</h2>
+    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>미래 예측</b><br>앞으로의 금액은 데이터에 없어 답하지 않습니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>자료 없는 기간</b><br>자료는 2019년부터입니다. 마지막 달은 화면의 기간 바에서 확인하세요.</div><div class=&quot;box p&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>화면에 없는 값</b><br>RAW DATA에 없는 항목은 만들어 내지 않습니다.</div><div class=&quot;box o&quot;><span class=&quot;num&quot;>4</span><b style=&quot;display:inline&quot;>분류 판정</b><br>이름·분류로 판정한 결과는 RAW DATA 원본 확인이 필요합니다.</div></div>
+    <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>숫자를 보고에 쓰기 전에는 「해석」의 기간과 RAW DATA 거래를 확인하세요.</div>
+  </div>
+</section>
 <section class=&quot;slide bg-p&quot; data-group=&quot;마무리&quot; data-title=&quot;마무리&quot;>
   <div class=&quot;cast lg&quot;>
     <div class=&quot;chr&quot; style=&quot;left:10px;top:150px&quot;><i class=&quot;bd&quot; style=&quot;background:#7EF0A5&quot;></i><svg><use href=&quot;#sproutie&quot;/></svg></div>
@@ -5266,8 +5180,8 @@ body.sbc .stage{left:0}
   <div class=&quot;in&quot; style=&quot;right:560px&quot;>
     <span class=&quot;tag&quot;>마무리</span>
     <h2 class=&quot;big h1 ty&quot; style=&quot;margin-top:22px;color:var(--yellow);font-size:68px&quot;>이제 직접<br>열어 보세요</h2>
-    <div class=&quot;box y&quot; style=&quot;margin-top:30px&quot;><b>🧭 기억할 길</b>정보 입력 → 핵심 요약 → 상세·RAW DATA</div>
-    <div class=&quot;box c&quot; style=&quot;margin-top:20px&quot;><b>💬 막히면</b>왼쪽 아래 챗봇의 질문 10개를 눌러 보세요.</div>
+    <div class=&quot;box y&quot; style=&quot;margin-top:30px&quot;><b>🧭 기억할 길</b>부자 아빠 → 핵심 요약 → 상세·RAW DATA</div>
+    <div class=&quot;box c&quot; style=&quot;margin-top:20px&quot;><b>💬 막히면</b>챗봇에 문장으로 물어보세요.</div>
   </div>
   <div class=&quot;ground&quot; id=&quot;gr10&quot;></div>
 </section>
@@ -5285,13 +5199,9 @@ body.sbc .stage{left:0}
   var order=['tree','flower','duck','flower','tree','duck'];
   ['gr3','gr6','gr10'].forEach(function(id,k){var g=document.getElementById(id);if(!g)return;var h='';for(var i=0;i<6;i++){h+='<svg style=&quot;left:'+(i*17+2)+'%&quot;><use href=&quot;#'+order[(i+k*2)%6]+'&quot;/></svg>';}g.innerHTML=h;});
   /* 차트 2: 메뉴 수 */
-  var menu=[['시작',5,'var(--yellow)'],['월별 가계부',7,'var(--purple)'],['자산·주식',3,'var(--mint)'],['도구',2,'var(--orange)'],['자료',4,'var(--cream)']];
+  var menu=[[&quot;시작&quot;, 2, &quot;var(--yellow)&quot;], [&quot;월별 가계부&quot;, 7, &quot;var(--purple)&quot;], [&quot;자산·주식&quot;, 7, &quot;var(--mint)&quot;], [&quot;도구&quot;, 2, &quot;var(--orange)&quot;], [&quot;자료&quot;, 4, &quot;var(--cream)&quot;]];
   var c2='';menu.forEach(function(m,i){c2+='<div class=&quot;bar&quot;><em class=&quot;pop-fade&quot; style=&quot;--i:'+i+'&quot;>'+m[1]+'</em><i class=&quot;pop&quot; style=&quot;--i:'+i+';height:'+(m[1]*16)+'px;background:'+m[2]+'&quot;></i><span>'+m[0]+'</span></div>';});
   document.getElementById('c2').innerHTML=c2;
-  /* 차트 5: 단계 */
-  var st=[['대분류','var(--yellow)'],['소분류','var(--mint)'],['내용','var(--orange)'],['RAW 거래','var(--purple)']],s5='';
-  st.forEach(function(s,i){s5+=(i?'<span class=&quot;arrow pop-fade&quot; style=&quot;--i:'+i+'&quot;>▶</span>':'')+'<div class=&quot;dot pop&quot; style=&quot;--i:'+i+';background:'+s[1]+'&quot;>'+s[0]+'</div>';});
-  document.getElementById('st5').innerHTML=s5;
   /* 목차 */
   var groups=[];slides.forEach(function(s,i){var g=s.dataset.group;if(!groups.length||groups[groups.length-1].name!==g)groups.push({name:g,items:[]});groups[groups.length-1].items.push(i);});
   var gEls=[];
@@ -19062,28 +18972,28 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
 <script id="faq-chatbot-script">
 (function () {
   /* 매뉴얼 메뉴 문구 등록 */
-  try { viewCopy.manual = ['매뉴얼', '챗봇과 주요 화면, 새 메뉴, 데이터 확인 방법을 14쪽으로 안내합니다.']; } catch (e) {}
+  try { viewCopy.manual = ['매뉴얼', '화면과 챗봇 사용법을 15쪽으로 안내합니다.']; } catch (e) {}
   var FAQS = [
     { q: '처음에 어디서부터 시작하나요?', view: 'rich-dad', page: 3, kw: ['처음', '시작'],
       a: '상단 오른쪽 「설정」 버튼을 눌러 RAW DATA 엑셀을 올리고 분석을 실행하세요. 분석이 끝나면 모든 페이지가 같은 기준으로 갱신됩니다. 그다음 핵심 요약부터 보시면 됩니다.' },
     { q: 'RAW DATA 엑셀은 어떻게 올리나요?', view: 'rich-dad', page: 3, kw: ['업로드', '엑셀 올', '파일 올', '올리'],
       a: '상단 오른쪽 「설정」 팝업에서 엑셀 파일을 선택하고 분석 버튼을 누르면 됩니다. 올린 뒤에는 기간 선택, 수입, 지출, 이체, 자산 분석이 모두 같은 데이터로 연결됩니다.' },
-    { q: '핵심 요약에서는 무엇을 보나요?', view: 'overview', page: 4, kw: ['핵심', '요약'],
-      a: '최근 1년의 수입, 소비, 저축 상태를 한 화면에서 봅니다. 월별 카드나 막대, 도넛을 누르면 해당 조건이 걸린 RAW DATA로 이동합니다.' },
-    { q: '지출을 대분류·소분류로 나눠 보려면?', view: 'expense-detail', page: 5, kw: ['지출', '대분류', '소분류', '드릴'],
-      a: '지출 상세에서 대분류를 누르면 소분류, 내용 순서로 내려가며 확인할 수 있습니다. 수입 상세와 이체 상세도 같은 방식입니다.' },
-    { q: '특정 월의 거래 내역은 어디서 보나요?', view: 'raw', page: 6, kw: ['거래', '내역', '월별', 'raw'],
-      a: 'RAW DATA 화면에서 열 필터와 정렬로 원하는 거래를 찾습니다. 핵심 요약의 월별 카드를 누르면 그 월이 필터된 상태로 열립니다.' },
-    { q: '분류 기준은 어디서 확인하나요?', view: 'classification-guide', page: 5, kw: ['분류', '기준표'],
+    { q: '핵심 요약에서는 무엇을 보나요?', view: 'overview', page: 6, kw: ['핵심', '요약'],
+      a: '월별 주머니별 손익(총 소득·근로&사업·주식·부동산)과 수입·지출 상세를 봅니다. 차트의 막대나 숫자를 누르면 해당 거래 팝업이 열립니다.' },
+    { q: '지출을 대분류·소분류로 나눠 보려면?', view: 'expense-detail', page: 7, kw: ['지출', '대분류', '소분류', '드릴'],
+      a: '지출 상세에서 주머니, 구분_0, 구분_1, 내용 순서로 내려가며 확인합니다. 수입 상세와 이체 상세도 같은 방식입니다.' },
+    { q: '특정 월의 거래 내역은 어디서 보나요?', view: 'raw', page: 8, kw: ['거래', '내역', '월별', 'raw'],
+      a: 'RAW DATA 화면에서 열 필터와 정렬로 원하는 거래를 찾습니다. 챗봇에 “2026년 5월 지출”처럼 물어도 됩니다.' },
+    { q: '분류 기준은 어디서 확인하나요?', view: 'classification-guide', page: 8, kw: ['분류', '기준표'],
       a: '분류 기준표에서 타입, 대분류, 소분류별 금액을 선택한 기간과 소유자 기준으로 확인할 수 있습니다.' },
-    { q: '자산·부채·순자산은 어디서 보나요?', view: 'assets', page: 7, kw: ['자산', '부채', '순자산'],
+    { q: '자산·부채·순자산은 어디서 보나요?', view: 'assets', page: 10, kw: ['자산', '부채', '순자산'],
       a: '자산 현황에서 자산, 부채, 순자산과 주식·대출 구성을 봅니다. 앱 화면처럼 보려면 자산_뱅셀을 열어 보세요.' },
-    { q: '대출 DSR·LTV는 어떻게 계산하나요?', view: 'loan', page: 7, kw: ['대출', 'dsr', 'ltv'],
+    { q: '대출 DSR·LTV는 어떻게 계산하나요?', view: 'loan', page: 11, kw: ['대출', 'dsr', 'ltv'],
       a: '대출 계산기에 소득, 담보가치, 대출잔액을 입력하면 DSR과 LTV로 대출 부담을 계산합니다.' },
-    { q: '종합 점수와 등급은 어떻게 정해지나요?', view: 'score', page: 9, kw: ['점수', '등급'],
+    { q: '종합 점수와 등급은 어떻게 정해지나요?', view: 'score', page: 11, kw: ['점수', '등급'],
       a: '점수 기준 화면에서 6개 항목 합산 100점 기준의 계산 방식, 등급 구간, 현재 점수 해석과 다음 개선 목표를 볼 수 있습니다.' },
-    { q: '챗봇에 직접 질문하려면 어떻게 하나요?', view: 'llm', page: 8, kw: ['llm', 'ai', '직접', 'api'],
-      a: 'LLM 연결 화면에서 모델, URL, API_KEY를 저장하고 연결 테스트를 한 뒤 입력창에 질문하세요. 위의 질문 10개는 연결 없이도 바로 답합니다.' }
+    { q: '챗봇에 직접 질문하려면 어떻게 하나요?', view: 'llm', page: 12, kw: ['llm', 'ai', '직접', 'api'],
+      a: '입력창에 문장으로 바로 물으면 됩니다. API 키나 LLM 연결 없이 화면의 RAW DATA만으로 계산해 답합니다. 답변 첫 줄의 「해석」에서 기간과 항목을 확인하세요.' }
   ];
 function __ast(){var d=(typeof dashboardData!=='undefined'?dashboardData:null),a=d&&d.asset;return a&&a.summary?a:null}
 var __cs={
