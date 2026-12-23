@@ -25209,6 +25209,36 @@ render();
     const lines = (l) => l.map(txLine);
     const listOut = (title, l, label, max) => D2(title, [l.length ? `결론: ${label} ${l.length}건 ${won(tot(l))}입니다.` : `결론: ${label} 기록이 없습니다.`, '', ...lines(l.slice(0, max || 15)), l.length > (max || 15) ? `… 나머지 ${l.length - (max || 15)}건은 표를 확인해 주세요.` : null, D.mode === 'ledger' && p.ys.includes(D.Y0) ? `※ 이 화면의 자료는 ${D.Y0}년 ${D.M0}월부터입니다.` : null, /판매/.test(title) ? '※ 「환불」이 적힌 거래와 지출 취소분은 판매에서 제외했습니다.' : null], l.length ? txTable(l) : undefined);
 
+    /* 매해 같은 달 · 근로소득 추이 */
+    { const every = /매\s*해|매\s*년|해마다|연도별|년도별|각\s*(?:연도|해)/.test(q), labor = /근로\s*(?:소득|수입)|급여|월급/.test(q), mon = p.ms.length === 1 ? p.ms[0] : 0;
+      if (every && (labor || (mon && /수입|지출/.test(q))) && !/대비\s*(?:지출|비율)|비중|%|뺀|제외|빼|대출|양도|세금|성현|지혜|부부|나눠|증감률|합산/.test(q)) {
+        const spend_ = !labor && /지출/.test(q) && !/수입/.test(q), payOnly = labor && !/근로/.test(q) && !/상여|성과/.test(q);
+        const items = spend_ ? D.spend : labor ? D.income.filter((x) => /급여|상여|성과급/.test(x.n)).filter((x) => !payOnly || /급여/.test(x.n)) : D.income;
+        const name = spend_ ? '지출' : !labor ? '수입' : payOnly ? '급여' : '근로소득';
+        const ys = []; for (let y = p.ys.length > 1 ? Math.max(p.ys[0], D.Y0) : D.Y0; y <= D.Y1; y++) if (!mon || has(D, y, mon)) ys.push(y);
+        if (ys.length && items.length) {
+          const cm = monthsOf(D, D.Y1).filter((m) => ys.every((y) => has(D, y, m))), short_ = !mon && ys.some((y) => monthsOf(D, y).length < 2);
+          const ks = (y) => (mon ? [key(y, mon)] : short_ || cm.length === 12 ? yKeys(D, y) : yKeys(D, y, cm));
+          const val = (l, y) => sum(l.map((x) => sum(ks(y).map((k) => x.v.get(k) || 0))));
+          const who = ['성현', '지혜'].filter((w) => labor && items.some((x) => x.n.includes(w)));
+          const rows = ys.map((y) => ({ y, t: val(items, y), w: who.map((w) => val(items.filter((x) => x.n.includes(w)), y)) }));
+          const head = mon ? `매해 ${mon}월` : '연도별', josa = name === '급여' ? '는' : '은';
+          const last = rows[rows.length - 1], prev = rows[rows.length - 2], first = rows[0];
+          const hi = rows.reduce((a, b) => (b.t > a.t ? b : a)), lo = rows.reduce((a, b) => (b.t < a.t ? b : a));
+          const lines_ = [short_ ? `결론: 연도마다 자료 기간이 달라 증감은 비교할 수 없습니다 (${ys.map((y) => `${y}년 ${mlabel(monthsOf(D, y))}`).join(', ')}).` : rows.length < 2 ? `결론: 이 화면의 자료는 ${D.Y0}년 ${D.M0}월부터라 ${mon ? `${mon}월은 ${first.y}년 한 해` : '한 해'}만 있어 연도 비교는 할 수 없습니다. ${first.y}년 ${mon ? `${mon}월 ` : ''}${name}${josa} ${won(first.t)}입니다.`
+            : `결론: ${head} ${name}${!mon && cm.length < 12 ? `(매년 ${mlabel(cm)} 같은 기간)` : ''}${josa} ${first.y}년 ${won(first.t)} → ${last.y}년 ${won(last.t)}${first.t > 0 ? ` (${last.t >= first.t ? '+' : ''}${pc(last.t / first.t - 1)})` : ''}이며, 직전 해보다 ${delta(last.t - prev.t)}입니다.`, ''];
+          rows.forEach((r, i) => lines_.push(`${r.y}년  ${won(r.t)}${who.length > 1 ? ` (${who.map((w, j) => `${w} ${nf(r.w[j])}`).join(' / ')})` : ''}${i && !short_ ? `  전년 대비 ${delta(r.t - rows[i - 1].t)}` : ''}`));
+          if (rows.length > 1 && !short_) lines_.push('', `최고 ${hi.y}년 ${won(hi.t)}, 최저 ${lo.y}년 ${won(lo.t)}`);
+          if (rows.length > 1 && !short_ && who.length > 1) lines_.push(`직전 해 대비: ${who.map((w, j) => `${w} ${delta(last.w[j] - prev.w[j])}`).join(', ')}`);
+          who.forEach((w, j) => { if (last.w[j] === 0 && rows.some((r) => r.w[j] > 0)) lines_.push(`※ ${last.y}년${mon ? ` ${mon}월` : ''} ${w} 급여 기록이 없어 합계가 줄어 보입니다. [확인 필요]`); });
+          const sup = D.income.filter((x) => /지원금/.test(x.n)), supRows = labor ? ys.filter((y) => val(sup, y)) : [];
+          if (labor) lines_.push(`※ ${name} = ${payOnly ? '급여' : '급여 + 상여·성과급'} (귀속월 기준)${supRows.length ? `. 지원금은 뺐습니다: ${supRows.map((y) => `${y}년 ${won(val(sup, y))}`).join(', ')}` : ''}.`);
+          if (name === '수입' && D.income.some((x) => /시세/.test(x.n))) lines_.push('※ 수입에는 투자 실현수익과 부동산 시세상승이 들어 있습니다.');
+          if (!mon) lines_.push(note({ keys: yKeys(D, D.Y1) }));
+          return D2(`${head} ${name} 추이`, lines_, tbl(['연도', ...(who.length > 1 ? who : []), '합계', '전년 대비'], rows.map((r, i) => [`${r.y}년`, ...(who.length > 1 ? r.w.map(nf) : []), nf(r.t), i && !short_ ? delta(r.t - rows[i - 1].t) : '-'])));
+        }
+      } }
+
     /* 부업 */
     const side = /당근|중고\s*거래|부업|앱테크|캐시백|포인트(?:로)?\s*(?:받|수입)|그\s*부업/.test(q);
     if (side && !/번개장터/.test(q)) {
