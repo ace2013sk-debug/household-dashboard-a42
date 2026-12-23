@@ -20489,8 +20489,6 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   /* 첫 화면은 이미 뱅셀 데이터로 그려졌으므로 재무 원장으로 다시 그린다 */
   transactionMonthKeySelection = new Set();
   transactionSelectionMayBeEmpty = false;
-  const manual = document.getElementById('view-manual');
-  if (manual) manual.insertAdjacentHTML('beforeend', '<div class="p22-manual-note">이 설명서의 화면 예시·승인 절차는 2번 뱅셀 가계부 기준입니다. 2-2는 재무 기준(타입 → 주머니 → 구분_0 → 구분_1)이며 「뱅셀 수정」 승인을 쓰지 않습니다.</div>');
   apply(dashboardData);
   renderDashboard(dashboardData);
   Object.values(typeDrillState).forEach((st) => { st.major = null; st.sub = null; st.subChartMajor = null; });
