@@ -22355,7 +22355,9 @@ render();
           bjRow('지출 기록일 비율', b1.ins[0]) + bjRow('미분류 금액 비중', b1.ins[1]) + bjRow('교육·도서 지출 개월', b4.ins[0]), ''),
       ];
       const avg = (x, y, color) => miniRing({ score: Math.round((x.score + y.score) / 2), color });
-      const two = (x, y) => '<div class="cfp-col">' + x + '</div><div class="cfp-col">' + y + '</div>';
+      const SHORT = { '자산 소득(임대·배당·이자)': '자산 소득', '급여(직업)': '급여', '근로 외 수입 비중': '근로 외 비중', '자산 소득 ÷ 총지출': '소득÷지출', '중산층 추가 지출': '중산층 지출', '구독·통신 비중': '구독·통신', '총부채 ÷ 총자산': '부채÷자산', '총자산 ÷ 총부채': '자산÷부채', '소비·상환·자산 구입': '소비·상환·구입', '자산 구입 합계': '자산 구입', '저축·투자 배분': '저축·투자' }; /* CFP_CARDS3_V2: 2열 3행이라 항목명을 짧게(전체 이름은 눌러서 보는 팝업·툴팁에 있음) */
+      const short = (h) => h.replace(/(<span class="bj-in-n"[^>]*>)([^<]*)(?=<)/g, (m, a, t) => a + (SHORT[t] || t));
+      const two = (x, y) => '<div class="cfp-col">' + short(x) + '</div><div class="cfp-col">' + short(y) + '</div>';
       const cards = [
         card('💰', '소득·지출', '부자 아빠 6·5 · 수입원, 지출 통제', C.invest, SOFT.invest, avg(b6, b5, C.invest), two(parts[0], parts[1]), ''),
         card('⚖️', '자산·투자', '부자 아빠 2·3 · 자산·부채, 저축·투자', '#8fb2dd', '#e1ecf9', avg(b2, b3, '#8fb2dd'), two(parts[2], parts[3]), ''),
@@ -22477,6 +22479,7 @@ render();
     if (panel.clientHeight < 200) return;
     fitting = true;
     try {
+      pg.querySelectorAll('.cfp-flow').forEach((e) => e.remove()); /* CFP_FLOW_RESIZE_V1: 이전 크기의 연결선이 남으면 화면 전체가 축소되므로 지우고 맞춘 뒤 다시 그림 */
       const over = () => pg.getBoundingClientRect().height > panel.getBoundingClientRect().height + 0.5 || panel.scrollHeight > panel.clientHeight ||
         [...pg.querySelectorAll('.bj-card,.bj-box,.cfp-q')].some((e) => e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 2);
       const zoomFit = () => {
@@ -22498,7 +22501,7 @@ render();
       cfpMinReset(pg); cfpMinText(pg);
       const gh = pg.getBoundingClientRect().height; const ph = panel.getBoundingClientRect().height;
       if (gh > 0 && ph > gh + 1) { pg.style.minHeight = Math.floor(pg.offsetHeight * ph / gh) + 'px'; if (panel.scrollHeight > panel.clientHeight) pg.style.minHeight = ''; }
-    } finally { fitting = false; }
+    } finally { fitting = false; drawFlow(); }
   }
 
   /* CFP_SHELL_V1: 근거 내역도 월별 추이 팝업과 같은 디자인(제목·부제·본문·표·※ 주석)으로 표시. 줄이 많으면 쪽으로 나눈다(스크롤 없음). */
@@ -22720,7 +22723,7 @@ render();
   if (activeView === 'cashflow-pattern') render();
 })();
 </script>
-<style id="cfp-cards3-css">/* CFP_CARDS3_V1 */#cfpRoot .bj-page .bj-cards.cfp-cards.cfp-3{grid-template-columns:repeat(3,minmax(0,1fr))!important}#cfpRoot .cfp-3 .cfp-wide .bj-rows{display:flex!important;flex-direction:column;justify-content:space-evenly}#cfpRoot .cfp-3 .cfp-col{display:contents}@media (max-width:1100px){#cfpRoot .bj-page .bj-cards.cfp-cards.cfp-3{grid-template-columns:minmax(0,1fr)!important}}</style>
+<style id="cfp-cards3-css">/* CFP_CARDS3_V1 */#cfpRoot .bj-page .bj-cards.cfp-cards.cfp-3{grid-template-columns:repeat(3,minmax(0,1fr))!important}#cfpRoot .cfp-3 .cfp-wide .bj-rows{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px}#cfpRoot .cfp-3 .cfp-col{display:flex;flex-direction:column;justify-content:space-evenly;min-width:0}@media (max-width:1100px){#cfpRoot .bj-page .bj-cards.cfp-cards.cfp-3{grid-template-columns:minmax(0,1fr)!important}}</style>
 <script id="p26-chatqa">
 /* P26_CHATQA_V2 ─ 챗봇 공통 엔진: 질문을 기간·대상·계산으로 해석해 화면 데이터로 직접 계산. 모르는 표현이 있으면 답하지 않고 되묻는다.
    데이터: 「p22-xlreview」(재무 엑셀 1.리뷰)가 있으면 8개년 표, 없으면 화면의 거래 내역(dashboardData.transactionRecords) */
