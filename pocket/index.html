@@ -25267,7 +25267,7 @@ render();
 
     /* 급여 급감 시점 (휴직 등) */
     { const leave = /휴직/.test(q) && !/지원금|지출/.test(q), pay = /급여|월급|근로\s*(?:소득|수입)|소득|벌이/.test(q), down = /줄어|줄었|줄은|준\s*(?:달|때|시점|연월|기간)|감소|급감|급격|갑자기|떨어[진졌지]|깎|낮아|적어[진졌]/.test(q), when = /언제|연월|몇\s*년|몇\s*월|시점|기간|때|달(?!라)|구간/.test(q);
-      if (leave || (pay && down && when && !/지출|사업\s*소득|임대|배당|이자|주식|연도별|매\s*(?:해|년)/.test(q))) {
+      if (!/급증|급등|폭증|급상승|늘어/.test(q) && (leave || (pay && down && when && !/지출|사업\s*소득|임대|배당|이자|주식|연도별|매\s*(?:해|년)/.test(q)))) {
         const wife = /아내|와이프|지혜|배우자|부인|집사람/.test(q), man_ = /남편|성현|영균|(?:^|\s)(?:내|나의|제|저의)\s*(?:월급|급여|근로|소득|벌이)/.test(q);
         const targets = wife && !man_ ? ['지혜'] : man_ && !wife ? ['성현'] : leave && !wife ? ['지혜'] : ['성현', '지혜'];
         const title = (n) => (n === '지혜' ? '아내(지혜)' : n);
@@ -25322,6 +25322,123 @@ render();
           '※ 판정 기준: 평소 월급(직전 정상 최대 12개월의 중간값)보다 30% 이상 적은 달이 2개월 이상 이어진 경우. 상여·연말정산·복지비는 판정에서 빼고, 금액은 입금 합계입니다.',
           dup.length ? `※ ${[...new Set(dup.map((t) => ml(t.k)))].join(', ')}의 지혜 급여에는 성현 급여와 내용·금액이 같은 입금 ${dup.length}건(${won(sum(dup.map((t) => t.amt)))})이 있습니다. 판정에서는 뺐고, 원본 확인이 필요합니다. [확인 필요]` : null,
           '※ 감소 사유(육아휴직 여부)는 RAW DATA에 기록이 없어 확인이 필요합니다.'], rows.length ? tbl(['대상', '구분', '연월', '급여', '전월 대비', '평소 대비'], rows) : undefined);
+      } }
+
+    /* 급증·급감 구간 (전체 합계·분류·세부 항목·거래처) */
+    { const UP = /급증|급등|폭증|폭등|급상승|튀었|튄\s*(?:달|때|항목)|(?:크게|많이|확|대폭|갑자기|급격(?:히|하게)?)\s*(?:늘|증가|올라|올랐|오른|불어|뛰|뛴|많아)|늘어난\s*(?:구간|시점)/.test(q),
+        DOWN = /급감|급간|급락|폭락|급하락|(?:크게|많이|확|대폭|갑자기|급격(?:히|하게)?)\s*(?:줄|감소|내려|내린|떨어|적어)|줄어든\s*(?:구간|시점)/.test(q),
+        BOTH = /급변|변동\s*(?:이\s*)?(?:큰|심한|컸)|(?:크게|급격(?:히|하게)?)\s*(?:변|바뀐|달라)/.test(q);
+      const why = /왜|이유|원인/.test(q) && p.ms.length === 1;
+      if ((UP || DOWN || BOTH) && !why && !(/대비|비교/.test(q) && (p.ms.length >= 2 || p.ys.length >= 2 || /\d{2,4}\s*년\s*(?:대비|보다)/.test(q))) && !/자산|순자산|부채|평가액|시세|주가|손익|호점|쉐어/.test(q)) {
+        const dirs = BOTH || (UP && DOWN) ? [1, -1] : UP ? [1] : [-1];
+        const norm = (s) => String(s || '').replace(/[\s·,()_]/g, '');
+        const qn = norm(q);
+        const wantIn = /수입|소득|급여|월급|상여|수익|벌/.test(q), wantMove = /이체/.test(q);
+        let type = wantMove ? '이체' : wantIn && !/지출/.test(q) ? '수입' : '지출';
+        const wife = /아내|와이프|지혜|배우자|부인|집사람/.test(q), me = /남편|성현|영균|(?:^|\s)(?:내|나의|저의)\s/.test(q);
+        const person = wife && !me ? '지혜' : me && !wife ? '성현' : '';
+        const signed = (t) => (type === '지출' && t.type === '지출' ? -t.amt : t.amt);
+        let pool = null, label = '';
+        const catalog = new Map(); all.forEach((t) => { if (!['지출', '수입', '이체'].includes(t.type)) return; [['cat', t.cat], ['c0', t.c0]].forEach(([f, v]) => { const n = norm(v); if (n.length >= 2 && !/^(?:아내|남편|지혜|성현|영균|수익|급여|지출|수입|이체|미분류|기타)$/.test(n)) catalog.set(`${f}|${v}`, { f, v, n }); }); });
+        const hit = [...catalog.values()].filter((c) => qn.includes(c.n)).sort((a, b) => b.n.length - a.n.length || (a.f === 'cat' ? -1 : 1))[0];
+        const catKey = Object.keys(CATS).find((c) => qn.includes(norm(c))) || (/외식/.test(q) ? '외식비' : /주유/.test(q) ? '주유비' : /통신/.test(q) ? '통신비' : /교통/.test(q) ? '교통비' : /경조/.test(q) ? '경조사비' : /병원|약국|의료비/.test(q) ? '병원·약국' : /구독/.test(q) ? '구독비' : /장보/.test(q) ? '장보기' : '');
+        const pay = /급여|월급|근로\s*(?:소득|수입)|상여|성과급/.test(q);
+        const byType = (f) => { let l = all.filter((t) => t.type === type && f(t)); if (!l.length) for (const ty of ['지출', '수입', '이체']) { l = all.filter((t) => t.type === ty && f(t)); if (l.length) { type = ty; break; } } return l; };
+        if (pay) {
+          const only = /상여|성과급/.test(q) && !/급여|월급|근로/.test(q);
+          type = '수입'; pool = all.filter((t) => t.type === '수입' && !t.fam && !/지원/.test(t.cat) && (only ? /상여|성과급/ : /급여|월급|상여|성과급/).test(t.cat + ' ' + t.c0) && (!person || (D.mode === 'xl' ? new RegExp(person + '[\\s_]*(?:급여|상여)').test(t.cat) : t.who === person)));
+          label = `${person === '지혜' ? '아내(지혜) ' : person ? person + ' ' : ''}${only ? '상여' : /근로/.test(q) ? '근로소득' : '급여'}`;
+        } else if (/이자/.test(q) && !/이자\s*(?:수입|수익|소득|받)|배당|예금/.test(q) && all.some((t) => t.type === '지출' && /이자/.test(t.c0))) { type = '지출'; pool = all.filter((t) => t.type === '지출' && /이자/.test(t.c0) && /이자|대출|신용|주담대|마이너스/.test(t.cat) && !/주식|월세/.test(t.cat)); label = '대출 이자(지출 분류)';
+        } else if (/당근/.test(q)) { type = '입금'; pool = all.filter((t) => DG(t) && t.amt > 0); label = '당근 판매 입금'; }
+        else if (/봄이|김봄|아기|육아\s*(?:비|지출)/.test(q)) { pool = all.filter((t) => t.type === type && /봄/.test(`${t.c0} ${t.cat}`)); label = `봄이 ${type}`; }
+        else if (hit && !(catKey && norm(catKey).length > hit.n.length && qn.includes(norm(catKey).slice(0, 2)))) { pool = byType((t) => norm(t[hit.f]) === hit.n); label = hit.v; }
+        else if (catKey) { pool = byType(CATS[catKey]); label = catKey; }
+        const scan = !pool && /항목|분류|어떤|무엇|뭐|어디|모든|상세|세부|내역/.test(q) && !/(?:총|전체)\s*(?:지출|수입|소득|이체)/.test(q);
+        let unknown = '';
+        if (!pool && !scan) {
+          const STOP = /^(?:급증|급감|급간|급등|급락|폭증|폭락|급변|급격|갑자기|크게|많이|대폭|지출|수입|소득|이체|총|전체|금액|비율|수치|구간|시점|시기|연월|기간|언제|최근|월|년|달|때|알려|주세요|알려줘|보여|줘|있는|있었던|었던|한|된|큰|심한|모두|관련|증감률|증감|변동|아내|지혜|성현|남편|우리|부부|나의|내|저의|가장|제일|늘어난|줄어든|늘어|줄어|증가|감소|올해|작년|재작년|월별|연도별|그리고|및|좀|돈|비용|사용|사용액|쓴|금액이|했|했던|있어|있나|인)$/;
+          const toks = q.replace(/[?!.,·~]/g, ' ').split(/\s+/).map((w) => w.replace(/(?:으로|에서|에게|까지|부터|이랑|하고|은|는|이|가|을|를|의|에|도|로|와|과)$/, '')).filter((w) => w.length >= 2 && !STOP.test(w) && !/\d|급[증감락등]|늘|줄|떨어|올라|알려|주세|보여|언제|했|었|나요|니까|어요|해요/.test(w));
+          for (const w of toks) {
+            const n = norm(w); let l = byType((t) => norm(t.cat).includes(n) || norm(t.c0).includes(n));
+            if (!l.length) l = byType((t) => norm(t.desc).includes(n));
+            if (l.length) { pool = l; label = `「${w}」`; break; }
+            unknown = unknown || w;
+          }
+        }
+        if (pool && !pool.length) { unknown = label; pool = null; }
+        if (!pool && !scan && unknown) return D2('급증·급감 구간', [`결론: 「${unknown}」에 해당하는 분류나 거래 내용을 RAW DATA에서 찾지 못했습니다.`, '분류 이름(예: 외식비, 교통비, 월세)이나 거래처 이름으로 다시 물어봐 주세요.']);
+        if (!pool && !scan) { pool = all.filter((t) => t.type === type && (!person || t.who === person)); label = `${person === '지혜' ? '아내(지혜) ' : person ? person + ' ' : ''}총 ${type}`; }
+        else if (pool && person && !pay && !norm(label).includes(person)) { pool = pool.filter((t) => t.who === person); label = `${person === '지혜' ? '아내(지혜)' : person} ${label}`; }
+        const kl = []; for (let y = D.Y0; y <= D.Y1; y++) monthsOf(D, y).forEach((m) => kl.push(key(y, m)));
+        const need = kl.length >= 18 ? 6 : 3;
+        const partialLast = D.mode === 'ledger' && +String(D.lastDay).slice(-2) < 28;
+        const inP = new Set(p.ys.length || p.ms.length || p.recent ? single(D, p, 'cur').keys : scan ? kl.slice(-12) : kl);
+        const med = (a) => { const s = [...a].sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : Math.round((s[h - 1] + s[h]) / 2); };
+        const rt = (a, b) => (b > 0 ? `${a >= b ? '+' : ''}${pc(a / b - 1)}` : '-');
+        const events = (list) => {
+          const m = new Map(); list.forEach((t) => add(m, t.k, signed(t)));
+          if (!m.size) return [];
+          const first = Math.min(...m.keys()), ks = kl.filter((k) => k >= first), V = ks.map((k) => m.get(k) || 0);
+          const nz = V.filter((v) => v > 0), mean = nz.length ? sum(nz) / nz.length : 0, th = Math.max(10000, Math.min(100000, mean * 0.5));
+          const test = (v, base, d) => (d > 0 ? v - base >= th && v >= base * 1.5 : base - v >= th && v <= base * 0.5);
+          const ev = [];
+          for (let i = need; i < ks.length; i++) {
+            const base = med(V.slice(Math.max(0, i - 12), i));
+            const d = dirs.find((x) => test(V[i], base, x) && !(x < 0 && partialLast && i === ks.length - 1));
+            if (!d) continue;
+            let j = i + 1; while (j < ks.length && test(V[j], base, d) && test(V[j], med(V.slice(Math.max(0, j - 12), j)), d) && !(d < 0 && partialLast && j === ks.length - 1)) j++;
+            let pi = i; for (let x = i; x < j; x++) if (d * V[x] > d * V[pi]) pi = x;
+            const avg = Math.round(sum(V.slice(i, j)) / (j - i));
+            if (ks.slice(i, j).some((k) => inP.has(k))) ev.push({ d, a: ks[i], z: ks[j - 1], len: j - i, open: j === ks.length, first: V[i], prev: V[i - 1], avg, base, peak: V[pi], pk: ks[pi], diff: V[pi] - base, ly: i >= 12 ? V[i - 12] : null });
+            i = j - 1;
+          }
+          return ev;
+        };
+        const span_ = (e) => (e.len === 1 ? ml(e.a) : `${ml(e.a)}~${ml(e.z)}(${e.len}개월)`);
+        const vs = (e) => (e.base > 0 ? `평소 ${won(e.base)} 대비 ${rt(e.avg, e.base)}` : `평소 0원`);
+        const mom = (e) => (e.prev > 0 ? `, 전월 대비 ${rt(e.first, e.prev)}` : '');
+        const main = (e, list) => { const l = list.filter((t) => t.k === e.pk && signed(t) > 0).sort((a, b) => signed(b) - signed(a)).slice(0, 2); return l.length ? `   주요 거래(${ml(e.pk)}): ${l.map((t) => `${t.desc || t.cat} ${won(signed(t))}`).join(', ')}` : null; };
+        const one = (e, list) => [`· ${span_(e)} ${e.len > 1 ? '월평균 ' : ''}${won(e.avg)} — 직전 달 ${won(e.prev)}${mom(e)}, ${vs(e)}`, e.d > 0 ? main(e, list) : null];
+        const row = (e, name) => [e.d > 0 ? '급증' : '급감', ...(name !== undefined ? [name] : []), e.len === 1 ? ml(e.a) : `${ml(e.a)}~${ml(e.z)}`, `${e.len}`, nf(e.avg), nf(e.prev), rt(e.first, e.prev), nf(e.base), rt(e.avg, e.base), e.ly === null ? '-' : rt(e.first, e.ly)];
+        const heads = (name) => ['구분', ...(name ? ['항목'] : []), '연월', '개월', '금액(월평균)', '직전 달', '전월 대비', '평소', '평소 대비', '전년 동월 대비'];
+        const word = { 1: '급증', '-1': '급감' };
+        const crit = dirs.map((d) => (d > 0 ? '50% 이상 늘면 급증' : '50% 이상 줄면 급감')).join(', ');
+        const rule = [`※ 기준: 평소(직전 최대 12개월의 중간값)보다 ${crit}으로 봅니다(차액 1만~10만원 이상, 항목 규모에 따라 적용). 연속된 달은 한 구간으로 묶습니다.`,
+          `※ 직전 ${need}개월 자료가 있어야 판정합니다${partialLast && dirs.includes(-1) ? '. 마지막 달은 월중 자료라 급감 판정에서 뺐습니다' : ''}.`,
+          type === '지출' ? '※ 지출 금액은 환불을 뺀 값이라, 환불이 더 많은 달은 음수(−)로 표시됩니다.' : null];
+        if (scan) {
+          const level = /대분류|구분\s*_?\s*0|주머니|큰\s*분류/.test(q) ? 'c0' : 'cat';
+          const groups = new Map(); all.forEach((t) => { if (t.type !== type || (person && t.who !== person)) return; if (!groups.has(t[level])) groups.set(t[level], []); groups.get(t[level]).push(t); });
+          const ev = []; groups.forEach((l, name) => events(l).forEach((e) => ev.push({ ...e, name: name || '미분류', l })));
+          const rangeL = inP.size ? `${ml(Math.min(...inP))}~${ml(Math.max(...inP))}` : '';
+          const lines_ = [], rows = [], head_ = [];
+          dirs.forEach((d) => {
+            const l = ev.filter((e) => e.d === d).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+            head_.push(l.length ? `${word[d]} ${l.length}건(가장 큰 항목: ${l[0].name} ${ml(l[0].pk)} ${won(l[0].peak)}, ${l[0].base > 0 ? `평소 대비 ${rt(l[0].peak, l[0].base)}` : '평소 0원'})` : `${word[d]} 없음`);
+            if (l.length) lines_.push('', `${d > 0 ? '▲' : '▼'} ${word[d]} (차액 큰 순 ${Math.min(10, l.length)}건)`);
+            l.slice(0, 10).forEach((e, i) => lines_.push(`${i + 1}. ${e.name}  ${span_(e)} ${e.len > 1 ? '월평균 ' : ''}${won(e.avg)} (${vs(e)}${mom(e)})`));
+            l.slice(0, 30).forEach((e) => rows.push(row(e, e.name)));
+          });
+          return D2(`${rangeL} · ${type} 항목별 ${dirs.map((d) => word[d]).join('·')}`, [`결론: ${rangeL} ${type} ${level === 'c0' ? '큰 분류' : '세부 항목'}의 ${head_.join(', ')}입니다.`, ...lines_, '', ...rule], rows.length ? tbl(heads(true), rows) : undefined);
+        }
+        const ev = events(pool);
+        const have = [...new Set(pool.map((t) => t.k))];
+        const interp = `${p.ys.length || p.ms.length || p.recent ? single(D, p, 'cur').label : `${D.Y0}~${D.Y1}년`} · ${label} 월별 ${dirs.map((d) => word[d]).join('·')}`;
+        if (!have.length) return D2(interp, [`결론: RAW DATA에 ${label} 거래가 없습니다.`]);
+        const lines_ = [], rows = [], head_ = [];
+        dirs.forEach((d) => {
+          const l = ev.filter((e) => e.d === d), big = [...l].sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+          head_.push(l.length ? `${word[d]} ${l.length}번` : `${word[d]} 없음`);
+          if (!l.length) return;
+          const b = big[0];
+          lines_.push('', `${d > 0 ? '▲' : '▼'} 가장 큰 ${word[d]}: ${ml(b.pk)} ${won(b.peak)} (${b.base > 0 ? `평소 ${won(b.base)} 대비 ${rt(b.peak, b.base)}` : '평소 0원'}, 차액 ${delta(b.diff)})`);
+          const show = big.slice(0, 8).sort((a, b2) => a.a - b2.a);
+          if (l.length > 8) lines_.push(`차액이 큰 8개 구간 (전체 ${l.length}개는 표에 있습니다)`);
+          show.forEach((e) => one(e, pool).forEach((x) => lines_.push(x)));
+          l.forEach((e) => rows.push(row(e)));
+        });
+        const few = Math.min(...have) > kl[Math.max(0, kl.length - need - 1)];
+        return D2(interp, [`결론: ${label}의 월별 ${head_.join(', ')}입니다.${!ev.length && few ? ' 자료 기간이 짧아 판정할 수 없습니다.' : !ev.length ? ' 기준을 넘는 달이 없습니다.' : ''}`, ...lines_, '', ...rule, D.mode === 'ledger' && kl.length < 24 ? '※ 이 화면의 자료는 1년 남짓이라, 더 긴 흐름은 「2-2. 주머니 가계부」에서 확인해 주세요.' : null], rows.length ? tbl(heads(false), rows) : undefined);
       } }
 
     /* 매해 같은 달 · 근로소득 추이 */
