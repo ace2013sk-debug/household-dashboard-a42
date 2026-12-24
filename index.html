@@ -26125,7 +26125,7 @@ render();
     const box = document.getElementById('chatbotMessages'); if (!box) return false;
     let res; try { res = answer(q); } catch (err) { console.error(err); res = { interp: '오류', text: '계산 중 오류가 발생해 답을 드리지 않았습니다.' }; }
     if (res.miss && typeof sendChatMessage === 'function') { try { if (typeof validateLlmConfig === 'function' && !validateLlmConfig(resolveLlmConfig(loadLlmConfig()))) { sendChatMessage(q); return true; } } catch (e) {} }
-    const u = document.createElement('div'); u.className = 'chat-message user'; u.textContent = q; box.appendChild(u);
+    const u = document.createElement('div'); u.className = 'chat-message user'; u.textContent = q.replace(/(대|소)분류/g, '$1\u200b분류'); u.dataset.q = q; box.appendChild(u);
     const m = document.createElement('div'); m.className = 'chat-message assistant'; m.style.whiteSpace = 'pre-line';
     m.textContent = `해석: ${res.interp}\n\n` + res.text.replace(/\n{3,}/g, '\n\n').trim();
     if (res.table && res.table.rows.length) {
@@ -26139,6 +26139,95 @@ render();
     m.__res = res; box.appendChild(m); watch(); decorate(m); box.scrollTop = u.offsetTop - box.offsetTop - 6;
     return true;
   }
+  /* ───── 답변 PDF 저장: 외부 라이브러리 없이 화면 → 그림 → PDF(A4) ───── */
+  const PDF_PROPS = ['display','position','box-sizing','width','height','min-width','min-height','max-width','margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left',
+    'border-top','border-right','border-bottom','border-left','border-radius','border-collapse','border-spacing','background-color','background-image','color','font-family','font-size','font-weight','font-style','line-height','letter-spacing',
+    'text-align','vertical-align','white-space','word-break','overflow-wrap','text-decoration','flex','flex-direction','flex-wrap','align-items','align-self','justify-content','gap','row-gap','column-gap','grid-template-columns','grid-column',
+    'table-layout','top','left','right','bottom','opacity','overflow','transform','transform-origin','list-style','fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','text-anchor','dominant-baseline','box-shadow'];
+  async function pdfImage(node) {
+    const list = [node, ...node.querySelectorAll('*')], styles = list.map((n) => { const c = getComputedStyle(n); /* 글자가 있는 상자는 폭·높이를 고정하지 않는다(그림 변환 때 글자가 밀려 겹치는 것 방지) */
+      const fix = n === node || !n.textContent.trim() || n.namespaceURI !== 'http://www.w3.org/1999/xhtml' || n.style.width || n.style.height || /^(TABLE|SVG)$/i.test(n.tagName);
+      return PDF_PROPS.filter((k) => fix || !/^(?:min-|max-)?(?:width|height)$/.test(k)).map((k) => { const v = c.getPropertyValue(k); return v ? `${k}:${v};` : ''; }).join(''); });
+    const copy = node.cloneNode(true), all = [copy, ...copy.querySelectorAll('*')];
+    all.forEach((n, i) => { n.setAttribute('style', styles[i]); n.removeAttribute('class'); n.removeAttribute('id'); });
+    const w = Math.ceil(node.offsetWidth), h = Math.ceil(node.offsetHeight) + 8;
+    const xml = new XMLSerializer().serializeToString(copy).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ' ').replace(/url\(&quot;https?:[^)]*\)/g, 'none');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject x="0" y="0" width="100%" height="100%">${xml}</foreignObject></svg>`;
+    const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('화면을 그림으로 바꾸지 못했습니다')); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; });
+    return { img, w, h };
+  }
+  function pdfFile(jpgs) { /* jpgs: [{data(Uint8Array), w, h}] */
+    const enc = new TextEncoder(), parts = [], off = []; let len = 0;
+    const put = (x) => { const u = typeof x === 'string' ? enc.encode(x) : x; parts.push(u); len += u.length; };
+    const obj = (n, body, stream) => { off[n] = len; put(`${n} 0 obj\n${body}\n`); if (stream) { put('stream\n'); put(stream); put('\nendstream\n'); } put('endobj\n'); };
+    put('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, `<< /Type /Pages /Count ${jpgs.length} /Kids [${jpgs.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`);
+    jpgs.forEach((j, i) => { const p = 3 + i * 3, c = `q 595.28 0 0 841.89 0 0 cm /I Do Q`;
+      obj(p, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /I ${p + 2} 0 R >> >> /Contents ${p + 1} 0 R >>`);
+      obj(p + 1, `<< /Length ${c.length} >>`, c);
+      obj(p + 2, `<< /Type /XObject /Subtype /Image /Width ${j.w} /Height ${j.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.data.length} >>`, j.data); });
+    const n = 3 + jpgs.length * 3, x = len;
+    put(`xref\n0 ${n}\n0000000000 65535 f \n`); for (let i = 1; i < n; i += 1) put(`${String(off[i]).padStart(10, '0')} 00000 n \n`);
+    put(`trailer\n<< /Size ${n} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+  async function pdfSave(m, q) {
+    const box = document.getElementById('chatbotMessages'), W = 760;
+    const stage = document.createElement('div'); stage.style.cssText = 'position:absolute;left:-20000px;top:0;width:' + W + 'px';
+    const page = document.createElement('div'); page.style.cssText = `width:${W}px;box-sizing:border-box;padding:4px;background:#fff;color:#1b2233`;
+    const d = new Date(), two = (v) => String(v).padStart(2, '0'), when = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+    const head = document.createElement('div'); head.style.cssText = 'border-bottom:2px solid #2a78d6;padding-bottom:8px;margin-bottom:8px';
+    [[document.title, 'font-size:12px;color:#5b6478'], [`질문: ${q.replace(/(대|소)분류/g, '$1\u200b분류')}`, 'font-size:16px;font-weight:700;margin-top:4px;line-height:1.45'], [`저장 일시: ${when}`, 'font-size:11px;color:#5b6478;margin-top:4px']].forEach(([t, css]) => { const e = document.createElement('div'); e.style.cssText = css; e.textContent = t; head.appendChild(e); });
+    const body = m.cloneNode(true); body.querySelectorAll('.p26-pdf, .chat-actions, .p26-choices, button, input').forEach((n) => n.remove());
+    body.querySelectorAll('details').forEach((x) => { x.open = true; });
+    [['width', '100%'], ['max-width', '100%'], ['margin', '0'], ['box-shadow', 'none'], ['border', '0'], ['padding', '0'], ['box-sizing', 'border-box'], ['align-self', 'stretch']].forEach(([k, v]) => body.style.setProperty(k, v, 'important'));
+    /* 접힌 설명의 표는 위의 분류표와 같은 내용이라 PDF에서는 한 번만 담는다 */
+    if (body.querySelectorAll('table').length > body.querySelectorAll('details table').length) body.querySelectorAll('details table').forEach((t) => t.remove());
+    page.append(head, body); stage.appendChild(page); box.appendChild(stage);
+    try {
+      /* 스크롤 상자를 모두 펼치고 표는 줄바꿈해 가로 잘림을 없앤다 */
+      body.querySelectorAll('*').forEach((n) => { if (n.namespaceURI !== 'http://www.w3.org/1999/xhtml') return; const c = getComputedStyle(n);
+        if (/auto|scroll/.test(c.overflowX + c.overflowY)) { n.style.overflow = 'visible'; n.style.maxHeight = 'none'; n.style.height = 'auto'; }
+        if (/^(TD|TH)$/.test(n.tagName)) { const num = /^[-−]?[\d,.]+%?원?$|^[\d.]+~[\d.]+$/.test(n.textContent.trim()); n.style.whiteSpace = num ? 'nowrap' : 'normal'; n.style.wordBreak = num ? 'normal' : 'break-all'; n.style.position = 'static'; n.style.padding = '2px 3px'; } });
+      body.querySelectorAll('table').forEach((t) => { t.style.width = '100%'; t.style.maxWidth = '100%'; });
+      body.querySelectorAll('svg').forEach((s) => { if (s.viewBox && s.viewBox.baseVal && s.viewBox.baseVal.width > 120) { s.style.maxWidth = '520px'; s.style.height = 'auto'; } });
+      [...body.querySelectorAll('div')].filter((n) => !n.children.length && /밀어 볼 수 있습니다/.test(n.textContent)).forEach((n) => n.remove());
+      const top = page.getBoundingClientRect().top;
+      const cuts = [...page.querySelectorAll('div, tr, li, p, table, svg, summary')].map((n) => Math.ceil(n.getBoundingClientRect().bottom - top)).filter((v) => v > 0).sort((a, b) => a - b);
+      const shot = await pdfImage(page);
+      const PW = 1588, PH = 2246, MX = 56, MY = 56, k = (PW - MX * 2) / shot.w, room = Math.floor((PH - MY * 2 - 30) / k);
+      const spans = []; let y = 0;
+      while (y < shot.h - 8 && spans.length < 60) { let end = y + room; if (end < shot.h) { const c = cuts.filter((v) => v > y + room * 0.55 && v <= end); if (c.length) end = c[c.length - 1] + 2; } else end = shot.h; spans.push([y, end]); y = end; }
+      const jpgs = spans.map(([a, b], i) => { const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH);
+        g.save(); g.beginPath(); g.rect(MX, MY, PW - MX * 2, (b - a) * k); g.clip(); g.drawImage(shot.img, MX, MY - a * k, shot.w * k, shot.h * k); g.restore();
+        g.fillStyle = '#8b93a7'; g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText(`${i + 1} / ${spans.length}`, PW / 2, PH - 30);
+        const bin = atob(cv.toDataURL('image/jpeg', 0.9).split(',')[1]), data = new Uint8Array(bin.length); for (let j = 0; j < bin.length; j += 1) data[j] = bin.charCodeAt(j);
+        return { data, w: PW, h: PH }; });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(pdfFile(jpgs));
+      a.download = `클로드_챗봇답변_${q.replace(/\u200b/g, '').replace(/[^0-9A-Za-z가-힣]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30)}_${when.replace(/\D/g, '')}.pdf`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    } finally { stage.remove(); }
+  }
+  function pdfButtons(box) {
+    box.querySelectorAll(':scope > .chat-message.assistant').forEach((m) => {
+      if (m.querySelector(':scope > .p26-pdf') || m.classList.contains('faq-list')) return;
+      let u = m.previousElementSibling; while (u && !u.classList.contains('user') && !u.classList.contains('assistant')) u = u.previousElementSibling;
+      if (!u || !u.classList.contains('user')) return;
+      const q = (u.dataset.q || u.textContent).trim(), b = document.createElement('button'); b.type = 'button'; b.className = 'p26-pdf'; b.textContent = '⬇ PDF 다운로드';
+      b.style.cssText = 'display:block;margin:8px 0 0 auto;padding:6px 14px;border:1px solid #2a78d6;border-radius:999px;background:#2a78d6;color:#fff;font:700 12px/1.3 inherit;font-family:inherit;cursor:pointer;white-space:nowrap';
+      b.addEventListener('click', async (e) => { e.preventDefault(); e.stopPropagation(); if (b.disabled) return; b.disabled = true; b.textContent = 'PDF 만드는 중…';
+        try { await pdfSave(m, q); b.textContent = '✓ 저장했습니다 (다시 받기)'; } catch (err) { console.error(err); window.__pdfErr = String(err && err.stack || err); b.textContent = 'PDF 저장 실패 · 다시 시도'; }
+        b.disabled = false; });
+      m.appendChild(b);
+    });
+  }
+  (function pdfWatch() {
+    const box = document.getElementById('chatbotMessages');
+    if (!box) { (window.__pdfTry = (window.__pdfTry || 0) + 1) < 60 && setTimeout(pdfWatch, 500); return; }
+    new MutationObserver(() => pdfButtons(box)).observe(box, { childList: true }); pdfButtons(box);
+  })();
+
   window.addEventListener('submit', (e) => {
     if (!e.target || e.target.id !== 'chatbotForm') return;
     const input = document.getElementById('chatbotInput'), q = (input.value || '').trim(); if (!q) return;
