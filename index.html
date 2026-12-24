@@ -25229,8 +25229,12 @@ render();
   }
 
   /* 화면에 호점 구분이 없는 경우: 「쉐하」로 분류된 거래(이체·지출)를 참고용으로 분석 */
-  function anHouseTx(D, p) {
+  function anHouseTx(D, p, mon) {
     const l = txs(D).filter((t) => (/쉐하|쉐어하우스/.test(t.c0) || /쉐하|쉐어하우스/.test(t.cat)) && !/보증금/.test(t.cat)); if (!l.length) return null;
+    if (mon) {
+      const rev = new Map(), cost = new Map(), pf = new Map(); l.forEach((t) => { add(t.amt > 0 ? rev : cost, t.k, Math.abs(t.amt)); add(pf, t.k, t.amt); });
+      return anMonthly(D, p, '쉐하 입출금 차액(참고)', [{ n: '입금', c: '#2a78d6', m: rev }, { n: '출금', c: '#eb6834', m: cost }, { n: '차액', c: '#008300', m: pf }], { basis: '「쉐하」로 분류된 이체·지출 거래(보증금 제외). 호점 구분·대출이자가 없는 참고값' });
+    }
     const ys = anYears(D, p, (y) => l.some((t) => t.y === y)); if (!ys.length) return null;
     const Y = ys.map((y) => { const a = l.filter((t) => t.y === y), rev = sum(a.filter((t) => t.amt > 0).map((t) => t.amt)), cost = -sum(a.filter((t) => t.amt < 0).map((t) => t.amt)); return { y, rev, cost, pf: rev - cost, n: Math.max(1, new Set(a.map((t) => t.m)).size) }; });
     const T = (k) => sum(Y.map((x) => x[k])), cats = new Map(); l.filter((t) => ys.includes(t.y) && t.amt < 0).forEach((t) => add(cats, t.cat, -t.amt));
@@ -25257,18 +25261,110 @@ render();
         { title: '수입 구성', items: top(D.income) }, { title: '지출 상위 항목', items: top(D.spend).map(([k, v]) => [k, v, '#eb6834']) }] });
   }
 
+  /* ───── 대출 원리금·이자 납부 ───── */
+  const loanName = (t) => {
+    const x = `${t.cat} ${t.desc}`;
+    if (/토담대/.test(x)) return '토담대 이자(가족 경유)';
+    if (/주담대|주택금융/.test(x)) return '주택담보대출';
+    if (/연금|공단/.test(x)) return '공무원연금공단대출';
+    if (/마이너스/.test(x)) return '마이너스 통장';
+    if (/카카오|카뱅|4694/.test(x)) return '카카오 대출';
+    if (/지혜 신용/.test(x)) return '신용대출(지혜)';
+    if (/신용\(1\)/.test(x)) return '신용대출 1';
+    if (/신용\(2\)/.test(x)) return '신용대출 2';
+    if (/신용/.test(x)) return '신용대출';
+    if (/결산이자/.test(x)) return '대출 결산이자(대출 미표기)';
+    if (t.cat === '이자/대출') return t.desc;
+    if (/이자/.test(t.desc) && /^(?:지혜|성현|비어있음|이자)$/.test(t.cat)) return '이자(대출 미표기)';
+    return t.c0 === '사업, 투자' ? '이자(대출 미표기)' : t.cat;
+  };
+  function loanTx(D) {
+    const no = /예금|통장 이자|이자세금|부대비용|인지세|저금통|예적금/;
+    const all = txs(D).filter((t) => t.amt < 0 && t.type !== '수입' && t.c0 !== '채무_대출원금' && !no.test(t.desc));
+    const byCat = (t) => (t.c0 === '주식투자, 이자' && /신용|주담대|마이너스|연금공단|대출|토담대/.test(t.cat)) || /주담대|신용\(|토담대|이자\/대출/.test(t.cat) || (t.c0 === '사업, 투자' && t.cat === '이자');
+    const byDesc = (t) => /대출\s*상환|대출\s*결산\s*이자|대출\s*이자|대출\s*원리|원리금|공단\s*상환|연금대출|토담대|주택금융|이자\s*상환/.test(t.desc);
+    const a = all.filter((t) => byCat(t) || (t.type === '지출' && byDesc(t)));
+    /* 이체로만 기록된 상환: 같은 금액의 지출이 앞뒤 1개월에 있으면 내 계좌 간 이동으로 보고 뺀다 */
+    const seq = (t) => t.y * 12 + t.m, used = new Set();
+    all.filter((t) => t.type === '이체' && !byCat(t) && byDesc(t)).forEach((t) => {
+      const twin = a.find((x, i) => !used.has(i) && x.type === '지출' && x.amt === t.amt && Math.abs(seq(x) - seq(t)) <= 1);
+      if (twin) used.add(a.indexOf(twin)); else a.push(t);
+    });
+    return a;
+  }
+  const AN_LOAN = /원리금|대출\s*(?:상환|원금|이자)|(?:은행|대출)\S*\s*(?:이자|상환)|이자\s*(?:납부|상환)|상환\s*(?:금액|액|추이|현황)|^\s*(?:(?:최근|지난)[^가-힣]*(?:몇|수)?\s*(?:년|달|개월)?\s*(?:동안|간)?의?\s*)?(?:은행\s*)?이자(?!\s*(?:수입|수익|소득))/;
+  function loanTopic(q, D) {
+    const l = loanTx(D); if (!l.length) return null;
+    const m = new Map(), parts = new Map();
+    l.forEach((t) => { const v = -t.amt, n = loanName(t); add(m, t.k, v); if (!parts.has(n)) parts.set(n, new Map()); add(parts.get(n), t.k, v); });
+    return { kind: '지출', label: '대출 원리금·이자 납부', m, parts, tx: l, basis: '거래 내역 중 대출 상환·이자 분류와 내용. RAW DATA는 원금과 이자를 나눠 기록하지 않아 합산 금액입니다(예금 이자·부대비용, 목돈 원금 상환 제외)' };
+  }
+  /* 목돈 원금 상환(대환·중도상환)은 월 납부와 따로 보여 준다 */
+  const loanLump = (D, ys) => { const m = new Map(); txs(D).filter((t) => t.c0 === '채무_대출원금' && t.amt < 0 && ys.includes(t.y)).forEach((t) => add(m, t.y, -t.amt)); return [...m].sort((a, b) => a[0] - b[0]); };
+
+  /* ───── 최근 몇 달 분석 ───── */
+  const AN_MONTHS = /(?:몇|수)\s*(?:달|개월)|(?:최근|지난)\s*\d{1,2}\s*(?:개월|달)|\d{1,2}\s*개월\s*(?:간|동안|치)/;
+  const anKeys = (D) => { const a = []; for (let y = D.Y0; y <= D.Y1; y++) anMonths(D, y).forEach((m) => a.push(key(y, m))); return a; };
+  /* S: [{n, c, m: Map}] — 마지막 계열이 결론 대상 */
+  function anMonthly(D, p, label, S, extra) {
+    const all = anKeys(D), want = +((/(\d{1,2})\s*(?:개월|달)/.exec(p.q_) || [])[1] || 6), N = Math.min(Math.max(2, want), 24, all.length);
+    const ks = all.slice(-N), pv = all.slice(-2 * N, -N), yoy = ks.map((k) => k - 100).filter((k) => all.includes(k));
+    const main = S[S.length - 1], val = (s, k) => s.m.get(k) || 0, tot = (s, l) => sum(l.map((k) => val(s, k))), avg = (s, l) => (l.length ? Math.round(tot(s, l) / l.length) : 0);
+    const nm = (k) => `${Math.floor(k / 100)}년 ${k % 100}월`, sh = (k) => `${Math.floor(k / 100) % 100}.${k % 100}`;
+    const T = tot(main, ks), A = avg(main, ks), B = avg(main, pv), C = yoy.length === N ? avg(main, yoy) : null, last = ks[N - 1], prevK = ks[N - 2];
+    /* 기준이 0·음수이거나 지나치게 작으면 비율 대신 금액 차이 */
+    const r = (a, b) => (b > 0 && a >= 0 && a < b * 20 ? anRate(a, b) : delta(a - b));
+    const part = D.mode === 'ledger' && last === key(D.Y1, D.M1) && +String(D.lastDay).slice(-2) < 28 ? `${nm(last)}은 ${String(D.lastDay).slice(5).replace('-', '/')}까지 기록이라 적게 보일 수 있습니다.` : '';
+    const head = `결론: 최근 ${N}개월(${nm(ks[0])}~${nm(last)}) ${label} 합계는 ${won(T)}(월평균 ${man(A)})입니다.${pv.length === N ? ` 직전 ${N}개월 월평균 ${man(B)} 대비 ${r(A, B)}` : ' 비교할 직전 기간 기록은 부족'}${C !== null ? `, 전년 같은 기간(${man(C)}) 대비 ${r(A, C)}` : ''}입니다.`.replace('부족입니다', '부족합니다').replace('부족, 전년', '부족하며, 전년');
+    const movers = extra && extra.parts && pv.length === N ? [...extra.parts].map(([n, m]) => ({ n, d: Math.round((sum(ks.map((k) => m.get(k) || 0)) - sum(pv.map((k) => m.get(k) || 0))) / N) })).filter((x) => x.d).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 6) : [];
+    const comp = extra && extra.parts ? [...extra.parts].map(([n, m]) => [n, sum(ks.map((k) => m.get(k) || 0))]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 10) : [];
+    const lines_ = [head, '', '■ 월별', ...ks.map((k, i) => `${nm(k)}  ${S.map((s) => `${S.length > 1 ? `${s.n} ` : ''}${man(val(s, k))}`).join(' · ')}${i ? ` (전월 ${r(val(main, k), val(main, ks[i - 1]))})` : ''}`),
+      comp.length > 1 ? '' : null, comp.length > 1 ? `■ 구성 1위: ${comp[0][0]} ${man(comp[0][1])} (${pct(comp[0][1], T)})` : null,
+      part ? `※ ${part}` : null, extra && extra.basis ? `기준: ${extra.basis}.` : null];
+    const viz = [
+      { type: 'flow', title: '월평균 비교', steps: [C !== null ? ['전년 같은 기간', C, '#8b93a7'] : null, pv.length === N ? [`직전 ${N}개월`, B, '#eda100'] : null, [`최근 ${N}개월`, A, pv.length === N && A > B ? '#e34948' : '#2a78d6', pv.length === N ? r(A, B) : '']].filter(Boolean) },
+      { type: 'group', title: `월별 ${label} 추이`, x: ks.map((k) => `${sh(k)}`), series: S.map((s) => [s.n, s.c, ks.map((k) => val(s, k))]) },
+      comp.length > 1 ? { title: `구성 (최근 ${N}개월)`, items: comp.map(([n, v]) => [n, v, main.c]) } : null,
+      movers.length ? { title: `직전 ${N}개월 대비 월평균 증감`, items: movers.map((x) => [x.n, x.d, x.d > 0 ? '#e34948' : '#2a78d6']) } : null,
+    ].filter(Boolean);
+    return D2(`최근 ${N}개월 · ${label} 분석`, lines_, tbl(['월', ...S.map((s) => s.n), '전월 대비'], ks.map((k, i) => [nm(k), ...S.map((s) => nf(val(s, k))), i ? r(val(main, k), val(main, ks[i - 1])) : '-'])),
+      { viz, big: man(T), tone: pv.length === N ? (A > B ? 'up' : A < B ? 'down' : '') : '' });
+  }
+  const anSumM = (list) => { const m = new Map(); list.forEach((it) => it.v.forEach((v, k) => add(m, +k, v))); return m; };
+
   /* weak=true: 기존 답변이 실패했을 때만 쓰는 보조 분석(대상을 찾은 경우만) */
   function analyze(q, D, p, weak) {
-    if (!(weak ? AN_WEAK.test(q) : AN_STRONG.test(q) || AN_SIMPLE.test(q)) || /왜|이유|원인|휴직|급증|급감|급락|급등|예상|예측|전망|자산|순자산|부채|주가|평가액|점수|금리|매뉴얼|대비|비교|순위|1\s*위|가장|제일|몇\s*(?:번|건|개|월|퍼)/.test(q)) return null;
+    const mon = AN_MONTHS.test(q) && /분석|추이|흐름|현황|정리|어때|리포트|납부|상환/.test(q);
+    if (!(weak ? AN_WEAK.test(q) : mon || AN_STRONG.test(q) || AN_SIMPLE.test(q) || (AN_LOAN.test(q) && AN_WEAK.test(q) && !/\d|월별|호점|토담대/.test(q))) || /왜|이유|원인|휴직|급증|급감|급락|급등|예상|예측|전망|자산|순자산|부채|주가|평가액|점수|금리|매뉴얼|대비|비교|순위|1\s*위|가장|제일|몇\s*(?:번|건|개|월|퍼)/.test(q)) return null;
     p.q_ = q;
+    if (AN_LOAN.test(q) && !/이자\s*(?:수입|수익|소득|받)|배당|예금|카드|주식\s*(?:손익|수익)|금리/.test(q)) {
+      const t = loanTopic(q, D);
+      if (t) {
+        if (mon) return anMonthly(D, p, t.label, [{ n: '납부액', c: '#eb6834', m: t.m }], t);
+        return anTopicReport(D, p, t, (ys) => { const l = loanLump(D, ys); return l.length ? { title: '별도: 목돈 원금 상환(월 납부에 미포함)', items: l.map(([y, v]) => [`${y}년`, v, '#4a3aa7']) } : null; });
+      }
+    }
     if (/쉐어|셰어|쉐하|호점|세나|서나|청\s*[17](?!\d)|한신|벨라|주\s*1(?![\d월일])/.test(q)) {
-      if (D.mode === 'xl') return anHouse(q, D, p);
+      if (D.mode === 'xl') {
+        if (!mon) return anHouse(q, D, p);
+        const named = namedHouses(q, D), rev = named.length ? anSumM(named.map((h) => h.sub.rev).filter(Boolean)) : anSumM([D.shRev]), pf = named.length ? anSumM(named) : anSumM([D.shPf]), cost = new Map();
+        rev.forEach((v, k) => cost.set(k, v - (pf.get(k) || 0)));
+        return anMonthly(D, p, `${named.length ? named.map((h) => h.n).join('·') : '쉐어하우스'} 손익`, [{ n: '수익', c: '#2a78d6', m: rev }, { n: '비용', c: '#eb6834', m: cost }, { n: '손익', c: '#008300', m: pf }], { basis: '재무 리뷰의 쉐어 수익·손익(비용 = 수익 − 손익)' });
+      }
       if (weak) return null;
-      return anHouseTx(D, p) || D2('쉐어하우스 분석', ['결론: 이 에이전트의 RAW DATA에는 쉐어하우스 거래가 없어 수익성을 계산할 수 없습니다.', '「2-2. 주머니 가계부」에서 같은 질문을 해 주세요.'], undefined, { miss: true });
+      return anHouseTx(D, p, mon) || D2('쉐어하우스 분석', ['결론: 이 에이전트의 RAW DATA에는 쉐어하우스 거래가 없어 수익성을 계산할 수 없습니다.', '「2-2. 주머니 가계부」에서 같은 질문을 해 주세요.'], undefined, { miss: true });
     }
     const t = anTopic(q, D);
     if (!t || t.unknown || (weak && t.overall)) return null; /* 대상을 못 찾으면 기존 답변 로직에 맡긴다 */
+    if (t.overall && mon) {
+      const i = anSumM(D.income), sp = anSumM(D.spend), d = new Map(); [...new Set([...i.keys(), ...sp.keys()])].forEach((k) => d.set(k, (i.get(k) || 0) - (sp.get(k) || 0)));
+      return anMonthly(D, p, '수입−지출 차액', [{ n: '수입', c: '#2a78d6', m: i }, { n: '지출', c: '#eb6834', m: sp }, { n: '차액', c: '#008300', m: d }], { basis: '수입·지출 항목 집계(이체 제외)' });
+    }
     if (t.overall) return anOverall(D, p);
+    if (mon) return anMonthly(D, p, t.label, [{ n: t.kind === '수입' ? '수입' : t.kind === '지출' ? '지출' : '금액', c: t.kind === '수입' ? '#2a78d6' : '#eb6834', m: t.m }], { parts: t.parts.size > 1 ? t.parts : null, basis: t.basis });
+    return anTopicReport(D, p, t);
+  }
+  function anTopicReport(D, p, t, more) {
     const ys = anYears(D, p, (y) => anSum(D, t.m, y) !== 0); if (!ys.length) return D2('분석 대상 확인', [`결론: ${t.label} 기록이 해당 기간에 없습니다.`], undefined, { miss: true });
     const Y = ys.map((y) => { const ms = anMonths(D, y), v = ms.map((m) => t.m.get(key(y, m)) || 0), s = sum(v); let pk = 0; v.forEach((x, i) => { if (x > v[pk]) pk = i; }); return { y, s, n: ms.length, avg: Math.round(s / ms.length), pk: ms[pk], pv: v[pk], cnt: t.tx ? t.tx.filter((x) => x.y === y).length : null }; });
     const T = sum(Y.map((x) => x.s)), N = sum(Y.map((x) => x.n)), last = Y[Y.length - 1], prev = Y[Y.length - 2], range = ys.length > 1 ? `${ys[0]}~${ys[ys.length - 1]}년` : `${ys[0]}년`;
@@ -25283,7 +25379,7 @@ render();
       parts.length > 1 ? `· 비중 1위: ${parts[0].n} ${man(parts[0].all)} (${pct(parts[0].all, T)})` : null,
       movers.length ? `· ${prev.y}년 → ${last.y}년 월평균 변화가 가장 큰 항목: ${movers[0].n} ${delta(movers[0].d)}` : null,
       '', prev && prev.n < 6 ? `※ ${prev.y}년은 기록이 ${prev.n}개월뿐이라 증감률은 참고만 해 주세요.` : null,
-      /아내|와이프|지혜|남편|성현|영균/.test(q) && !/지혜|성현|영균/.test(t.label) ? '※ 이 항목은 아내·남편 구분이 없어 전체 금액입니다.' : null,
+      /아내|와이프|지혜|남편|성현|영균/.test(p.q_) && !/지혜|성현|영균/.test(t.label) ? '※ 이 항목은 아내·남편 구분이 없어 전체 금액입니다.' : null,
       `기준: ${t.basis}. 증감률은 월평균으로 비교합니다.`];
     const xs = ys.map((y) => anYL(D, y));
     const main = t.kind === '수입' ? '#2a78d6' : '#eb6834';
@@ -25296,6 +25392,7 @@ render();
       movers.length > 1 ? { title: `${prev.y}→${last.y}년 월평균 증감`, items: movers.map((x) => [x.n, x.d, x.d > 0 ? '#e34948' : '#2a78d6']), signed: true } : null,
       parts.length <= 1 && ys.length > 1 ? { type: 'group', title: '1~12월 월평균 (계절 흐름)', x: Array.from({ length: 12 }, (_, i) => `${i + 1}월`), series: [['월평균', main, Array.from({ length: 12 }, (_, i) => { const v = ys.filter((y) => anMonths(D, y).includes(i + 1)).map((y) => t.m.get(key(y, i + 1)) || 0); return v.length ? Math.round(sum(v) / v.length) : 0; })]] } : null,
     ].filter(Boolean);
+    const ex = more && more(ys); if (ex) viz.push(ex);
     if (parts.length <= 1 && !t.tx && t.kind === '지출') {
       const dm = new Map(); txs(D).filter((x) => x.type === '지출' && ys.includes(x.y) && norm(x.cat) === norm(t.label)).forEach((x) => add(dm, x.desc || x.cat, -x.amt));
       const s_ = sum([...dm.values()]);
