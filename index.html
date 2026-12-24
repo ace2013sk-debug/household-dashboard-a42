@@ -24752,8 +24752,8 @@ render();
   let TXC = null;
   function txs(D) {
     if (TXC) return TXC;
-    if (D.mode === 'xl') TXC = !D.ledger ? [] : D.ledger.rows.map((r) => ({ y: +r[0].slice(0, 4), m: +r[0].slice(5), date: r[1], who: r[2], type: r[3], c0: clean(r[5]), raw0: r[5], cat: clean(r[6]), ho: r[7] || '', desc: String(r[10] || ''), amt: r[12] }));
-    else TXC = D.R.filter((r) => r.year && r.month).map((r) => ({ y: r.year, m: r.month, date: String(r.date).slice(2).replace(/-/g, '.'), who: r.member, type: r.type, c0: clean(r.mainCat), raw0: r.mainCat, cat: clean(r.subCat) && clean(r.subCat) !== '미분류' ? clean(r.subCat) : clean(r.mainCat), ho: '', desc: String(r.desc || ''), amt: r.amount }));
+    if (D.mode === 'xl') TXC = !D.ledger ? [] : D.ledger.rows.map((r) => ({ y: +r[0].slice(0, 4), m: +r[0].slice(5), date: r[1], who: r[2], type: r[3], c0: clean(r[5]), raw0: r[5], cat: clean(r[6]), ho: r[7] || '', desc: String(r[10] || ''), amt: r[12], src: r }));
+    else TXC = D.R.filter((r) => r.year && r.month).map((r) => ({ y: r.year, m: r.month, date: String(r.date).slice(2).replace(/-/g, '.'), who: r.member, type: r.type, c0: clean(r.mainCat), raw0: r.mainCat, cat: clean(r.subCat) && clean(r.subCat) !== '미분류' ? clean(r.subCat) : clean(r.mainCat), ho: '', desc: String(r.desc || ''), amt: r.amount, src: r }));
     TXC.forEach((t) => { t.k = key(t.y, t.m); t.fam = /^(?:김성현|윤지혜|성현|지혜)$/.test(String(t.desc).trim()) && t.type === '수입'; });
     return TXC;
   }
@@ -25418,9 +25418,105 @@ render();
     return vbox(title, steps.map(([k, v, c, note], i) => `${i ? '<div style="text-align:center;color:#8b93a7;font-size:11px;line-height:1.1">▼</div>' : ''}<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid ${c};border-left-width:9px;border-radius:10px;padding:5px 9px"><span style="font-size:12px;font-weight:700">${esc(k)}</span><span style="text-align:right"><b style="font-size:14px">${esc(man(v))}</b>${note ? `<span style="display:block;font-size:11px;color:${VZ.sub}">직전 대비 ${esc(note)}</span>` : ''}</span></div>`).join(''));
   }
 
+  /* ───── 분류 체계 분석: 구분 → 대·중·소분류 → 상세 ───── */
+  const AN_CLS = /대\s*분류|중\s*분류|소\s*분류|카\s*[테데]\s*고리|분류\s*(?:체계|구조|현황|분석|항목|가\s*어떻게|는\s*어떻게)|어떤\s*(?:분류|항목으로|구분)|(?:분류|구분)[^.?]{0,25}어떻게\s*(?:되|돼|구성|나뉘|나눠)/;
+  const CLS_STOP = /^(?:그|그동안|동안|모든|전체|전|기간|각각|구분|대분류|중분류|소분류|상세|항목|카테고리|카데고리|분류|체계|구조|어떻게|되는지|되어|되|돼|있는지|나뉘|나눠|분석|해주세요|해줘|알려|알려줘|보여|보여줘|정리|현황|좀|우리|집|관련|대한|납부|지출|수입|내역|금액|거래|은|는|이|가|을|를|의|에|도|및|그리고|어떤|뭐|무엇)$/;
+  const clsVal = (x) => { const s = String(x === undefined || x === null ? '' : x).trim(); return !s || /^-?\d+(?:\.\d+)?$/.test(s) || s === '미분류' ? (s === '미분류' ? '미분류' : '(없음)') : s.replace(/\d{2,6}-\d{2,6}-\d{2,8}(?:-\d+)?/g, '(계좌번호)'); };
+  const clsDesc = (x) => clsVal(x).replace(/^\d{9,}(?:\.0)?$/, '(계좌번호)');
+  function clsPick(q, D) {
+    const all = txs(D), xl = D.mode === 'xl', nq = norm(q);
+    const wife = /아내|와이프|지혜|배우자|집사람/.test(q), me = /남편|성현|영균/.test(q), person = wife && !me ? '지혜' : me && !wife ? '성현' : '';
+    const mine = (l) => (person && l.some((t) => t.who === person) ? l.filter((t) => t.who === person) : l);
+    const f = (t) => `${t.c0} ${t.cat}`;
+    const ret = (label, l, extra) => (l.length ? Object.assign({ label: (person && mine(l) !== l ? `${person === '지혜' ? '아내(지혜) ' : `${person} `}` : '') + label, l: mine(l) }, extra || {}) : null);
+    if (AN_LOAN.test(q) || (/대출|이자/.test(q) && !/이자\s*(?:수입|수익|소득|받)|예금/.test(q))) return ret('대출 원리금·이자 납부', loanTx(D), { loan: true });
+    /* 이름이 정해진 대상: 해당 분류가 없으면 아래 이름 검색으로 넘어간다 */
+    const ck = Object.keys(CATS).find((c) => nq.includes(norm(c))) || (/외식/.test(q) ? '외식비' : /주유/.test(q) ? '주유비' : /통신/.test(q) ? '통신비' : /교통/.test(q) ? '교통비' : /경조/.test(q) ? '경조사비' : /병원|약국|의료/.test(q) ? '병원·약국' : /구독/.test(q) ? '구독비' : /장보/.test(q) ? '장보기' : /식비/.test(q) ? '식비' : '');
+    for (const [re, label, fn] of [[/급여|월급|연봉/, '급여', (t) => t.type === '수입' && /급여|월급/.test(f(t))], [/상여|성과급/, '상여', (t) => t.type === '수입' && /상여|성과/.test(`${f(t)} ${t.desc}`)],
+      [/근로/, '근로소득', (t) => t.type === '수입' && /급여|상여|근로/.test(f(t))], [/생활비/, '생활비', (t) => t.type === '지출' && /생활/.test(t.c0)], [/용돈/, '용돈', (t) => t.type === '지출' && /용돈/.test(f(t))],
+      [/쉐어|셰어|쉐하/, '쉐어하우스', (t) => /쉐어|쉐하/.test(f(t))]]) if (re.test(q)) { const r = ret(label, all.filter(fn)); if (r) return r; return { miss: label }; }
+    if (ck) { const r = ret(ck, all.filter((t) => t.type === '지출' && CATS[ck](t))); if (r) return r; }
+    const toks = q.replace(/[?!.,~()*]/g, ' ').split(/\s+/).map((w) => w.replace(/(?:에서|으로|에|의|은|는|이|가|을|를|도|로|와|과)$/, '')).filter((w) => w.length >= 2 && !CLS_STOP.test(w) && !/\d|분류|구분|카[테데]고리|어떻게|되는지|분석|알려|보여|해주|항목|기간|동안/.test(w));
+    for (const w of toks) {
+      const n = norm(w);
+      let l = all.filter((t) => norm(`${t.c0} ${t.cat} ${t.ho} ${(t.src && (Array.isArray(t.src) ? t.src[8] : `${t.src.group} ${t.src.category}`)) || ''}`).includes(n)); if (l.length) return ret(`「${w}」`, l);
+      l = all.filter((t) => norm(t.desc).includes(n)); if (l.length) return ret(`「${w}」`, l);
+    }
+    if (toks.length) return { miss: toks[0] };
+    if (/수입|소득/.test(q) && !/지출/.test(q)) return ret('수입', all.filter((t) => t.type === '수입'));
+    if (/지출|소비/.test(q)) return ret('지출', all.filter((t) => t.type === '지출'));
+    return ret('전체 거래', all);
+  }
+  function anClass(q, D, p) {
+    if (!AN_CLS.test(q)) return null;
+    const pick = clsPick(q, D); if (!pick) return null;
+    if (pick.miss) return D2('분류 체계', [`결론: 「${pick.miss}」에 해당하는 분류나 거래를 RAW DATA에서 찾지 못했습니다.`], undefined, { miss: true });
+    const xl = D.mode === 'xl', ys = p.ys.filter((y) => y >= D.Y0 && y <= D.Y1), in_ = pick.l.filter((t) => !ys.length || ys.includes(t.y)), l = in_.filter((t) => t.k <= key(D.Y1, D.M1)), later = in_.length - l.length; if (!l.length) return null;
+    const val = (t) => (t.type === '지출' ? -t.amt : t.type === '수입' ? t.amt : Math.abs(t.amt));
+    const src = (t) => t.src || (xl ? [] : {});
+    /* 2-2: 뱅크샐러드 카테고리는 원본 시트가 있는 기간만 (날짜·금액으로 연결) */
+    const bsm = new Map();
+    if (xl && typeof bsfSheets === 'function') { try { [].concat(bsfSheets()).forEach((s) => { const h = (s.rows && s.rows[0]) || []; const i = (n) => h.indexOf(n); (s.rows || []).slice(1).forEach((r) => bsm.set(`${String(r[i('날짜')]).slice(0, 10)}|${Math.round(+r[i('금액')])}`, `${r[i('대분류')]} > ${r[i('소분류')]}`)); }); } catch (e) {} }
+    const catOf = (t) => (xl ? bsm.get(`20${String(t.date).replace(/\./g, '-')}|${Math.round(t.amt)}`) || '(원본 없음)' : clsVal(src(t).category));
+    const LV = xl
+      ? [['구분(타입)', (t) => t.type], ['구분(주머니)', (t) => clsVal(src(t)[4])], ['대분류(구분_0)', (t) => clsVal(src(t)[5])], ['중분류(구분_1)', (t) => clsVal(src(t)[6])], ['소분류(구분_2)', (t) => clsVal(src(t)[7])], ['상세(구분_3)', (t) => clsVal(src(t)[8])]]
+      : [['구분', (t) => t.type], ['대분류', (t) => clsVal(src(t).mainCat)], ['소분류', (t) => clsVal(src(t).subCat)], ['상세(내용)', (t) => clsDesc(t.desc)]];
+    const EXTRA = xl
+      ? [['결제수단', (t) => clsVal(src(t)[11])], ['거래 내용', (t) => clsDesc(t.desc)], ['명의', (t) => clsVal(t.who)]]
+      : [['카테고리', catOf], ['지출 성격 구분', (t) => clsVal(src(t).group)], ['고정·변동', (t) => clsVal(src(t).fixed)], ['결제수단', (t) => clsVal(src(t).payment)], ['명의', (t) => clsVal(t.who)]];
+    /* 원금·이자: 원장에 적힌 표기만으로 나눈다 */
+    const mark = (t) => { const x = `${t.cat} ${t.desc}`; return /원리금|상환/.test(t.desc) ? '「상환」으로 적힌 거래' : /이자/.test(x) ? '「이자」로 적힌 거래' : '대출명·기관명만 적힌 거래'; };
+    const M = xl ? 2 : 1, group = (list, fn) => { const m = new Map(); list.forEach((t) => { const k = fn(t); if (!m.has(k)) m.set(k, { n: k, v: 0, c: 0, l: [] }); const g = m.get(k); g.v += val(t); g.c += 1; g.l.push(t); }); return [...m.values()].sort((a, b) => Math.abs(b.v) - Math.abs(a.v)); };
+    const total = sum(l.map(val)), ks = l.map((t) => t.k), k0 = Math.min(...ks), k1 = Math.max(...ks), ym = (k) => `${String(Math.floor(k / 100)).slice(2)}.${String(k % 100).padStart(2, '0')}`;
+    const range = `${ym(k0)}~${ym(k1)}`, types = group(l, (t) => t.type);
+    const tree = (list, depth) => { if (depth >= Math.min(M + 3, LV.length)) return []; const g = group(list, LV[depth][1]); const shown = g.slice(0, depth ? 6 : 3).map((x) => ({ n: x.n, v: x.v, c: x.c, kids: tree(x.l, depth + 1) })); const rest = g.slice(shown.length); if (rest.length) shown.push({ n: `그 외 ${rest.length}개`, v: sum(rest.map((x) => x.v)), c: sum(rest.map((x) => x.c)), kids: [] }); return shown.length === 1 && shown[0].n === '(없음)' ? shown[0].kids : shown; };
+    const combos = group(l, (t) => [...LV.map((x) => x[1](t)), catOf(t)].join('\u0001'));
+    const rows = combos.slice(0, 60).map((x) => { const k = x.l.map((t) => t.k); return [...x.n.split('\u0001'), nf(x.c), nf(x.v), `${ym(Math.min(...k))}~${ym(Math.max(...k))}`]; });
+    if (combos.length > 60) { const rest = combos.slice(60); rows.push([`그 외 ${rest.length}개 조합`, ...LV.map(() => ''), nf(sum(rest.map((x) => x.c))), nf(sum(rest.map((x) => x.v))), '']); }
+    const head_ = [...LV.map((x) => x[0]), '카테고리', '건수', '금액(원)', '기간'];
+    const bars = (title, fn, color, top) => { const g = group(l, fn); if (!g.length || (g.length === 1 && g[0].n === '(없음)')) return null; const items = g.slice(0, top || 10).map((x) => [`${x.n} (${nf(x.c)}건)`, x.v, color]); if (g.length > items.length) items.push([`그 외 ${g.length - items.length}개`, sum(g.slice(items.length).map((x) => x.v)), '#c3c9d6']); return { title: `${title}별 금액 (${g.length}개)`, items }; };
+    const counts = LV.slice(M).map(([n, fn]) => [n, new Set(l.map(fn).filter((v) => v !== '(없음)')).size]);
+    const big = group(l, LV[M][1])[0];
+    const COL = ['#2a78d6', '#eb6834', '#008300', '#4a3aa7', '#eda100', '#8b93a7'];
+    const viz = [
+      { type: 'tree', title: `분류 도식 (${xl ? '타입 → 주머니 → 대분류 → 중분류 → 소분류' : '구분 → 대분류 → 소분류 → 상세'})`, nodes: tree(l, 0) },
+      pick.loan ? { title: '원장 표기별 (상환 · 이자)', items: group(l, mark).map((x, i) => [`${x.n} (${nf(x.c)}건)`, x.v, COL[i]]) } : null,
+      pick.loan ? { type: 'table', title: '원장 표기별 분류', head: ['표기', LV[M + 1][0], '건수', '금액(원)'], rows: group(l, (t) => `${mark(t)}\u0001${LV[M + 1][1](t)}`).map((x) => [...x.n.split('\u0001'), nf(x.c), nf(x.v)]).sort((a, b) => a[0].localeCompare(b[0])) } : null,
+      { type: 'table', title: `분류 조합 전체 표 (${nf(combos.length)}개, 금액 큰 순)`, head: head_, rows },
+      ...LV.slice(M).map(([n, fn], i) => bars(n, fn, COL[i % 6])),
+      xl ? bars('구분(주머니)', LV[1][1], '#8b93a7') : null,
+      ...EXTRA.map(([n, fn], i) => bars(n, fn, COL[(i + 4) % 6], 8)),
+    ];
+    let bsNote = null;
+    if (xl) { const hit = l.filter((t) => catOf(t) !== '(원본 없음)');
+      if (hit.length) { const g = group(hit, catOf); viz.push({ title: `뱅크샐러드 카테고리 (연결된 ${nf(hit.length)}건)`, items: g.slice(0, 10).map((x) => [`${x.n} (${nf(x.c)}건)`, x.v, '#4a3aa7']) }); }
+      bsNote = `카테고리(뱅크샐러드)는 원본 시트가 남아 있는 거래 중 날짜·금액이 일치하는 ${nf(hit.length)}건만 연결했습니다(전체 ${nf(l.length)}건). 나머지는 「원본 없음」입니다.`; }
+    const byYear = group(l, (t) => t.y).sort((a, b) => a.n - b.n);
+    if (byYear.length > 1) viz.splice(1, 0, { type: 'group', title: '연도별 금액', x: byYear.map((x) => `${x.n}년`), series: [['금액', '#2a78d6', byYear.map((x) => x.v)]] });
+    const tn = types.map((x) => `${x.n} ${nf(x.c)}건 ${man(x.v)}`).join(' · ');
+    const lines_ = [`결론: ${ys.length ? '' : '전 기간 '}${range} ${pick.label} 거래는 ${nf(l.length)}건, ${won(total)}입니다. 분류는 ${counts.slice(0, -1).map(([n, c]) => `${n.replace(/\(.*\)/, '')} ${c}개`).join(' · ')}이며, 가장 큰 대분류는 「${big.n}」(${pct(big.v, total)})입니다.`,
+      types.length > 1 ? `구분별: ${tn}` : null, '',
+      xl ? '기준: 구분=타입·주머니, 대분류=구분_0, 중분류=구분_1, 소분류=구분_2, 상세=구분_3입니다(화면의 다른 곳에서 쓰는 「소분류」는 구분_1을 뜻합니다).' : '기준: 화면 거래의 대분류·소분류입니다. 이 화면에는 「중분류」 칸이 없습니다.',
+      types.some((x) => x.n === '이체') ? '이체는 입금·출금을 모두 절댓값으로 더했습니다.' : null,
+      pick.loan ? '원장은 원금과 이자를 나눠 기록하지 않아, 적힌 표기(상환·이자·대출명)로만 나눴습니다.' : null, later ? `${D.Y1}년 ${D.M1}월 이후 날짜로 기록된 ${nf(later)}건은 제외했습니다.` : null, bsNote];
+    /* 2-2 화면의 「대분류→구분_0」 글자 바꿈이 이 답변에는 적용되지 않게 보이지 않는 문자를 넣는다 */
+    const z = (x) => (!xl ? x : typeof x === 'string' ? x.replace(/(대|소)분류/g, '$1\u200b분류') : Array.isArray(x) ? x.map(z) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, z(v)])) : x);
+    return D2(`${pick.label} 분류 체계 (${range})`, z(lines_), tbl(z(head_), z(rows)), { viz: z(viz.filter(Boolean)), big: man(total), tone: '' });
+  }
+  /* 분류 도식과 표 */
+  function vtree(title, nodes) {
+    const C = ['#2a78d6', '#eb6834', '#008300', '#4a3aa7'];
+    const draw = (l, d) => l.map((n) => `<div style="margin:3px 0 0 ${d ? 9 : 0}px;border-left:3px solid ${C[d % 4]};padding-left:6px"><div style="display:flex;justify-content:space-between;gap:6px;font-size:${d ? 11 : 12.5}px;font-weight:${d < 2 ? 700 : 400};background:${d ? 'transparent' : '#eef3ff'};padding:1px 3px;border-radius:5px"><span style="word-break:break-all">${esc(n.n)} <span style="color:${VZ.sub};font-weight:400">${nf(n.c)}건</span></span><span style="white-space:nowrap">${esc(man(n.v))}</span></div>${draw(n.kids || [], d + 1)}</div>`).join('');
+    return vbox(title, `<div style="max-height:420px;overflow:auto">${draw(nodes, 0)}</div>`);
+  }
+  function vtbl(title, head, rows) {
+    const cell = (v, i, h) => `<${h ? 'th' : 'td'} style="border:1px solid #d5dbe8;padding:2px 5px;white-space:nowrap;text-align:${/^-?[\d,]+$/.test(String(v)) ? 'right' : 'left'};${h ? 'background:#eef3ff;position:sticky;top:0' : ''}">${esc(v)}</${h ? 'th' : 'td'}>`;
+    return vbox(title, `<div style="max-height:330px;overflow:auto"><table style="border-collapse:collapse;font-size:10.5px;width:100%"><tr>${head.map((v, i) => cell(v, i, true)).join('')}</tr>${rows.map((r) => `<tr>${r.map((v, i) => cell(v, i)).join('')}</tr>`).join('')}</table></div><div style="font-size:10px;color:${VZ.sub}">표는 좌우·위아래로 밀어 볼 수 있습니다.</div>`);
+  }
+
   function extra(q, D, p) {
     const all = txs(D), Y1 = D.Y1;
-    { const an = analyze(q, D, p); if (an) return an; }
+    { const an = anClass(q, D, p) || analyze(q, D, p); if (an) return an; }
     const per = (def) => (p.ys.length || p.ms.length || p.recent ? single(D, p, 'cur') : def === 'all' ? span(D, Array.from({ length: Y1 - D.Y0 + 1 }, (_, i) => D.Y0 + i), []) : span(D, [Y1], []));
     const inK = (ks) => { const s = new Set(ks); return all.filter((t) => s.has(t.k)); };
     const tot = (l) => sum(l.map((t) => Math.abs(t.amt))), net = (l) => -sum(l.map((t) => t.amt));
@@ -25958,6 +26054,8 @@ render();
       if (v.type === 'cols') out_.push(vcols(v.title, v.x, v.y, v.hi, v.u || '원', v.legend));
       else if (v.type === 'group') out_.push(vgroup(v.title, v.x, v.series));
       else if (v.type === 'flow') out_.push(vflow(v.title, v.steps));
+      else if (v.type === 'tree') out_.push(vtree(v.title, v.nodes));
+      else if (v.type === 'table') out_.push(vtbl(v.title, v.head, v.rows));
       else if (v.items && v.items.length) out_.push(vbars(v.title, v.items, v.u || '원', v.legend));
     });
     if (!out_.length && res.bars && res.bars.length > 1) out_.push(vbars('항목 비교', res.bars.slice(0, 14).map(([k, v]) => [k, v]), res.bars[0][2] === '%' ? '%' : '원'));
