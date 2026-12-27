@@ -4438,6 +4438,14 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
           <button class="nav-item" type="button" data-view="raw"><i data-lucide="table" data-symbol="▦"></i><span class="nav-label">RAW DATA</span></button>
           <button class="nav-item" type="button" data-view="classification-guide"><i data-lucide="list-tree" data-symbol="≡"></i><span class="nav-label">분류 기준표</span></button>
         </div>
+        <div class="menu-group" id="x3Group">
+          <div class="menu-label">추세·리뷰</div>
+          <button class="nav-item" type="button" data-x3="trend"><i data-lucide="line-chart" data-symbol="📈"></i><span class="nav-label">추세 차트</span></button>
+          <button class="nav-item" type="button" data-x3="review"><i data-lucide="clipboard" data-symbol="📒"></i><span class="nav-label">RAW DATA</span></button>
+          <button class="nav-item" type="button" data-x3="summary"><i data-lucide="bar-chart-3" data-symbol="📊"></i><span class="nav-label">핵심 요약</span></button>
+          <button class="nav-item" type="button" data-x3="netWorth"><i data-lucide="landmark" data-symbol="🏦"></i><span class="nav-label">순자산_현황</span></button>
+          <button class="nav-item" type="button" data-x3="reviewItem"><i data-lucide="target" data-symbol="🎯"></i><span class="nav-label">선택 항목 차트</span></button>
+        </div>
         <div class="menu-group menu-fold collapsed">
           <button type="button" class="menu-label menu-fold-btn" aria-expanded="false">자료</button>
           <button class="nav-item" type="button" data-view="manual"><i data-lucide="book-open" data-symbol="📖"></i><span class="nav-label">매뉴얼</span></button>
@@ -24478,6 +24486,58 @@ body.xlcs-drag{user-select:none}
     const v = document.querySelector('.view.active')?.id.replace('view-', '');
     if (GONE.has(v)) document.querySelector('button.nav-item[data-view="cashflow-pattern"]')?.click();
   }, 500));
+})();
+</script>
+<style id="p22-x3-css">/* X3_PAGES_V1: 3번 엑셀 가계부의 「추세·리뷰」 5개 화면을 그대로 불러와 보여 줌 */
+#x3Host{display:none;position:relative;min-width:0;height:100vh;height:100dvh;overflow:hidden;background:#fff}
+#x3Host iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#x3Host .x3-wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 15px/1.6 Pretendard,sans-serif;color:#6b7280;background:#fff;text-align:center}
+body.x3-on main.content{display:none!important}
+body.x3-on #x3Host{display:block}
+</style>
+<script id="p22-x3">
+(() => {
+  const SRC = '../../household-dashboard/index.html';
+  let host, frame, want = '', ready = false;
+  const FRAME_CSS = 'html body #RAW_FINANCE_DASHBOARD_V2>aside.sidebar,html body #cbFab{display:none!important}html body #RAW_FINANCE_DASHBOARD_V2{grid-template-columns:minmax(0,1fr)!important}html body #RAW_FINANCE_DASHBOARD_V2>main.shell{grid-column:1/-1!important;width:100%!important;max-width:none!important}';
+  const wait = (msg) => { const w = host.querySelector('.x3-wait'); w.style.display = msg ? 'flex' : 'none'; w.textContent = msg || ''; };
+  function show() {
+    const d = frame.contentDocument;
+    const nav = d && d.querySelector('.nav-item[data-page-target="' + want + '"]');
+    if (!nav || !frame.contentWindow.rawFinanceApp) return false;
+    nav.click(); ready = true; wait('');
+    frame.contentWindow.dispatchEvent(new frame.contentWindow.Event('resize'));
+    return true;
+  }
+  function boot() {
+    host = document.createElement('div'); host.id = 'x3Host';
+    host.innerHTML = '<iframe title="3. 엑셀 가계부 화면"></iframe><div class="x3-wait"></div>';
+    document.querySelector('main.content').after(host);
+    frame = host.querySelector('iframe');
+    frame.addEventListener('load', () => {
+      let n = 0;
+      const t = setInterval(() => {
+        const d = frame.contentDocument;
+        if (d && d.head && !d.getElementById('x3-embed')) { const st = d.createElement('style'); st.id = 'x3-embed'; st.textContent = FRAME_CSS; d.head.appendChild(st); }
+        if (show()) clearInterval(t);
+        else if (++n > 200) { clearInterval(t); wait('3번 엑셀 가계부 화면을 불러오지 못했습니다. 새로고침해 주세요.'); }
+      }, 300);
+    });
+  }
+  function open(key) {
+    if (!host) boot();
+    want = key;
+    document.body.classList.add('x3-on');
+    if (!frame.getAttribute('src')) { wait('3번 엑셀 가계부 화면을 불러오는 중입니다…'); frame.src = SRC; }
+    else if (ready) show();
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('.sidebar .nav-item');
+    if (!b) return;
+    if (!b.dataset.x3) { document.body.classList.remove('x3-on'); return; }
+    open(b.dataset.x3);
+    setTimeout(() => document.querySelectorAll('.sidebar .nav-item').forEach((x) => x.classList.toggle('active', x === b)), 0);
+  }, true);
 })();
 </script>
 <!-- XL_DRILL:BEGIN -->
