@@ -24488,7 +24488,7 @@ body.xlcs-drag{user-select:none}
   }, 500));
 })();
 </script>
-<style id="p22-x3-css">/* X3_PAGES_V1: 3번 엑셀 가계부의 「추세·리뷰」 5개 화면을 그대로 불러와 보여 줌 */
+<style id="p22-x3-css">/* X3_PAGES_V1: 「추세·리뷰」 5개 화면 — 이 저장소의 pocket/trend-review.html(자체 사본)을 불러옴 */
 #x3Host{display:none;position:relative;min-width:0;height:100vh;height:100dvh;overflow:hidden;background:#fff}
 #x3Host iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #x3Host .x3-wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 15px/1.6 Pretendard,sans-serif;color:#6b7280;background:#fff;text-align:center}
@@ -24497,7 +24497,7 @@ body.x3-on #x3Host{display:block}
 </style>
 <script id="p22-x3">
 (() => {
-  const SRC = '../../household-dashboard/index.html';
+  const SRC = './trend-review.html?v=1';
   let host, frame, want = '', ready = false;
   const FRAME_CSS = 'html body #RAW_FINANCE_DASHBOARD_V2>aside.sidebar,html body #cbFab{display:none!important}html body #RAW_FINANCE_DASHBOARD_V2{grid-template-columns:minmax(0,1fr)!important}html body #RAW_FINANCE_DASHBOARD_V2>main.shell{grid-column:1/-1!important;width:100%!important;max-width:none!important}';
   const wait = (msg) => { const w = host.querySelector('.x3-wait'); w.style.display = msg ? 'flex' : 'none'; w.textContent = msg || ''; };
@@ -24511,7 +24511,7 @@ body.x3-on #x3Host{display:block}
   }
   function boot() {
     host = document.createElement('div'); host.id = 'x3Host';
-    host.innerHTML = '<iframe title="3. 엑셀 가계부 화면"></iframe><div class="x3-wait"></div>';
+    host.innerHTML = '<iframe title="추세·리뷰 화면"></iframe><div class="x3-wait"></div>';
     document.querySelector('main.content').after(host);
     frame = host.querySelector('iframe');
     frame.addEventListener('load', () => {
@@ -24520,7 +24520,7 @@ body.x3-on #x3Host{display:block}
         const d = frame.contentDocument;
         if (d && d.head && !d.getElementById('x3-embed')) { const st = d.createElement('style'); st.id = 'x3-embed'; st.textContent = FRAME_CSS; d.head.appendChild(st); }
         if (show()) clearInterval(t);
-        else if (++n > 200) { clearInterval(t); wait('3번 엑셀 가계부 화면을 불러오지 못했습니다. 새로고침해 주세요.'); }
+        else if (++n > 200) { clearInterval(t); wait('추세·리뷰 화면을 불러오지 못했습니다. 새로고침해 주세요.'); }
       }, 300);
     });
   }
@@ -24528,7 +24528,7 @@ body.x3-on #x3Host{display:block}
     if (!host) boot();
     want = key;
     document.body.classList.add('x3-on');
-    if (!frame.getAttribute('src')) { wait('3번 엑셀 가계부 화면을 불러오는 중입니다…'); frame.src = SRC; }
+    if (!frame.getAttribute('src')) { wait('추세·리뷰 화면을 불러오는 중입니다…'); frame.src = SRC; }
     else if (ready) show();
   }
   document.addEventListener('click', (e) => {
@@ -26032,7 +26032,7 @@ body.x3-on #x3Host{display:block}
   function anSteady(q, D, p) {
     if (!ST_Q.test(q) || ST_NOT.test(q)) return null;
     const xl = D.mode === 'xl', named = xl ? namedHouses(q, D) : [];
-    if (!xl && /세나|서나|청\s*[17](?!\d)|한신|주\s*1(?![\d월일])|벨라|호점|지점/.test(q)) return D2('호점별 연속 발생 기간', ['결론: 이 화면의 거래 내역에는 호점 구분이 없어 해당 지점만의 수익·수익률은 계산할 수 없습니다.', '호점별 질문은 「2-2. 주머니 가계부」나 「3. 엑셀 가계부」 챗봇에서 확인하실 수 있습니다. 이 화면에서는 「쉐어하우스 수익이 꾸준히 발생한 기간」처럼 전체 기준으로 질문해 주세요.'], undefined, { miss: true });
+    if (!xl && /세나|서나|청\s*[17](?!\d)|한신|주\s*1(?![\d월일])|벨라|호점|지점/.test(q)) return D2('호점별 연속 발생 기간', ['결론: 이 화면의 거래 내역에는 호점 구분이 없어 해당 지점만의 수익·수익률은 계산할 수 없습니다.', '호점별 질문은 「2-2. 주머니 가계부」 챗봇에서 확인하실 수 있습니다. 이 화면에서는 「쉐어하우스 수익이 꾸준히 발생한 기간」처럼 전체 기준으로 질문해 주세요.'], undefined, { miss: true });
     const min = Math.max(2, +((/(\d+)\s*(?:개월|달)\s*(?:이상|연속|넘게)/.exec(q) || [])[1] || 3));
     const all = []; for (let y = D.Y0; y <= D.Y1; y++) monthsOf(D, y).forEach((m) => all.push(key(y, m)));
     const yr = p.ys.filter((y) => y >= D.Y0 && y <= D.Y1), keys = yr.length ? all.filter((k) => yr.includes(Math.floor(k / 100))) : all;
