@@ -4439,25 +4439,7 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
           <button class="nav-item" type="button" data-view="classification-guide"><i data-lucide="list-tree" data-symbol="≡"></i><span class="nav-label">분류 기준표</span></button>
         </div>
         <div class="menu-group menu-fold collapsed">
-<button type="button" class="menu-label menu-fold-btn" aria-expanded="false">자산 및 주식</button>
-          <button class="nav-item" type="button" data-view="bank-assets"><i data-lucide="wallet" data-symbol="💼"></i><span class="nav-label">자산_뱅셀</span></button>
-          <button class="nav-item" type="button" data-view="assets"><i data-lucide="landmark" data-symbol="🏦"></i><span class="nav-label">자산 현황</span></button>
-<button class="nav-item" type="button" data-view="invest-loan-status"><i data-lucide="trending-up" data-symbol="↗"></i><span class="nav-label">주식 및 대출</span></button>
-<button class="nav-item" type="button" data-view="a6-overview"><i data-lucide="bar-chart-3" data-symbol="📊"></i><span class="nav-label">요약·추이</span></button>
-<button class="nav-item" type="button" data-view="a6-mix"><i data-lucide="pie-chart" data-symbol="🥧"></i><span class="nav-label">자산·부채</span></button>
-<button class="nav-item" type="button" data-view="a6-inv"><i data-lucide="line-chart" data-symbol="💹"></i><span class="nav-label">투자 집중도</span></button>
-<button class="nav-item" type="button" data-view="a6-recon3"><i data-lucide="scale" data-symbol="⚖️"></i><span class="nav-label">3번 월별 차이</span></button>
-        </div>
-        <div class="menu-group menu-fold collapsed">
-          <button type="button" class="menu-label menu-fold-btn" aria-expanded="false">도구</button>
-<button class="nav-item" type="button" data-view="invest"><i data-lucide="calculator" data-symbol="∑"></i><span class="nav-label">투자 계산기</span></button>
-          <button class="nav-item" type="button" data-view="loan"><i data-lucide="badge-percent" data-symbol="%"></i><span class="nav-label">대출 계산기</span></button>
-        </div>
-        <div class="menu-group menu-fold collapsed">
           <button type="button" class="menu-label menu-fold-btn" aria-expanded="false">자료</button>
-          <button class="nav-item" type="button" data-view="llm"><i data-lucide="plug-zap" data-symbol="AI"></i><span class="nav-label">LLM 연결</span></button>
-          <button class="nav-item" type="button" data-view="videos"><i data-lucide="play-square" data-symbol="▶"></i><span class="nav-label">영상 기준</span></button>
-          <button class="nav-item" type="button" data-view="score"><i data-lucide="target" data-symbol="◎"></i><span class="nav-label">점수 기준</span></button>
           <button class="nav-item" type="button" data-view="manual"><i data-lucide="book-open" data-symbol="📖"></i><span class="nav-label">매뉴얼</span></button>
         </div>
       </nav>
@@ -24503,6 +24485,18 @@ body.xlcs-drag{user-select:none}
   });
   let back = null; try { back = sessionStorage.getItem('p22Return'); sessionStorage.removeItem('p22Return'); } catch (e) {}
   if (back) window.addEventListener('load', () => setTimeout(() => document.querySelector(`button.nav-item[data-view="${back}"]`)?.click(), 300));
+})();
+</script>
+<style id="p22-gone-views">/* GONE_VIEWS_V1: 사이드바에서 삭제한 12개 페이지는 열리지 않는다 */
+#view-bank-assets,#view-assets,#view-invest-loan-status,#view-a6-overview,#view-a6-mix,#view-a6-inv,#view-a6-recon3,#view-invest,#view-loan,#view-llm,#view-videos,#view-score{display:none!important}</style>
+<script id="p22-gone-guard">
+/* GONE_VIEWS_V1: 저장된 화면 상태 등으로 삭제한 페이지가 열리면 첫 화면으로 돌린다 */
+(() => {
+  const GONE = new Set(['bank-assets', 'assets', 'invest-loan-status', 'a6-overview', 'a6-mix', 'a6-inv', 'a6-recon3', 'invest', 'loan', 'llm', 'videos', 'score']);
+  window.addEventListener('load', () => setTimeout(() => {
+    const v = document.querySelector('.view.active')?.id.replace('view-', '');
+    if (GONE.has(v)) document.querySelector('button.nav-item[data-view="cashflow-pattern"]')?.click();
+  }, 500));
 })();
 </script>
 <!-- XL_DRILL:BEGIN -->
