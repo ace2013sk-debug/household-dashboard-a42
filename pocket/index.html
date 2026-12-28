@@ -20438,7 +20438,6 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const btn = (id, label, cls, title) => `<button type="button" data-p22s="${id}" class="p22-sb ${cls || ''} ${scope === id && shown === 'm' ? 'active' : ''}" aria-pressed="${scope === id && shown === 'm'}" title="${title}">${label}</button>`;
     const yTitle = (y) => `${y}년 ${yr(y).length}개월 · ${nYear(y).toLocaleString('ko-KR')}건`;
     const html = btn('r12', '최근 12개월', 'wide', `${RECENT[0]} ~ ${RECENT[RECENT.length - 1]} · 최근 12개월 원장 · 보는 중: ${ymActive() ? (ym === 'sum' ? '연도별 총액' : '연도별 월평균') : scopeName()}`)
-      + `<select data-p22ysel class="p22-ysel ${YEARS.includes(scope) && shown === 'm' ? 'active' : ''}" aria-label="연도별 집계 기준" title="연도별 집계 기준 선택"><option value="" ${YEARS.includes(scope) && ym === 'm' ? '' : 'selected'} disabled>연도별</option>${YEARS.map((y) => `<option value="${y}" ${scope === y && ym === 'm' ? 'selected' : ''} title="${yTitle(y)}">${y}년</option>`).join('')}</select>`
       + `<span class="p22-sep"></span>`
       + [['m', '월별'], ['sum', '연도별 총액'], ['avg', '연도별 월평균']].map(([id, lb]) => `<button type="button" data-p22y="${id}" class="p22-sb ymb ${shown === id ? 'active' : ''}" aria-pressed="${shown === id}" title="${id === 'm' ? '월별 금액' : id === 'sum' ? '2019~2026 연도별 총액을 한 차트에' : '2019~2026 연도별 월평균(연 총액 ÷ 그 해 월 수)을 한 차트에'}">${lb}</button>`).join('')
       + `<span class="p22-sep"></span>`;
