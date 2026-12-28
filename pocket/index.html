@@ -19521,7 +19521,10 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   const YM_VIEWS = new Set(['overview', 'income-detail', 'expense-detail', 'transfer-detail', 'bankdata']);
   const ymActive = (v = activeView) => ym !== 'm' && YM_VIEWS.has(v);
   const NM = ALL.all.reduce((o, m) => { o[m.slice(0, 4)] = (o[m.slice(0, 4)] || 0) + 1; return o; }, {});
-  const YKEYS = YEARS.map((y) => `${y}-01`);
+  /* 연도 보기는 엑셀 「1.리뷰_26년」에 있는 달까지만 사용한다(이후 예정분 제외) */
+  const XLM = new Set(JSON.parse(document.getElementById('p22-excel').textContent).months);
+  const YKEYS = [...new Set([...XLM].map((m) => `${m.slice(0, 4)}-01`))].sort();
+  const yearRows = () => ALL.rows.filter((r) => XLM.has(r[0]));
   const yrec = (rec, r) => {
     const Y = r[0].slice(0, 4); const a = rec.amount / (ym === 'avg' ? (NM[Y] || 1) : 1);
     return { ...rec, rm: rec.monthKey, amtRaw: rec.amount, monthKey: `${Y}-01`, date: `${Y}-01-01`, year: +Y, month: 1, amount: a, inflow: Math.max(a, 0), outflow: Math.max(-a, 0) };
@@ -19578,7 +19581,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const out = [];
     const Yv = ym !== 'm' && YM_VIEWS.has(view || activeView);
     const T = (r, sr, a) => (Yv ? yrec(toRecord(r, sr, a), r) : toRecord(r, sr, a));
-    (Yv ? ALL.rows : RAW.rows).forEach((r) => {
+    (Yv ? yearRows() : RAW.rows).forEach((r) => {
       if (hOn && r[C.t] === kind) {
         if (r[C.pk] === '②③') {
           const a2 = !H.has('②'); const b3 = !H.has('③');
@@ -19595,7 +19598,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     // 성현·지혜 선택은 여기에서 걸러야 카드·차트·팝업이 모두 같은 범위가 된다
     const filtered = transactionRecordsForSelectedRawSources({ ...dashboardData, transactionRecords: out });
     if (filtered.length !== out.length) return filtered; /* 한 명만 선택하면 엑셀(부부 합산) 보정은 더하지 않는다 */
-    const extra = excelExtras(Yv, Yv ? ALL.rows : RAW.rows).filter((r) => !hOn || r.type !== kind || !H.has(r.pk));
+    const extra = excelExtras(Yv, Yv ? yearRows() : RAW.rows).filter((r) => !hOn || r.type !== kind || !H.has(r.pk));
     return filtered.concat(extra);
   }
   function put(obj, records) {
@@ -19806,6 +19809,30 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         if (Math.abs(res) >= 1) out.push(mkRec(m, pk, '이체', res, '엑셀 기준 조정', pk === '⑤' ? '가족 순액 차이' : '이체 순액', '엑셀 1.리뷰_26년 ' + (pk === '⑤' ? '⑤ 가족' : '⑥ 이체') + ' 합계와 원장의 차이(조정)'));
       });
     });
+    /* P22_ANNUAL_ONLY: 엑셀에서 월 칸 없이 연 소계에만 입력한 금액(부동산 시세상승, 과거 주식 실현수익 등)을 연도 보기에 더한다 */
+    if (yv) {
+      const R = JSON.parse(document.getElementById('p22-xlreview').textContent).rows;
+      const sub = {}; let cur = '';
+      R.forEach((x) => {
+        const head = String(x.t[0] || '').charAt(0);
+        if (x.l === 0) { cur = x.c === 1 && '①②③④⑤⑥'.includes(head) && head ? head : ''; if (cur) sub[cur] = { net: x.v }; } else if (cur && x.l === 1 && x.t[2] === '소계' && (x.t[1] === '수입' || x.t[1] === '지출')) sub[cur][x.t[1]] = x.v;
+      });
+      [...new Set(XL.months.map((m) => m.slice(0, 4)))].forEach((y) => {
+        const col = (Number(y) - 2019) * 13 + 13; /* 값 배열: 총계, 연도별 12개월 + 소계 */
+        const idx = XL.months.map((m, i) => (m.startsWith(y) ? i : -1)).filter((i) => i >= 0);
+        const total = (list) => idx.reduce((t, i) => t + (Number(list[i]) || 0), 0);
+        const key = `${y}-01`;
+        const push = (pk, type, v) => { if (Math.abs(v) >= 2) out.push({ ...mkRec(key, pk, type, v, '엑셀 연간 입력', '연 소계 전용', '엑셀 1.리뷰_26년 연 소계에만 입력한 금액'), dateLabel: `${y.slice(2)}.연간` }); };
+        ['①', '②', '③', '④'].forEach((pk) => {
+          const b = sub[pk]; if (!b) return;
+          const net = Number(b.net[col]) || 0; const exp = Number((b['지출'] || [])[col]) || 0;
+          const mNet = total(XL.n[pk]); const mExp = total(XL.e[pk]);
+          push(pk, '지출', exp - mExp);
+          push(pk, '수입', (net - exp) - (mNet - mExp));
+        });
+        ['⑤', '⑥'].forEach((pk) => { if (sub[pk] && XL.t) push(pk, '이체', (Number(sub[pk].net[col]) || 0) - total(XL.t[pk])); });
+      });
+    }
     return out;
   }
   function segments() {
@@ -20006,7 +20033,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       if (pk === 'M' ? !['①', '②'].includes(r.pk) : pk !== 'total' && r.pk !== pk) return false;
       return set.has(r.monthKey);
     });
-    const per = gk === '*' ? `합계 ${ks.length}개월` : `${gk.slice(2, 4)}.${gk.slice(5, 7)}`;
+    const per = gk === '*' ? `합계 ${ks.length}${ym !== 'm' ? '개년' : '개월'}` : `${gk.slice(2, 4)}.${gk.slice(5, 7)}`;
     const pkl = pk === 'total' ? '전체' : pk === 'M' ? '① 근로 + ② 사업' : pkName(pk);
     openRows([per, kd === 'inc' ? '수입' : kd === 'exp' ? '지출' : '수입·지출(손익)', pkl], rows);
   }
