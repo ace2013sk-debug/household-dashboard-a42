@@ -19515,7 +19515,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   let scope = 'r12';
   let RAW = scoped(scope);
   /* P22_YEARMODE_V1: 보기 방식 m(월별) | sum(연도별 총액) | avg(연도별 월평균) */
-  let ym = 'm'; /* 기본 = 최근 12개월 */
+  let ym = 'sum'; /* 기본 = 8개년(연도별 총액) */
   const YM_VIEWS = new Set(['overview', 'income-detail', 'expense-detail', 'transfer-detail', 'bankdata']);
   const ymActive = (v = activeView) => ym !== 'm' && YM_VIEWS.has(v);
   const NM = ALL.all.reduce((o, m) => { o[m.slice(0, 4)] = (o[m.slice(0, 4)] || 0) + 1; return o; }, {});
@@ -20495,24 +20495,55 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     if (ymActive() && transactionMonthKeySelection.size === 1) { setScope([...transactionMonthKeySelection][0].slice(0, 4)); return; }
     return baseRefreshTx.apply(this, arguments);
   };
-  /* P22_MONTHBAR_V1: 상단바의 기간 버튼은 연도별 총액·월평균에서도 항상 월 단위로 보여 준다 */
+  /* P22_YEARBAR_V1: 모든 페이지의 상단바는 8개년 버튼으로 고정한다(월 버튼은 표시하지 않음). 차트 기간만 바뀐다 */
+  let barSingle = false;
+  const barYears = () => {
+    if (ymActive()) return new Set([...transactionMonthKeySelection].map((k) => k.slice(0, 4)));
+    return new Set(YEARS.includes(scope) ? [scope] : []);
+  };
   const baseTimeline = renderPeriodTimeline;
   renderPeriodTimeline = function (containerId, data) {
-    if (containerId !== 'globalMonthSlicer' || !ymActive()) return baseTimeline.apply(this, arguments);
-    const keepYm = ym; const keepSel = transactionMonthKeySelection;
-    try {
-      ym = 'm'; transactionMonthKeySelection = new Set(RAW.months);
-      return baseTimeline.call(this, containerId, { ...dashboardData, transactionRecords: build(activeView), months: RAW.months.slice() });
-    } finally { ym = keepYm; transactionMonthKeySelection = keepSel; syncTransactionPeriodPartsFromKeys(); }
+    if (containerId !== 'globalMonthSlicer') return baseTimeline.apply(this, arguments);
+    const box = document.getElementById(containerId); if (!box) return;
+    const on = barYears();
+    const mb = (id, lb, a) => `<button class="month-selection-mode-btn ${a ? 'active' : ''}" type="button" data-p22mode="${id}" aria-pressed="${a}">${lb}</button>`;
+    box.innerHTML = YEARS.map((y) => `<div class="period-year-group"><button class="period-year-label ${on.has(y) ? 'active' : ''}" type="button" data-p22bar="${y}" aria-pressed="${on.has(y)}">${y}년</button></div>`).join('')
+      + '<span class="slicer-action-divider" aria-hidden="true">I</span><div class="month-selection-mode" role="group" aria-label="선택 방식">' + mb('single', '단수', barSingle) + mb('multiple', '복수', !barSingle) + '</div>';
   };
-  /* 연도별 화면에서 월·연·단수·복수 버튼을 누르면 월별 화면으로 돌아간 뒤 같은 버튼을 적용한다 */
+  const baseQuick = syncGlobalSlicerQuickActionState;
+  syncGlobalSlicerQuickActionState = function () {
+    baseQuick.apply(this, arguments);
+    const on = barYears();
+    [['globalSlicerLatest', on.size === 1 && on.has(YEARS[YEARS.length - 1])], ['globalSlicerReset', on.size === YEARS.length]].forEach(([id, a]) => {
+      const b = document.getElementById(id); if (b) { b.classList.toggle('active', a); b.setAttribute('aria-pressed', String(a)); }
+    });
+  };
+  /* 한 해 = 그 해의 12개월 차트, 두 해 이상 = 연도별 차트(연도 보기가 없는 화면은 누른 해만) */
+  function pickYears(list, clicked) {
+    if (list.length === 1 || !YM_VIEWS.has(activeView)) { setScope(list.length === 1 ? list[0] : clicked); return; }
+    if (ym === 'm') setYm('sum');
+    monthSelectionMode = 'multiple';
+    transactionMonthKeySelection = new Set(list.map((y) => `${y}-01`)); lastSelectedTransactionMonthKey = [...transactionMonthKeySelection].at(-1); transactionSelectionMayBeEmpty = false;
+    syncTransactionPeriodPartsFromKeys();
+    refreshTransactionView();
+    renderScope();
+  }
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('#globalMonthSlicer button, #globalSlicerLatest, #globalSlicerReset');
-    if (!b || !ymActive() || b.closest('.x3-top')) return;
+    if (!b || b.closest('.x3-top')) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    const q = b.id ? `#${b.id}` : '#globalMonthSlicer button' + [...b.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `[${a.name}="${a.value}"]`).join('');
-    setYm('m');
-    document.querySelector(q)?.click();
+    if (b.dataset.p22mode) { barSingle = b.dataset.p22mode === 'single'; renderPeriodTimeline('globalMonthSlicer', dashboardData); return; }
+    if (b.id === 'globalSlicerLatest') { const y = YEARS[YEARS.length - 1]; setScope(y); return; }
+    if (b.id === 'globalSlicerReset') {
+      if (!YM_VIEWS.has(activeView)) { setScope('r12'); return; }
+      pickYears([...YEARS]); return;
+    }
+    const y = b.dataset.p22bar; if (!y) return;
+    const on = barYears();
+    let next;
+    if (barSingle) next = [y];
+    else { if (on.has(y)) on.delete(y); else on.add(y); next = on.size ? YEARS.filter((v) => on.has(v)) : [...YEARS]; }
+    pickYears(next, y);
   }, true);
   renderScope();
   new MutationObserver(() => { if (!document.getElementById('p22Scope')) renderScope(); }).observe(document.querySelector('main.content') || document.body, { childList: true });
@@ -24693,21 +24724,14 @@ body.x3-on #x3Host>main.x3-top.content{display:flex!important;flex:none!importan
   const state = () => win && win.rawFinanceState;
   const latest = () => { const r = win.rawFinanceState.records; let k = ''; for (const x of r) { const m = String(x.date).slice(0, 7); if (m > k && m <= '2026-11') k = m; } return k || '2026-11'; };
   const on = (el, v) => { if (!el) return; el.classList.toggle('active', !!v); el.classList.toggle('selected', !!v); el.setAttribute('aria-pressed', String(!!v)); };
+  let x3Single = false;
   function months(st) {
     const box = $('#globalMonthSlicer'); if (!box) return;
-    const list = [];
-    if (/^\d{4}$/.test(st.year)) for (let i = 1; i <= 12; i++) list.push([st.year, i]);
-    else { const [ly, lm] = latest().split('-').map(Number); for (let i = 11; i >= 0; i--) { const d = new Date(ly, lm - 1 - i, 1); list.push([String(d.getFullYear()), d.getMonth() + 1]); } }
-    const groups = new Map(); for (const [y, m] of list) { if (!groups.has(y)) groups.set(y, []); groups.get(y).push(m); }
-    const act = (v) => (v ? ' active' : '');
-    let html = '';
-    for (const [y, ms] of groups) {
-      html += `<div class="period-year-group"><button class="period-year-label${act(st.year === y || st.month === 'all')}" type="button" data-x3y="${y}" aria-pressed="${st.year === y}">${y}년</button><div class="period-year-months">`
-        + ms.map((n) => { const m = String(n).padStart(2, '0'); const v = st.month === 'all' || (st.month === m && (st.year === y || !/^\d{4}$/.test(st.year))); return `<button class="slicer-btn${act(v)}" type="button" data-x3m="${y}-${m}" aria-pressed="${v}">${n}월</button>`; }).join('')
-        + '</div></div>';
-    }
-    const one = st.month !== 'all';
-    html += `<span class="slicer-action-divider" aria-hidden="true">I</span><div class="month-selection-mode" role="group" aria-label="월 선택 방식"><button class="month-selection-mode-btn${act(one)}" type="button" data-x3single="" aria-pressed="${one}">단수</button><button class="month-selection-mode-btn${act(!one)}" type="button" data-x3multi="" aria-pressed="${!one}">복수</button></div>`;
+    const ys = [...new Set(JSON.parse(document.getElementById('p22-excel').textContent).months.map((k) => String(k).slice(0, 4)))].sort();
+    const act = (y) => st.aggregation !== 'monthly' || st.year === y;
+    const mb = (attr, lb, a) => `<button class="month-selection-mode-btn${a ? ' active' : ''}" type="button" ${attr}="" aria-pressed="${a}">${lb}</button>`;
+    const html = ys.map((y) => `<div class="period-year-group"><button class="period-year-label${act(y) ? ' active' : ''}" type="button" data-x3y="${y}" aria-pressed="${act(y)}">${y}년</button></div>`).join('')
+      + '<span class="slicer-action-divider" aria-hidden="true">I</span><div class="month-selection-mode" role="group" aria-label="선택 방식">' + mb('data-x3single', '단수', x3Single) + mb('data-x3multi', '복수', !x3Single) + '</div>';
     if (box.dataset.x3 !== html) { box.dataset.x3 = html; box.innerHTML = html; }
   }
   function paint() {
@@ -24717,8 +24741,8 @@ body.x3-on #x3Host>main.x3-top.content{display:flex!important;flex:none!importan
     const sel = $('select[data-p22ysel]'); if (sel) { const y = mo && /^\d{4}$/.test(st.year); sel.value = y ? st.year : ''; sel.classList.toggle('active', y); }
     top.querySelectorAll('[data-p22y]').forEach((b) => on(b, b.dataset.p22y === (st.aggregation === 'yearTotal' ? 'sum' : st.aggregation === 'yearAverage' ? 'avg' : 'm')));
     months(st);
-    on($('#globalSlicerLatest'), st.month !== 'all' && st.year + '-' + st.month === latest());
-    on($('#globalSlicerReset'), st.month === 'all');
+    on($('#globalSlicerLatest'), st.aggregation === 'monthly' && st.year === latest().slice(0, 4));
+    on($('#globalSlicerReset'), st.aggregation !== 'monthly');
     top.querySelectorAll('[data-x3o]').forEach((b) => on(b, st.owner === 'all' || st.owner === b.dataset.x3o));
   }
   function set(patch) {
@@ -24736,11 +24760,11 @@ body.x3-on #x3Host>main.x3-top.content{display:flex!important;flex:none!importan
     const d = b.dataset;
     if (d.p22s === 'r12') return set({ aggregation: 'monthly', year: 'recent', month: 'all' });
     if (d.p22y) return d.p22y === 'm' ? set({ aggregation: 'monthly', year: 'recent', month: 'all' }) : set({ aggregation: d.p22y === 'sum' ? 'yearTotal' : 'yearAverage', year: 'full', month: 'all' });
-    if (d.x3y) return set({ aggregation: 'monthly', year: d.x3y, month: 'all' });
-    if (d.x3m) { const [y, m] = d.x3m.split('-'); return set({ aggregation: 'monthly', year: y, month: m }); }
-    if (d.x3single !== undefined || b.id === 'globalSlicerLatest') { const [y, m] = latest().split('-'); return set({ aggregation: 'monthly', year: y, month: m }); }
-    if (d.x3multi !== undefined) return set({ month: 'all' });
-    if (b.id === 'globalSlicerReset') return set({ month: 'all' });
+    const all = { aggregation: 'yearTotal', year: 'full', month: 'all' };
+    if (d.x3y) return set(st.aggregation === 'monthly' && st.year === d.x3y ? all : { aggregation: 'monthly', year: d.x3y, month: 'all' });
+    if (d.x3single !== undefined || d.x3multi !== undefined) { x3Single = d.x3single !== undefined; return paint(); }
+    if (b.id === 'globalSlicerLatest') return set({ aggregation: 'monthly', year: latest().slice(0, 4), month: 'all' });
+    if (b.id === 'globalSlicerReset') return set(all);
     if (d.x3o) { const other = d.x3o === '성현' ? '지혜' : '성현'; return set({ owner: st.owner === 'all' ? other : st.owner === d.x3o ? 'all' : 'all' }); }
   }
   function build() {
