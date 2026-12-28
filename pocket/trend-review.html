@@ -804,8 +804,8 @@ const installTotalIncomeStarMarkers=()=>{
     if(!currentChart)return;
     let changed=false;
     currentChart.data.datasets.forEach(dataset=>{
-      if(dataset.label==='총 소득'&&dataset.pointStyle!=='star'){
-        dataset.pointStyle='star';
+      if(dataset.label==='총 소득'&&(dataset.pointStyle!=='circle'||dataset.pointBorderWidth!==4)){
+        dataset.pointStyle='circle';dataset.pointBorderWidth=4;
         changed=true;
       }
     });
