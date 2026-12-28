@@ -4377,7 +4377,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 #view-rich-dad .bj-grid1{grid-template-columns:1.15fr .7fr 1.15fr}
 </style>
 <style id="p22ScopeCss">/* P22_YEARMODE_V1 */
-body.p22-ym #globalMonthSlicer .period-year-months{display:none}
+
 .p22-scope .p22-sl.ym{margin-left:12px;color:#334155;font-weight:800}
 .p22-scope .p22-sb.ymb.active{background:#6d5bd0;border-color:#6d5bd0}
 /* P22_SCOPE_V1: 집계 기간 기준 버튼 */
@@ -19515,7 +19515,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   let scope = 'r12';
   let RAW = scoped(scope);
   /* P22_YEARMODE_V1: 보기 방식 m(월별) | sum(연도별 총액) | avg(연도별 월평균) */
-  let ym = 'sum'; /* 기본 = 8개년(연도별 총액) */
+  let ym = 'm'; /* 기본 = 최근 12개월 */
   const YM_VIEWS = new Set(['overview', 'income-detail', 'expense-detail', 'transfer-detail', 'bankdata']);
   const ymActive = (v = activeView) => ym !== 'm' && YM_VIEWS.has(v);
   const NM = ALL.all.reduce((o, m) => { o[m.slice(0, 4)] = (o[m.slice(0, 4)] || 0) + 1; return o; }, {});
@@ -20476,7 +20476,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   applyPageDefaultMonthSelection = function (view, data) {
     baseDefaultMonths.apply(this, arguments);
     renderScope();
-    if (!ymActive(view) && (scope === 'r12' || (view === 'raw' && pendingRawMonthKey))) return;
+    /* 재무 원장 화면은 최근 12개월 전체 선택이 기본 */
+    if (!YM_VIEWS.has(view) && (scope === 'r12' || (view === 'raw' && pendingRawMonthKey))) return;
     const keys = availableTransactionMonthKeys(data || dashboardData);
     monthSelectionMode = 'multiple';
     transactionMonthKeySelection = new Set(keys); lastSelectedTransactionMonthKey = keys.at(-1) || ''; transactionSelectionMayBeEmpty = false;
@@ -20494,6 +20495,25 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     if (ymActive() && transactionMonthKeySelection.size === 1) { setScope([...transactionMonthKeySelection][0].slice(0, 4)); return; }
     return baseRefreshTx.apply(this, arguments);
   };
+  /* P22_MONTHBAR_V1: 상단바의 기간 버튼은 연도별 총액·월평균에서도 항상 월 단위로 보여 준다 */
+  const baseTimeline = renderPeriodTimeline;
+  renderPeriodTimeline = function (containerId, data) {
+    if (containerId !== 'globalMonthSlicer' || !ymActive()) return baseTimeline.apply(this, arguments);
+    const keepYm = ym; const keepSel = transactionMonthKeySelection;
+    try {
+      ym = 'm'; transactionMonthKeySelection = new Set(RAW.months);
+      return baseTimeline.call(this, containerId, { ...dashboardData, transactionRecords: build(activeView), months: RAW.months.slice() });
+    } finally { ym = keepYm; transactionMonthKeySelection = keepSel; syncTransactionPeriodPartsFromKeys(); }
+  };
+  /* 연도별 화면에서 월·연·단수·복수 버튼을 누르면 월별 화면으로 돌아간 뒤 같은 버튼을 적용한다 */
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('#globalMonthSlicer button, #globalSlicerLatest, #globalSlicerReset');
+    if (!b || !ymActive() || b.closest('.x3-top')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const q = b.id ? `#${b.id}` : '#globalMonthSlicer button' + [...b.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `[${a.name}="${a.value}"]`).join('');
+    setYm('m');
+    document.querySelector(q)?.click();
+  }, true);
   renderScope();
   new MutationObserver(() => { if (!document.getElementById('p22Scope')) renderScope(); }).observe(document.querySelector('main.content') || document.body, { childList: true });
   /* 첫 화면은 이미 뱅셀 데이터로 그려졌으므로 재무 원장으로 다시 그린다 */
@@ -24676,13 +24696,6 @@ body.x3-on #x3Host>main.x3-top.content{display:flex!important;flex:none!importan
   function months(st) {
     const box = $('#globalMonthSlicer'); if (!box) return;
     const list = [];
-    if (st.aggregation !== 'monthly') {
-      const ys = [...new Set(JSON.parse(document.getElementById('p22-excel').textContent).months.map((k) => String(k).slice(0, 4)))].sort();
-      const yh = ys.map((y) => `<div class="period-year-group"><button class="period-year-label active" type="button" data-x3y="${y}" aria-pressed="true">${y}년</button></div>`).join('')
-        + '<span class="slicer-action-divider" aria-hidden="true">I</span><div class="month-selection-mode" role="group" aria-label="월 선택 방식"><button class="month-selection-mode-btn" type="button" data-x3single="" aria-pressed="false">단수</button><button class="month-selection-mode-btn active" type="button" data-x3multi="" aria-pressed="true">복수</button></div>';
-      if (box.dataset.x3 !== yh) { box.dataset.x3 = yh; box.innerHTML = yh; }
-      return;
-    }
     if (/^\d{4}$/.test(st.year)) for (let i = 1; i <= 12; i++) list.push([st.year, i]);
     else { const [ly, lm] = latest().split('-').map(Number); for (let i = 11; i >= 0; i--) { const d = new Date(ly, lm - 1 - i, 1); list.push([String(d.getFullYear()), d.getMonth() + 1]); } }
     const groups = new Map(); for (const [y, m] of list) { if (!groups.has(y)) groups.set(y, []); groups.get(y).push(m); }
@@ -24727,7 +24740,7 @@ body.x3-on #x3Host>main.x3-top.content{display:flex!important;flex:none!importan
     if (d.x3m) { const [y, m] = d.x3m.split('-'); return set({ aggregation: 'monthly', year: y, month: m }); }
     if (d.x3single !== undefined || b.id === 'globalSlicerLatest') { const [y, m] = latest().split('-'); return set({ aggregation: 'monthly', year: y, month: m }); }
     if (d.x3multi !== undefined) return set({ month: 'all' });
-    if (b.id === 'globalSlicerReset') return set({ aggregation: 'yearTotal', year: 'full', month: 'all' });
+    if (b.id === 'globalSlicerReset') return set({ month: 'all' });
     if (d.x3o) { const other = d.x3o === '성현' ? '지혜' : '성현'; return set({ owner: st.owner === 'all' ? other : st.owner === d.x3o ? 'all' : 'all' }); }
   }
   function build() {
