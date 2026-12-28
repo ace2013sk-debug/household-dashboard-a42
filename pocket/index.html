@@ -24566,12 +24566,11 @@ body.xlcs-drag{user-select:none}
 #x3Host .x3-wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 15px/1.6 Pretendard,sans-serif;color:#6b7280;background:#fff;text-align:center}
 body.x3-on main.content{display:none!important}
 body.x3-on #x3Host{display:block}
+#x3Host.x3-pre{display:block!important;position:fixed;left:-20000px;top:0;width:calc(100vw - 152px);visibility:hidden;pointer-events:none}
 </style>
 <script id="p22-x3">
 (() => {
   const SRC = './trend-review.html?v=909953a5';
-  /* 처음 화면을 연 뒤 추세·리뷰 파일을 미리 받아 둔다 */
-  window.addEventListener('load', () => setTimeout(() => { fetch(SRC).catch(() => {}); }, 1500));
   let host, frame, want = '', ready = false;
   const FRAME_CSS = 'html body #RAW_FINANCE_DASHBOARD_V2>aside.sidebar,html body #cbFab{display:none!important}html body #RAW_FINANCE_DASHBOARD_V2{grid-template-columns:minmax(0,1fr)!important}html body #RAW_FINANCE_DASHBOARD_V2>main.shell{grid-column:1/-1!important;width:100%!important;max-width:none!important}';
   const wait = (msg) => { const w = host.querySelector('.x3-wait'); w.style.display = msg ? 'flex' : 'none'; w.textContent = msg || ''; };
@@ -24598,7 +24597,9 @@ body.x3-on #x3Host{display:block}
       const d = frame.contentDocument, w = frame.contentWindow;
       if (d && d.head && d.URL.includes('trend-review')) {
         if (!d.getElementById('x3-embed')) { const st = d.createElement('style'); st.id = 'x3-embed'; st.textContent = FRAME_CSS; d.head.appendChild(st); }
-        if (w.p22Synced && show()) { clearInterval(timer); return; }
+        /* 차트 개선 스크립트까지 모두 실행된 뒤에 연다(20초가 넘으면 데이터 연결만 확인) */
+        const up = (d.readyState === 'complete' || (w.p22Synced && Date.now() - t0 > 20000)) && w.rawFinanceApp && d.querySelector('.nav-item[data-page-target]');
+        if (up) { ready = true; clearInterval(timer); if (want) show(); return; }
       }
       if (Date.now() - t0 > 30000) wait('연결이 느려 화면을 받는 중입니다. 잠시 더 기다리거나 메뉴를 다시 눌러 주세요.');
       if (Date.now() - t0 > 180000) { clearInterval(timer); frame.removeAttribute('src'); wait('추세·리뷰 화면을 불러오지 못했습니다. 메뉴를 다시 눌러 주세요.'); }
@@ -24607,10 +24608,19 @@ body.x3-on #x3Host{display:block}
   function open(key) {
     if (!host) boot();
     want = key;
+    host.classList.remove('x3-pre');
     document.body.classList.add('x3-on');
     if (!frame.getAttribute('src')) { wait('추세·리뷰 화면을 불러오는 중입니다…'); frame.src = SRC; watch(); }
     else if (ready) show();
+    else wait('추세·리뷰 화면을 불러오는 중입니다…');
   }
+  /* 메인 화면이 열리면 보이지 않는 곳에서 미리 열어, 메뉴를 누르면 바로 보이게 한다 */
+  function preload() {
+    if (host) return;
+    boot(); host.classList.add('x3-pre'); wait(''); frame.src = SRC; watch();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(preload, 800));
+  else setTimeout(preload, 800);
   /* 「추세·리뷰」에서 구분 전환 버튼을 누른 뒤에는 보던 화면으로 돌아온다 */
   let back = null; try { back = sessionStorage.getItem('p22ReturnX3'); sessionStorage.removeItem('p22ReturnX3'); } catch (e) {}
   if (back) window.addEventListener('load', () => setTimeout(() => document.querySelector(`.sidebar .nav-item[data-x3="${back}"]`)?.click(), 600));
