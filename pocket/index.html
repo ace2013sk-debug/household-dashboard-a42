@@ -19945,6 +19945,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const hit = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
     const placed = all.filter((t) => !isNum(t)).map((t) => box(t));
     svg.querySelectorAll('circle').forEach((c) => { const x = +c.getAttribute('cx'); const y = +c.getAttribute('cy'); placed.push({ l: x - 4, r: x + 4, t: y - 4, b: y + 4 }); });
+    svg.querySelectorAll('path[stroke]').forEach((pa) => { const len = pa.getTotalLength(); for (let d = 0; d <= len; d += 3) { const q = pa.getPointAtLength(d); placed.push({ l: q.x - 1.8, r: q.x + 1.8, t: q.y - 1.8, b: q.y + 1.8 }); } });
     const vb = svg.viewBox.baseVal;
     all.filter(isNum).sort((a, b) => Number(b.getAttribute('font-size')) - Number(a.getAttribute('font-size'))).forEach((t) => {
       let best = null;
