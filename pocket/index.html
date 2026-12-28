@@ -24497,7 +24497,7 @@ body.x3-on #x3Host{display:block}
 </style>
 <script id="p22-x3">
 (() => {
-  const SRC = './trend-review.html?v=1';
+  const SRC = './trend-review.html?v=3';
   let host, frame, want = '', ready = false;
   const FRAME_CSS = 'html body #RAW_FINANCE_DASHBOARD_V2>aside.sidebar,html body #cbFab{display:none!important}html body #RAW_FINANCE_DASHBOARD_V2{grid-template-columns:minmax(0,1fr)!important}html body #RAW_FINANCE_DASHBOARD_V2>main.shell{grid-column:1/-1!important;width:100%!important;max-width:none!important}';
   const wait = (msg) => { const w = host.querySelector('.x3-wait'); w.style.display = msg ? 'flex' : 'none'; w.textContent = msg || ''; };
@@ -24531,6 +24531,9 @@ body.x3-on #x3Host{display:block}
     if (!frame.getAttribute('src')) { wait('추세·리뷰 화면을 불러오는 중입니다…'); frame.src = SRC; }
     else if (ready) show();
   }
+  /* 「추세·리뷰」에서 구분 전환 버튼을 누른 뒤에는 보던 화면으로 돌아온다 */
+  let back = null; try { back = sessionStorage.getItem('p22ReturnX3'); sessionStorage.removeItem('p22ReturnX3'); } catch (e) {}
+  if (back) window.addEventListener('load', () => setTimeout(() => document.querySelector(`.sidebar .nav-item[data-x3="${back}"]`)?.click(), 600));
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('.sidebar .nav-item');
     if (!b) return;
