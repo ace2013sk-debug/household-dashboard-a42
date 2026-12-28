@@ -4435,8 +4435,7 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
           <button class="nav-item" type="button" data-view="expense-detail"><i data-lucide="trending-down" data-symbol="🧾"></i><span class="nav-label">지출 상세</span></button>
           <button class="nav-item" type="button" data-view="transfer-detail"><i data-lucide="repeat-2" data-symbol="↔"></i><span class="nav-label">이체 상세</span></button>
           <button class="nav-item" type="button" data-view="transaction"><i data-lucide="bar-chart-3" data-symbol="▥"></i><span class="nav-label">지출 금액</span></button>
-          <button class="nav-item" type="button" data-view="raw"><i data-lucide="table" data-symbol="▦"></i><span class="nav-label">RAW DATA</span></button>
-          <button class="nav-item" type="button" data-view="classification-guide"><i data-lucide="list-tree" data-symbol="≡"></i><span class="nav-label">분류 기준표</span></button>
+          <button class="nav-item" type="button" data-view="raw"><i data-lucide="table" data-symbol="▦"></i><span class="nav-label">엑셀 DATA</span></button>
         </div>
         <div class="menu-group" id="x3Group">
           <div class="menu-label">추세·리뷰</div>
@@ -5171,13 +5170,13 @@ body.sbc .stage{left:0}
     <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>금액을 누르면 근거 거래를 확인할 수 있습니다.</div>
   </div>
 </section>
-<section class=&quot;slide bg-c&quot; data-group=&quot;월별 가계부&quot; data-title=&quot;지출 금액·RAW DATA·분류 기준표&quot;>
+<section class=&quot;slide bg-c&quot; data-group=&quot;월별 가계부&quot; data-title=&quot;지출 금액·엑셀 DATA&quot;>
   <div class=&quot;cast&quot;><div class=&quot;chr&quot; style=&quot;left:120px;top:0&quot;><i class=&quot;bd&quot; style=&quot;background:#CFE3FA&quot;></i><svg><use href=&quot;#coinie&quot;/></svg></div></div>
   <div class=&quot;in&quot;>
     <span class=&quot;tag&quot;>월별 가계부</span>
-    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--purple)&quot;>지출 금액·RAW DATA·분류 기준표</h2>
-    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>지출 금액</b><br>지출이 큰 상위 20건을 봅니다. 월은 2개까지 나란히 비교합니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>RAW DATA</b><br>머리글로 거르고 정렬합니다. 「필터 해제」로 처음 상태로 돌아갑니다.</div><div class=&quot;box p&quot; style=&quot;grid-column:1/-1&quot;><span class=&quot;num&quot;>3</span><b style=&quot;display:inline&quot;>분류 기준표</b><br>타입·주머니·구분_0·구분_1별 금액을 확인합니다.</div></div>
-    <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>거래 한 건까지 확인할 때 가장 정확한 곳은 RAW DATA입니다.</div>
+    <h2 class=&quot;big h2 ty&quot; style=&quot;color:var(--purple)&quot;>지출 금액·엑셀 DATA</h2>
+    <div class=&quot;grid g2&quot; style=&quot;margin-top:24px&quot;><div class=&quot;box c&quot;><span class=&quot;num&quot;>1</span><b style=&quot;display:inline&quot;>지출 금액</b><br>지출이 큰 상위 20건을 봅니다. 월은 2개까지 나란히 비교합니다.</div><div class=&quot;box m&quot;><span class=&quot;num&quot;>2</span><b style=&quot;display:inline&quot;>엑셀 DATA</b><br>머리글로 거르고 정렬합니다. 「필터 해제」로 처음 상태로 돌아갑니다.</div></div>
+    <div class=&quot;box k&quot; style=&quot;margin-top:22px&quot;>거래 한 건까지 확인할 때 가장 정확한 곳은 엑셀 DATA입니다.</div>
   </div>
 </section>
 <section class=&quot;slide bg-p&quot; data-group=&quot;원장·수정&quot; data-title=&quot;RAW_8개년&quot;>
@@ -5226,7 +5225,7 @@ body.sbc .stage{left:0}
   <div class=&quot;in&quot; style=&quot;right:560px&quot;>
     <span class=&quot;tag&quot;>마무리</span>
     <h2 class=&quot;big h1 ty&quot; style=&quot;margin-top:22px;color:var(--yellow);font-size:68px&quot;>이제 직접<br>열어 보세요</h2>
-    <div class=&quot;box y&quot; style=&quot;margin-top:30px&quot;><b>🧭 기억할 길</b>부자 아빠 → 핵심 요약 → 상세·RAW DATA</div>
+    <div class=&quot;box y&quot; style=&quot;margin-top:30px&quot;><b>🧭 기억할 길</b>부자 아빠 → 핵심 요약 → 상세·엑셀 DATA</div>
     <div class=&quot;box c&quot; style=&quot;margin-top:20px&quot;><b>💬 막히면</b>챗봇에 문장으로 물어보세요.</div>
   </div>
   <div class=&quot;ground&quot; id=&quot;gr10&quot;></div>
@@ -5245,7 +5244,7 @@ body.sbc .stage{left:0}
   var order=['tree','flower','duck','flower','tree','duck'];
   ['gr3','gr6','gr10'].forEach(function(id,k){var g=document.getElementById(id);if(!g)return;var h='';for(var i=0;i<6;i++){h+='<svg style=&quot;left:'+(i*17+2)+'%&quot;><use href=&quot;#'+order[(i+k*2)%6]+'&quot;/></svg>';}g.innerHTML=h;});
   /* 차트 2: 메뉴 수 */
-  var menu=[[&quot;시작&quot;, 2, &quot;var(--yellow)&quot;], [&quot;월별 가계부&quot;, 7, &quot;var(--purple)&quot;], [&quot;자료&quot;, 1, &quot;var(--mint)&quot;]];
+  var menu=[[&quot;시작&quot;, 2, &quot;var(--yellow)&quot;], [&quot;월별 가계부&quot;, 6, &quot;var(--purple)&quot;], [&quot;자료&quot;, 1, &quot;var(--mint)&quot;]];
   var c2='';menu.forEach(function(m,i){c2+='<div class=&quot;bar&quot;><em class=&quot;pop-fade&quot; style=&quot;--i:'+i+'&quot;>'+m[1]+'</em><i class=&quot;pop&quot; style=&quot;--i:'+i+';height:'+(m[1]*16)+'px;background:'+m[2]+'&quot;></i><span>'+m[0]+'</span></div>';});
   document.getElementById('c2').innerHTML=c2;
   /* 목차 */
@@ -20480,9 +20479,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     { q: '지출을 대분류·소분류로 나눠 보려면?', view: 'expense-detail', page: 7, kw: ['지출', '대분류', '소분류', '드릴'],
       a: '지출 상세에서 주머니, 구분_0, 구분_1, 내용 순서로 내려가며 확인합니다. 수입 상세와 이체 상세도 같은 방식입니다.' },
     { q: '특정 월의 거래 내역은 어디서 보나요?', view: 'raw', page: 8, kw: ['거래', '내역', '월별', 'raw'],
-      a: 'RAW DATA 화면에서 열 필터와 정렬로 원하는 거래를 찾습니다. 챗봇에 “2026년 5월 지출”처럼 물어도 됩니다.' },
-    { q: '분류 기준은 어디서 확인하나요?', view: 'classification-guide', page: 8, kw: ['분류', '기준표'],
-      a: '분류 기준표에서 타입, 대분류, 소분류별 금액을 선택한 기간과 소유자 기준으로 확인할 수 있습니다.' },
+      a: '엑셀 DATA 화면에서 열 필터와 정렬로 원하는 거래를 찾습니다. 챗봇에 “2026년 5월 지출”처럼 물어도 됩니다.' },
     { q: '자산·부채·순자산은 어디서 보나요?', view: 'assets', page: 10, kw: ['자산', '부채', '순자산'],
       a: '자산 현황에서 자산, 부채, 순자산과 주식·대출 구성을 봅니다. 앱 화면처럼 보려면 자산_뱅셀을 열어 보세요.' },
     { q: '대출 DSR·LTV는 어떻게 계산하나요?', view: 'loan', page: 11, kw: ['대출', 'dsr', 'ltv'],
@@ -24417,11 +24414,11 @@ body.xlcs-drag{user-select:none}
 </script>
 
 <style id="p22-gone-views">/* GONE_VIEWS_V1: 사이드바에서 삭제한 12개 페이지는 열리지 않는다 */
-#view-bank-assets,#view-assets,#view-invest-loan-status,#view-a6-overview,#view-a6-mix,#view-a6-inv,#view-a6-recon3,#view-invest,#view-loan,#view-llm,#view-videos,#view-score{display:none!important}</style>
+#view-bank-assets,#view-assets,#view-invest-loan-status,#view-a6-overview,#view-a6-mix,#view-a6-inv,#view-a6-recon3,#view-invest,#view-loan,#view-llm,#view-videos,#view-score,#view-classification-guide{display:none!important}</style>
 <script id="p22-gone-guard">
 /* GONE_VIEWS_V1: 저장된 화면 상태 등으로 삭제한 페이지가 열리면 첫 화면으로 돌린다 */
 (() => {
-  const GONE = new Set(['bank-assets', 'assets', 'invest-loan-status', 'a6-overview', 'a6-mix', 'a6-inv', 'a6-recon3', 'invest', 'loan', 'llm', 'videos', 'score']);
+  const GONE = new Set(['bank-assets', 'assets', 'invest-loan-status', 'a6-overview', 'a6-mix', 'a6-inv', 'a6-recon3', 'invest', 'loan', 'llm', 'videos', 'score', 'classification-guide']);
   window.addEventListener('load', () => setTimeout(() => {
     const v = document.querySelector('.view.active')?.id.replace('view-', '');
     if (GONE.has(v)) document.querySelector('button.nav-item[data-view="cashflow-pattern"]')?.click();
