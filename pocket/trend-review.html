@@ -887,6 +887,39 @@ new MutationObserver(sched).observe(document.body,{childList:true,subtree:true,a
 #cb .hd span{display:none !important}#cb .hd b{flex:1;font-size:15px;font-weight:800 !important;color:#fff}#cb .faq button i{color:#405de6 !important;font-weight:900;margin-right:4px}#cb .hd #cbList{font-size:12px !important}
 </style>
 
+<script id="p22-sync-xl">
+/* P22_SYNC_XL: 2-2 화면 안에서는 RAW_8개년과 같은 데이터(p22-xlreview·p22-xlown)를 읽는다. 「RAW DATA」 화면은 없애고 RAW_8개년으로 연결한다 */
+(() => {
+  if (window.parent === window) return;
+  const doc = window.parent.document;
+  const x = doc.getElementById('p22-xlreview'), o = doc.getElementById('p22-xlown'); if (!x || !o) return;
+  const by = new Map(JSON.parse(x.textContent).rows.map((r) => [r.r, r])), own = JSON.parse(o.textContent);
+  FINANCIAL_REVIEW_DATA.forEach((row) => {
+    const src = by.get(row.rowIndex); if (!src || row.isRatio) return;
+    const num = (v) => (typeof v === 'number' ? v : null);
+    if (num(src.v[0]) !== null) row.total = src.v[0];
+    for (let y = 2019; y <= 2026; y++) {
+      const b = (y - 2019) * 13;
+      if (num(src.v[b + 13]) !== null) row.annuals[String(y)] = src.v[b + 13];
+      for (let m = 1; m <= 12; m++) {
+        const k = `${y}-${String(m).padStart(2, '0')}`, v = num(src.v[b + m]);
+        if (v !== null) row.periods[k] = v;
+        if (y === 2026 && v !== null && row.months) row.months[String(m)] = v;
+        const mine = own[row.rowIndex];
+        if (mine && row.own) for (const n of ['성현', '지혜']) (row.own[n] ||= {})[k] = mine[n][(y - 2019) * 12 + m - 1];
+      }
+    }
+  });
+  if (typeof REVIEW_VALUE_CACHE !== 'undefined') REVIEW_VALUE_CACHE = new Map();
+  const go = setPage;
+  setPage = function (id) {
+    if (id === 'review' || id === 'review13') { if (window.p22Synced) doc.querySelector('button.nav-item[data-view="bankdata"]')?.click(); return; }
+    go(id);
+  };
+  if (state.page !== 'review' && state.page !== 'review13') go(state.page);
+  window.p22Synced = true;
+})();
+</script>
 </body>
 <script>
 (()=>{
