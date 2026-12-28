@@ -24202,6 +24202,7 @@ render();
   el.textContent = JSON.stringify(D);
 })();
 </script>
+<style id="xl-r12-css">#xlReviewHost .xl-table.xl-mm td.xl-n{padding-left:2px!important;padding-right:3px!important;letter-spacing:-.5px;font-size:12px!important}</style>
 <style id="xl-font-as-3">
 /* 2-2 재무 리뷰: 표·안내문 글꼴을 3번 엑셀 가계부와 같은 13px 맑은 고딕으로 */
 html body #view-bankdata .xl-wrap .xl-table,html body #view-bankdata .xl-wrap .xl-table th,html body #view-bankdata .xl-wrap .xl-table td,html body #view-bankdata .xl-wrap .xl-table .xl-ytog{font-family:"맑은 고딕","Malgun Gothic",sans-serif!important;font-size:13px!important}
@@ -24349,7 +24350,36 @@ body.xlcs-drag{user-select:none}
     });
     return out;
   }
+  /* XLR_R12: 「월별」 보기에서는 최근 12개월(연도를 고르면 그 해)을 월 열로 보여 준다. 「연도별」 보기는 8개년 표 그대로 */
+  const XLM = JSON.parse(document.getElementById('p22-excel').textContent).months;
+  const monthMode = () => (window.p22Fin?.ym?.() ?? 'm') === 'm';
+  function spanMonths() {
+    const sc = String(window.p22Fin?.scope?.() ?? 'r12');
+    const list = /^\d{4}$/.test(sc) ? XLM.filter((k) => k.startsWith(sc)) : XLM.slice(-12);
+    return list.map((k) => { const y = Number(k.slice(0, 4)), m = Number(k.slice(5, 7)); return { y, m, i: mi(y, m) }; });
+  }
+  const spanLabel = (cl) => (/^\d{4}$/.test(String(window.p22Fin?.scope?.())) ? `${cl[0].y}년 ${cl.length}개월` : `최근 ${cl.length}개월`);
+  const isCum = (r) => String(r.t[0]).includes('누적');
+  /* 누적 순자산의 월 값 = 그 해 말 누적 − 이후 달들의 총계 */
+  function cumAt(r, c) {
+    const total = ROWS[0];
+    let v = Number(r.v[si(c.y)]) || 0;
+    for (let m = c.m + 1; m <= 12; m++) v -= Number(total.v[mi(c.y, m)]) || 0;
+    return v;
+  }
+  const RATIO = { 74: [8, 9], 148: [75, 76], 180: [155, 156], 198: [182, 183] };
+  const sumOf = (r, cl) => (cl.some((c) => typeof r.v[c.i] === 'number') ? cl.reduce((t, c) => t + (Number(r.v[c.i]) || 0), 0) : null);
+  function spanTotal(r, cl) {
+    if (typeof r.v[0] === 'string') return r.v[0];
+    if (String(r.nf).includes('%')) {
+      const q = RATIO[r.r]; if (!q) return null;
+      const top = ROWS.find((x) => x.r === q[0]), inc = ROWS.find((x) => x.r === q[1]);
+      const d = inc && sumOf(inc, cl); return d ? (sumOf(top, cl) || 0) / d : '-';
+    }
+    return sumOf(r, cl);
+  }
   function cols() {
+    if (monthMode()) return spanMonths();
     const list = [];
     YEARS.forEach((y) => {
       if (yOpen.has(y)) for (let m = 1; m <= 12; m++) list.push({ y, m, i: mi(y, m) });
@@ -24360,19 +24390,28 @@ body.xlcs-drag{user-select:none}
   function render() {
     const host = document.getElementById('xlReviewHost'); if (!host) return;
     const cl = cols(); const vis = visibleRows();
+    const mm = monthMode();
+    window.xlRevSpan = mm ? { cis: cl.map((c) => c.i), label: spanLabel(cl) } : null;
     const lefts = { b: 0, c: W.b, d: W.b + W.c, g: W.b + W.c + W.d * 2 };
     const HB = '#DDEBF7';
     const stk = (k, extra = '') => `position:sticky;left:${lefts[k]}px;z-index:3;${extra}`;
     let head = '';
-    head += `<tr class="xl-h1"><th rowspan="3" style="${stk('b', `background:${HB};z-index:6;top:0`)}">대구분</th><th rowspan="3" style="${stk('c', `background:${HB};z-index:6;top:0`)}">중구분</th><th rowspan="3" colspan="2" style="${stk('d', `background:${HB};z-index:6;top:0`)}">상세내역</th><th rowspan="3" style="${stk('g', `background:${HB};z-index:6;top:0`)}">총계</th>`;
+    head += `<tr class="xl-h1"><th rowspan="3" style="${stk('b', `background:${HB};z-index:6;top:0`)}">대구분</th><th rowspan="3" style="${stk('c', `background:${HB};z-index:6;top:0`)}">중구분</th><th rowspan="3" colspan="2" style="${stk('d', `background:${HB};z-index:6;top:0`)}">상세내역</th><th rowspan="3" style="${stk('g', `background:${HB};z-index:6;top:0`)}">${mm ? `합계 ${cl.length}개월` : '총계'}</th>`;
     const yg = [];
     cl.forEach((c) => { const last = yg[yg.length - 1]; if (last && last.y === c.y) last.n++; else yg.push({ y: c.y, n: 1 }); });
+    if (mm) {
+      yg.forEach((g) => { head += `<th colspan="${g.n}" class="xl-yr" style="background:${D.ycol[g.y]}">${g.y}년</th>`; });
+      head += '</tr><tr class="xl-h2">';
+      cl.forEach((c) => { head += `<th rowspan="2" style="background:${c.y === 2026 ? D.mcol[c.m - 1] : D.ycol[c.y]}">${c.m}월</th>`; });
+      head += '</tr><tr class="xl-h3"></tr>';
+    } else {
     yg.forEach((g) => { head += `<th colspan="${g.n}" class="xl-yr" style="background:${D.ycol[g.y]}"><button type="button" class="xl-ytog" data-xl-year="${g.y}" aria-expanded="${yOpen.has(g.y)}" title="${yOpen.has(g.y) ? '월 열 접기' : '월 열 펼치기'}">${yOpen.has(g.y) ? '−' : '+'}</button>${g.y}년</th>`; });
     head += '</tr><tr class="xl-h2">';
     cl.forEach((c) => { head += `<th style="background:${D.ycol[c.y]}">${String(c.y).slice(2)}년</th>`; });
     head += '</tr><tr class="xl-h3">';
     cl.forEach((c) => { head += `<th style="background:${c.m ? (c.y === 2026 ? D.mcol[c.m - 1] : D.ycol[c.y]) : '#000'}">${c.m ? `${c.m}월` : '소계'}</th>`; });
     head += '</tr>';
+    }
     const colgroup = `<colgroup><col data-k="b" style="width:${W.b}px"><col data-k="c" style="width:${W.c}px"><col data-k="d1" style="width:${W.d}px"><col data-k="d2" style="width:${W.d}px"><col data-k="g" style="width:${W.g}px">${cl.map((c) => `<col data-k="${c.y}-${c.m || 'sum'}" style="width:${c.m ? W.m : W.s}px">`).join('')}</colgroup>`;
     const fillCss = (s) => (s && s[0] ? `background:${s[0]};` : '') + (s && s[1] ? `color:${s[1]};` : '') + (s && s[2] ? 'font-weight:700;' : '');
     /* XLR_LEGEND_V1: 총계·①~④ 행 색을 차트 범례(총 소득·근로&사업·주식·부동산) 색에 맞춘다. 대구분은 범례 색 그대로, 나머지 열은 같은 색의 옅은 음영 */
@@ -24395,15 +24434,15 @@ body.xlcs-drag{user-select:none}
       body += `<td class="xl-c" style="${stk('c', fillCss(r.sc))}">${lvl === 1 ? tog : ''}${esc(lab[1])}</td>`;
       body += `<td class="xl-d" colspan="2" style="${stk('d', fillCss(r.sd))}" title="${esc(lab[2])}">${esc(lab[2])}</td>`;
       const nf = r.nf;
-      const g = fmt(r.v[0], nf);
-      body += `<td data-ci="0" class="xl-n${String(nf).includes('%') || !g.t ? '' : ' xl-drill'}${g.neg ? ' neg' : ''}${g.ok ? ' ok' : ''}" style="${stk('g', fillCss(r.sg))}">${esc(g.t)}</td>`;
+      const g = fmt(mm ? (isCum(r) ? '누적 순자산' : spanTotal(r, cl)) : r.v[0], nf);
+      body += `<td data-ci="${mm ? 'R' : 0}" class="xl-n${String(nf).includes('%') || !g.t || (mm && isCum(r)) ? '' : ' xl-drill'}${g.neg ? ' neg' : ''}${g.ok ? ' ok' : ''}" style="${stk('g', fillCss(r.sg))}">${esc(g.t)}</td>`;
       cl.forEach((c) => {
-        const f = fmt(r.v[c.i], nf);
-        body += `<td data-ci="${c.i}" class="xl-n${String(nf).includes('%') || !f.t || f.text ? '' : ' xl-drill'}${f.neg ? ' neg' : ''}${f.ok ? ' ok' : ''}${f.text ? ' txt' : ''}" style="${fillCss(r.sg)}">${esc(f.t)}</td>`;
+        const f = fmt(mm && isCum(r) ? cumAt(r, c) : r.v[c.i], nf);
+        body += `<td data-ci="${c.i}" class="xl-n${String(nf).includes('%') || !f.t || f.text || (mm && isCum(r)) ? '' : ' xl-drill'}${f.neg ? ' neg' : ''}${f.ok ? ' ok' : ''}${f.text ? ' txt' : ''}" style="${fillCss(r.sg)}">${esc(f.t)}</td>`;
       });
       body += '</tr>';
     });
-    host.innerHTML = `<table class="xl-table" style="width:${W.b + W.c + W.d * 2 + W.g + cl.reduce((s, c) => s + (c.m ? W.m : W.s), 0)}px">${colgroup}<thead>${head}</thead><tbody>${body}</tbody></table>`;
+    host.innerHTML = `<table class="xl-table${mm ? ' xl-mm' : ''}" style="width:${W.b + W.c + W.d * 2 + W.g + cl.reduce((s, c) => s + (c.m ? W.m : W.s), 0)}px">${colgroup}<thead>${head}</thead><tbody>${body}</tbody></table>`;
     refit();
   }
   /* 3번 엑셀 가계부와 같이: 월 열이 접혀 있으면 19년~26년을 화면 폭에 맞추고, 표 높이는 화면 아래까지 사용 */
@@ -24412,7 +24451,8 @@ body.xlcs-drag{user-select:none}
     const sl = wrap.scrollLeft, st = wrap.scrollTop;
     const rc = wrap.getBoundingClientRect(), sc = rc.width / wrap.offsetWidth || 1;
     wrap.style.maxHeight = Math.max(320, Math.floor((window.innerHeight - rc.top - 16) / sc)) + 'px';
-    window.xlColSize.fit(wrap, [W.b, W.c, W.d, W.d, W.g, W.m, W.s], yOpen.size > 0);
+    if (monthMode()) window.xlColSize.fit(wrap, [142, 126, 92, 96, 122, W.m, W.s], false);
+    else window.xlColSize.fit(wrap, [W.b, W.c, W.d, W.d, W.g, W.m, W.s], yOpen.size > 0);
     window.xlColSize.apply(wrap);
     wrap.scrollLeft = sl; wrap.scrollTop = st;
     lastW = wrap.clientWidth;
@@ -24425,6 +24465,11 @@ body.xlcs-drag{user-select:none}
     if (wrap && window.ResizeObserver) new ResizeObserver(() => { if (wrap.clientWidth && Math.abs(wrap.clientWidth - lastW) > 2) later(); }).observe(wrap);
   })();
   window.renderXlReview = render;
+  /* RAW_8개년에 들어오면 기본값은 최근 12개월 월별 */
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('button.nav-item[data-view="bankdata"]')) return;
+    setTimeout(() => { window.p22Fin?.setScope?.('r12'); render(); }, 0);
+  });
   document.addEventListener('click', (e) => {
     const t = e.target.closest?.('[data-xl-row]');
     if (t) { const r = Number(t.dataset.xlRow); if (open.has(r)) open.delete(r); else open.add(r); render(); return; }
@@ -24661,13 +24706,14 @@ body.x3-on #x3Host>main.x3-top.content{display:flex!important;flex:none!importan
     stale = DR.n !== FIN.rows.length || Math.abs(DR.s - Math.round(FIN.rows.reduce((a, r) => a + (r[IDX.a] || 0), 0))) > 1;
   }
   function period(ci) {
+    if (ci === 'R') return { label: window.xlRevSpan?.label || '최근 12개월', ok: () => true };
     if (ci === 0) return { label: '19년~26년 전체', ok: () => true };
     const y = 2019 + Math.floor((ci - 1) / 13); const k = (ci - 1) % 13;
     if (k === 12) return { label: `${y}년 전체`, ok: (m) => m.startsWith(String(y)) };
     const key = `${y}-${String(k + 1).padStart(2, '0')}`;
     return { label: `${y}년 ${k + 1}월`, ok: (m) => m === key };
   }
-  function items(r, ci) { return baseItems(r, ci); }
+  function items(r, ci) { return ci === 'R' ? (window.xlRevSpan?.cis || []).flatMap((c) => baseItems(r, c)) : baseItems(r, ci); }
   function baseItems(r, ci) {
     load(); const p = period(ci); const out = [];
     const ov = DR.over[r + ',' + ci];
@@ -24694,7 +24740,8 @@ body.x3-on #x3Host>main.x3-top.content{display:flex!important;flex:none!importan
   function open(r, ci) {
     const row = BY.get(String(r)); if (!row || row.r === 370 || String(row.nf).includes('%')) return;
     load();
-    const cell = typeof row.v[ci] === 'number' ? Math.round(row.v[ci]) : 0;
+    const at = (c) => (typeof row.v[c] === 'number' ? row.v[c] : 0);
+    const cell = Math.round(ci === 'R' ? (window.xlRevSpan?.cis || []).reduce((t, c) => t + at(c), 0) : at(ci));
     const list = stale ? [] : items(r, ci);
     if (!list.length && !cell) return;
     const total = list.reduce((a, o) => a + o.amt, 0);
@@ -24733,7 +24780,7 @@ body.x3-on #x3Host>main.x3-top.content{display:flex!important;flex:none!importan
     if (t.closest('#xlDrillNext')) { st.page += 1; return page(); }
     if (t.closest('#xlDrillRaw')) { close(); document.querySelector('button.nav-item[data-view="raw"]')?.click(); return; }
     const td = t.closest('#xlReviewHost td[data-ci]');
-    if (td) open(Number(td.closest('tr').dataset.r), Number(td.dataset.ci));
+    if (td) open(Number(td.closest('tr').dataset.r), td.dataset.ci === 'R' ? 'R' : Number(td.dataset.ci));
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('xlDrill').hidden) close(); });
   window.xlDrill = { items, open };
