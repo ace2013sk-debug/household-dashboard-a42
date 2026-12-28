@@ -649,7 +649,7 @@ function renderReviewXl(){
   head+=cols.map(c=>{const m=c.type==='month';return`<th style="background:${m?(c.year===2026?XLR3.mcol[c.month-1]:yc(c.year)):'#000'}">${m?`${c.month}월`:c.type==='average'?'월평균':'소계'}</th>`}).join('')+'</tr>';
   const colKeys=['b','c','d1','d2','g',...cols.map(c=>c.type==='month'?`${c.year}-${c.month}`:`${c.year}-${c.type==='average'?'avg':'sum'}`)],colgroup=`<colgroup>${[W.b,W.c,W.d,W.d,W.g,...cols.map(c=>c.type==='month'?W.m:W.s)].map((w,i)=>`<col data-k="${colKeys[i]}" style="width:${w}px">`).join('')}</colgroup>`;
   const tint=(hex,a)=>'#'+[1,3,5].map(k=>Math.round(255-(255-parseInt(hex.slice(k,k+2),16))*a).toString(16).padStart(2,'0')).join('');
-  const LEG={'#3F5EE8':'#405DE6','#E8811A':'#405DE6','#8A36BD':'#E4336F','#0A7142':'#FDAF43'};
+  const LEG={'#3F5EE8':'#405DE6','#E8811A':'#8B3BBE','#8A36BD':'#E4336F','#0A7142':'#FDAF43'};
   const legend=(id,r)=>{const base=id===7?'#0A6B4E':LEG[r.sb&&r.sb[0]];if(!base)return r;const soft=x=>(x&&x[0]&&x[0]!=='#F7F8FA'?[tint(base,r.l===0?0.28:0.11),x[1],x[2]]:x);return{...r,sb:[base,base==='#FDAF43'?'#1F2A44':'#FFFFFF',1],sc:soft(r.sc),sd:soft(r.sd),sg:soft(r.sg)}};
   const css=(s,imp='')=>(s&&s[0]?`background:${s[0]}${imp};`:'')+(s&&s[1]?`color:${s[1]};`:'')+(s&&s[2]?'font-weight:700;':'');
   const total7=REVIEW_ROW_MAP.get(7);
