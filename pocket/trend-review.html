@@ -2256,6 +2256,10 @@ html body #RAW_FINANCE_DASHBOARD_V2 main.shell>header.top>.filters{order:1;margi
 html body #RAW_FINANCE_DASHBOARD_V2 main.shell>header.top>.topline>.source{order:2;margin:0 0 0 auto!important;white-space:nowrap;flex:0 0 auto}
 </style>
 <!--TOPBAR-END-->
+<style id="p22-no-raw-head">/* P22_NO_RAW_HEAD: RAW DATA 화면의 제목·설명 줄 삭제 */
+html body #RAW_FINANCE_DASHBOARD_V2 section.page[data-page="review13"]>.page-head,html body #RAW_FINANCE_DASHBOARD_V2 section.page[data-page="review"]>.page-head{display:none!important}
+html body #RAW_FINANCE_DASHBOARD_V2 section.page[data-page="review13"]:not([hidden]),html body #RAW_FINANCE_DASHBOARD_V2 section.page[data-page="review"]:not([hidden]){grid-template-rows:minmax(0,1fr)!important}
+</style>
 <style id="chat-btn-unify-a44">/* chat-btn-unify-a44: 4번 사이드바 챗봇 버튼과 동일 (그라데이션 3색, 42px, 💬 + 챗봇, 위쪽 구분선) */
 body .sidebar .chat{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:auto!important;height:42px!important;margin:auto 14px 16px!important;padding:0 11px!important;border:0!important;border-radius:16px!important;background:linear-gradient(135deg,#e1306c,#833ab4,#405de6)!important;color:#fff!important;font:800 13px/1 Pretendard,"Malgun Gothic",sans-serif!important;cursor:pointer!important;box-shadow:none!important}
 html body #RAW_FINANCE_DASHBOARD_V2 .sidebar .chat::before,body .sidebar .chat::before{content:"💬"!important;font-size:16px!important;line-height:1!important}
