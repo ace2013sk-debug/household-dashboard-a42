@@ -19949,7 +19949,9 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     if (pkVLines) for (let i = 1; i <= nm + 1; i += 1) { const lx = padL - 4 + gw * i; g += `<line x1="${lx}" x2="${lx}" y1="${top - 14}" y2="${bot + 12}" stroke="#9ca3af" stroke-width="0.35"></line>`; }
     let netTop = ''; const netBoxes = []; /* 손익(안쪽 막대) 숫자는 맨 마지막에 그려 항상 최상단에 보이게 한다 */
     const drawGroup = (gx, st, sc, label, sum, gkey) => {
-      const lbs = String(label).split('\n'); lbs.forEach((t, li) => { g += `<text x="${gx + gw / 2}" y="${30 - (lbs.length - 1 - li) * 14}" text-anchor="middle" font-size="11.2" font-weight="800" fill="#334155">${t}</text>`; });
+      const lbs = String(label).split('\n'); const hy = /^(20\d{2})년$/.exec(String(label))?.[1]; /* 연도 표식: 누르면 그 해의 월별 화면 */
+      lbs.forEach((t, li) => { g += `<text x="${gx + gw / 2}" y="${30 - (lbs.length - 1 - li) * 14}" text-anchor="middle" font-size="11.2" font-weight="800" fill="#334155">${t}</text>`; });
+      if (hy) g += `<rect class="p22-hy" data-p22hy="${hy}" x="${gx + gw / 2 - 30}" y="14" width="60" height="24" rx="12" role="button" tabindex="0" aria-label="${hy}년 월별 보기"><title>${hy}년 월별 화면 보기</title></rect>`;
       const ext = extOf(st); const placed = [];
       st.forEach(([inc, exp], i) => {
         if (!vis(i)) return;
@@ -20545,6 +20547,14 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     else { if (on.has(y)) on.delete(y); else on.add(y); next = on.size ? YEARS.filter((v) => on.has(v)) : [...YEARS]; }
     pickYears(next, y);
   }, true);
+  const openYear = (e) => {
+    const t = e.target.closest && e.target.closest('[data-p22hy]'); if (!t) return;
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault(); e.stopPropagation();
+    barSingle = true; setScope(t.getAttribute('data-p22hy'));
+  };
+  document.addEventListener('click', openYear);
+  document.addEventListener('keydown', openYear);
   renderScope();
   new MutationObserver(() => { if (!document.getElementById('p22Scope')) renderScope(); }).observe(document.querySelector('main.content') || document.body, { childList: true });
   /* 첫 화면은 이미 뱅셀 데이터로 그려졌으므로 재무 원장으로 다시 그린다 */
@@ -24274,6 +24284,7 @@ html:root:root body:not(#p22-h0):not(#p22-h1) #globalMonthSlicer .period-year-la
 </style>
 <style id="p22-topbar-h">/* 상단 바 버튼 높이를 「최근 12개월」(26px)과 동일하게 */
 html:root:root body:not(#p22-h0):not(#p22-h1) #globalMonthSlicer .period-year-label,html:root:root body:not(#p22-h0):not(#p22-h1) #globalMonthSlicer .slicer-btn,html:root:root body:not(#p22-h0):not(#p22-h1) .month-selection-mode .month-selection-mode-btn,html:root:root body:not(#p22-h0):not(#p22-h1) .slicer-quick-actions .slicer-reset.slicer-reset,html:root:root body:not(#p22-h0):not(#p22-h1) .global-raw-source-buttons .global-raw-source-btn.global-raw-source-btn,html:root:root body:not(#p22-h0):not(#p22-h1) .slicer-actions .settings-open-btn{height:26px!important;min-height:26px!important;max-height:26px!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box!important}</style>
+<style id="p22-hy-css">.p22-hy{fill:transparent;stroke:transparent;cursor:pointer}.p22-hy:hover,.p22-hy:focus-visible{fill:rgba(252,175,69,.18);stroke:#fcaf45;outline:none}</style>
 <style id="p22-no-monthly-btn">#globalPeriodBar button[data-p22y="m"],#x3Host button[data-p22y="m"]{display:none!important}</style>
 <style id="xl-owner-unit-css">#xlReviewHost td.xl-b,#xlReviewHost td.xl-c,#xlReviewHost td.xl-d{cursor:pointer}.xl-unit button[aria-pressed="true"]{background:#1f3a8a!important;color:#fff!important}.xl-unit button{width:auto!important;padding:0 6px!important}.xl-who{margin-left:8px;color:#9a3412}</style>
 <style id="xl-r12-css">#xlReviewHost .xl-table.xl-mm td.xl-n{padding-left:2px!important;padding-right:3px!important;letter-spacing:-.5px;font-size:12px!important}</style>
