@@ -24739,7 +24739,7 @@ body.x3-on #x3Host>main.x3-top.content{display:flex!important;flex:none!importan
   let top, frame, win;
   const $ = (q) => top.querySelector(q);
   const state = () => win && win.rawFinanceState;
-  const latest = () => { const r = win.rawFinanceState.records; let k = ''; for (const x of r) { const m = String(x.date).slice(0, 7); if (m > k && m <= '2026-11') k = m; } return k || '2026-11'; };
+  const latest = () => { const r = win?.rawFinanceState?.records || []; let k = ''; for (const x of r) { const m = String(x.date).slice(0, 7); if (m > k && m <= '2026-11') k = m; } return k || '2026-11'; };
   const on = (el, v) => { if (!el) return; el.classList.toggle('active', !!v); el.classList.toggle('selected', !!v); el.setAttribute('aria-pressed', String(!!v)); };
   let x3Single = false;
   function months(st) {
@@ -24752,7 +24752,8 @@ body.x3-on #x3Host>main.x3-top.content{display:flex!important;flex:none!importan
     if (box.dataset.x3 !== html) { box.dataset.x3 = html; box.innerHTML = html; }
   }
   function paint() {
-    const st = state(); if (!top || !st) return;
+    /* 안쪽 화면이 준비되기 전에도 기본값(8개년 연도별 총액)으로 그려 「최근 12개월」이 잠깐 보이지 않게 한다 */
+    const st = state() || { aggregation: 'yearTotal', year: 'full', owner: 'all' }; if (!top) return;
     const mo = st.aggregation === 'monthly';
     top.querySelectorAll('[data-p22s]').forEach((b) => on(b, b.dataset.p22s === 'r12' && mo && st.year === 'recent'));
     const sel = $('select[data-p22ysel]'); if (sel) { const y = mo && /^\d{4}$/.test(st.year); sel.value = y ? st.year : ''; sel.classList.toggle('active', y); }
@@ -24804,6 +24805,7 @@ body.x3-on #x3Host>main.x3-top.content{display:flex!important;flex:none!importan
   }
   function attach() {
     if (!build()) return;
+    win = frame.contentWindow; paint(); /* 복제 직후 같은 화면 갱신 안에서 상태를 맞춘다 */
     let n = 0;
     const t = setInterval(() => {
       win = frame.contentWindow;
