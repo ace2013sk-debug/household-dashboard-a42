@@ -23890,6 +23890,7 @@ render();
       const WM_FULL = 100;
       const wm = (() => {
         let w = null; try { w = window.p22WorkAll ? window.p22WorkAll() : null; } catch (e) { w = null; }
+        if (!w && document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(render, 0), { once: true }); /* 첫 그리기 때 재무 리뷰 자료가 아직 없으면 다시 그림 */
         const nw = w ? w.nw : 0; const part = !!bsfSelectedSources(); /* 가구 전체 값이므로 한 사람만 선택하면 계산하지 않음 */
         const ok = !part && !!w && w.avg > 0 && nw > 0;
         const why = ok ? '' : part ? '성현·지혜를 모두 선택하면 계산' : !w ? '근로 손익 자료 부족' : w.avg <= 0 ? '월평균 근로 손익이 마이너스라 계산 불가' : '순자산이 마이너스라 계산 불가';
