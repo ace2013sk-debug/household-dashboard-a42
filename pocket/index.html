@@ -20479,6 +20479,18 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     transactionMonthKeySelection = new Set(keys); lastSelectedTransactionMonthKey = keys.at(-1) || ''; transactionSelectionMayBeEmpty = false;
     syncTransactionPeriodPartsFromKeys();
   };
+  /* P22_ONEYEAR_V1: 연도별 총액·월평균에서 한 해만 선택되면 그 해의 월별 화면으로 전환 */
+  /* 연도 화면에서 「단수」를 누르면 연도를 고를 때까지 선택을 유지(최근 연도로 바로 넘어가지 않게) */
+  const baseSetMode = setMonthSelectionMode;
+  setMonthSelectionMode = function (mode) {
+    if (ymActive() && mode === 'single') { monthSelectionMode = 'single'; return; }
+    return baseSetMode.apply(this, arguments);
+  };
+  const baseRefreshTx = refreshTransactionView;
+  refreshTransactionView = function () {
+    if (ymActive() && transactionMonthKeySelection.size === 1) { setScope([...transactionMonthKeySelection][0].slice(0, 4)); return; }
+    return baseRefreshTx.apply(this, arguments);
+  };
   renderScope();
   new MutationObserver(() => { if (!document.getElementById('p22Scope')) renderScope(); }).observe(document.querySelector('main.content') || document.body, { childList: true });
   /* 첫 화면은 이미 뱅셀 데이터로 그려졌으므로 재무 원장으로 다시 그린다 */
