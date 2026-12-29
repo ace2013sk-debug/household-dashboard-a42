@@ -19655,7 +19655,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   const YM_VIEWS = new Set(['overview', 'income-detail', 'expense-detail', 'transfer-detail', 'bankdata']);
   const ymActive = (v = activeView) => ym !== 'm' && YM_VIEWS.has(v);
   /* P22_FULL_VIEWS_V1: 「지출 금액」「엑셀 DATA」는 8개년 상태에서 연 합산 없이 전 기간의 월별 거래를 보여 준다 */
-  const FULL_VIEWS = new Set(['transaction', 'raw']);
+  const FULL_VIEWS = new Set(['transaction', 'raw', 'cashflow-pattern', 'rich-dad']); /* CFP_FULL_DEFAULT_V1 (2026-12-29): 부자 아빠 화면도 8개년 전체 선택이 기본 */
   const fullActive = (v = activeView) => ym !== 'm' && FULL_VIEWS.has(v);
   const NM = ALL.all.reduce((o, m) => { o[m.slice(0, 4)] = (o[m.slice(0, 4)] || 0) + 1; return o; }, {});
   /* 연도 보기는 엑셀 「1.리뷰_26년」에 있는 달까지만 사용한다(이후 예정분 제외) */
@@ -19949,7 +19949,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       });
     });
     /* P22_ANNUAL_ONLY: 엑셀에서 월 칸 없이 연 소계에만 입력한 금액(부동산 시세상승, 과거 주식 실현수익 등)을 연도 보기에 더한다 */
-    if (yv || full) {
+    if ((yv || full) && document.getElementById('p22-xlreview')) { /* 첫 로딩 중에는 아직 없을 수 있어 건너뛰고, 로딩 후 다시 그린다 */
       const R = JSON.parse(document.getElementById('p22-xlreview').textContent).rows;
       const sub = {}; let cur = '';
       R.forEach((x) => {
@@ -20750,6 +20750,9 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   renderDashboard(dashboardData);
   Object.values(typeDrillState).forEach((st) => { st.major = null; st.sub = null; st.subChartMajor = null; });
   setView(activeView);
+  /* CFP_FULL_DEFAULT_V1: 첫 화면(부자 아빠)도 8개년 전체 선택. 뒤에 있는 엑셀 데이터까지 읽힌 다음에 적용한다 */
+  const bootFull = () => { if (!fullActive()) return; apply(dashboardData); renderDashboard(dashboardData); setView(activeView); pickYears([...YEARS]); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootFull); else bootFull();
 })();
 </script>
 <script id="faq-chatbot-script">
