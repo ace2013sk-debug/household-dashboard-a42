@@ -19684,13 +19684,19 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   };
   const LG_KIND = { 'income-detail': '수입', 'expense-detail': '지출', 'transfer-detail': '이체' };
   const lgHidden = { 'income-detail': new Set(), 'expense-detail': new Set(), 'transfer-detail': new Set() };
-  const lgSingle = { 'income-detail': false, 'expense-detail': false, 'transfer-detail': false };
+  const lgSingle = { 'income-detail': true, 'expense-detail': true, 'transfer-detail': true }; /* P22_SINGLE_ONLY: 상세 3화면 카드는 항상 단수 */
   let lgMerge = false; /* 핵심 요약과 같이 기본은 근로·사업 분리 */
   const lgReset = () => { Object.values(lgHidden).forEach((x) => x.clear()); };
   const lgOnly = (view, k) => { lgHidden[view].clear(); LG_ITEMS[view].forEach(([x]) => { if (x !== k && !(k === 'M' && (x === '①' || x === '②'))) lgHidden[view].add(x); }); };
   const lgList = (view) => (lgMerge && view !== 'transfer-detail' ? [['M', '근로&사업', '#405DE6'], ...LG_ITEMS[view].filter(([k]) => k !== '①' && k !== '②')] : LG_ITEMS[view]);
   const lgOff = (view, k) => (k === 'M' ? lgHidden[view].has('①') && lgHidden[view].has('②') : lgHidden[view].has(k));
   let excludeEtc = false;
+  /* P22_SINGLE_ONLY: 항상 주머니 하나만 켠다. 기본은 첫 항목 */
+  const lgForce = (view) => {
+    if (!LG_ITEMS[view]) return;
+    const L = lgList(view); const on = L.filter(([k]) => !lgOff(view, k));
+    if (on.length !== 1) lgOnly(view, (on[0] || L[0])[0]);
+  };
   const sources = () => {
     const map = {};
     visibleRawSheetEntries(dashboardData.rawData || {}).forEach((e) => {
@@ -19752,6 +19758,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   }
   /* 현재 화면(주머니·9번대 필터 포함)에 맞는 원장을 dashboardData에 넣는다 */
   function swap(view) {
+    lgForce(view);
     document.body.classList.toggle('p22-fin', MONTHLY.has(view));
     document.body.classList.toggle('p22-ym', ymActive(view));
     setLabels(MONTHLY.has(view));
@@ -20298,8 +20305,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const H = lgHidden[view]; const single = lgSingle[view];
     const chips = lgList(view).map(([k, lb, col]) => { const off = lgOff(view, k); return `<button type="button" data-lg="${k}" aria-pressed="${!off}" title="${lb} ${off ? '켜기' : '끄기'}" style="display:inline-flex;align-items:center;gap:3px;font:700 10.5px/1 Pretendard,sans-serif;color:${off ? '#aaa' : '#555'};background:none;border:0;padding:2px 2px;cursor:pointer;opacity:${off ? '.45' : '1'};text-decoration:${off ? 'line-through' : 'none'};white-space:nowrap"><i style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</button>`; }).join('');
     const mb = (id, lb, on, c1 = '#F59E0B', c2 = '#B45309') => `<button type="button" data-lgm="${id}" aria-pressed="${on}" style="padding:3px 6px;border-radius:999px;border:1px solid ${c1};font:700 10px/1 Pretendard,sans-serif;cursor:pointer;background:${on ? c1 : '#fff'};color:${on ? '#fff' : c2};white-space:nowrap">${lb}</button>`;
-    return chips + mb('single', '단수', single) + mb('multi', '복수', !single)
-      + mb('all', '모두 선택', !H.size, '#0A6B4E', '#0A6B4E')
+    return chips + mb('single', '단수', single)
       + (view === 'transfer-detail' ? '' : mb('merge', lgMerge ? '근로·사업 분리' : '근로·사업 합치기', lgMerge, '#405DE6', '#405DE6'));
   }
   function lgPlace(card, h, box) {
