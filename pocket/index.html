@@ -4441,9 +4441,8 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
     run();
   }
   ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { addEventListener(t, function () { touched = true; }, { capture: true, passive: true }); });
-  var frame = null, badge = null, log = {};
-  function note(k) { try { log[k] = Math.round(performance.now()); sessionStorage.setItem('p22.snapTiming', JSON.stringify(log)); } catch (e) {} } /* 진단용: 저장 화면 표시 시각(ms) */
-  function drop() { if (frame) note('replaced'); if (frame) frame.remove(); if (badge) badge.remove(); frame = badge = null; h.classList.remove('p22-snap'); }
+  var frame = null, badge = null;
+  function drop() { if (frame) frame.remove(); if (badge) badge.remove(); frame = badge = null; h.classList.remove('p22-snap'); }
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (saved && saved.sig === signature() && !location.hash) {
@@ -4453,8 +4452,8 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
       frame = document.createElement('iframe');
       frame.id = 'p22-snap'; frame.title = '직전 화면'; frame.setAttribute('sandbox', 'allow-same-origin'); frame.setAttribute('tabindex', '-1');
       frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;margin:0;z-index:2147483646;background:#f6f5fb';
-      frame.onload = function () { h.classList.add('p22-snap'); note('loaded'); requestAnimationFrame(function () { requestAnimationFrame(function () { note('painted'); }); }); };
-      note('start'); frame.srcdoc = saved.html;
+      frame.onload = function () { h.classList.add('p22-snap'); };
+      frame.srcdoc = saved.html;
       badge = document.createElement('div');
       badge.setAttribute('role', 'status');
       badge.textContent = '직전 화면입니다 · 최신 자료 계산 중… (잠시 후 클릭 가능)';
