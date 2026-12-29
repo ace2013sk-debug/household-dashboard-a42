@@ -4419,6 +4419,72 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
 </style>
 </head>
 <body>
+<script id="p22-snap-js">
+/* P22_SNAP_V1: 직전에 계산한 첫 화면을 먼저 보여 주고, 계산이 끝나면 실제 화면으로 바꾼다.
+   배포 버전·브라우저 저장값(뱅셀 수정 승인 등)·창 크기 중 하나라도 다르면 저장 화면을 버린다. */
+(function () {
+  var KEY = 'p22.firstScreen.v1', h = document.documentElement, touched = false;
+  function signature() {
+    var keys = [], i, s = '', n = 5381;
+    for (i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k !== KEY) keys.push(k); }
+    keys.sort();
+    for (i = 0; i < keys.length; i++) s += keys[i] + '\u0001' + localStorage.getItem(keys[i]) + '\u0002';
+    for (i = 0; i < s.length; i++) n = ((n << 5) + n + s.charCodeAt(i)) | 0;
+    return document.lastModified + '|' + s.length + '|' + n + '|' + innerWidth + 'x' + innerHeight + 'x' + devicePixelRatio;
+  }
+  function whenReady(fn) {
+    var run = function () {
+      if (!h.classList.contains('p22-boot')) return fn();
+      var mo = new MutationObserver(function () { if (!h.classList.contains('p22-boot')) { mo.disconnect(); fn(); } });
+      mo.observe(h, { attributes: true, attributeFilter: ['class'] });
+    };
+    run();
+  }
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { addEventListener(t, function () { touched = true; }, { capture: true, passive: true }); });
+  var frame = null, badge = null;
+  function drop() { if (frame) frame.remove(); if (badge) badge.remove(); frame = badge = null; h.classList.remove('p22-snap'); }
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && saved.sig === signature() && !location.hash) {
+      var css = document.createElement('style');
+      css.textContent = 'html.p22-snap.p22-boot::before,html.p22-snap.p22-boot::after{display:none}';
+      document.head.appendChild(css);
+      frame = document.createElement('iframe');
+      frame.id = 'p22-snap'; frame.title = '직전 화면'; frame.setAttribute('sandbox', 'allow-same-origin'); frame.setAttribute('tabindex', '-1');
+      frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;margin:0;z-index:2147483646;background:#f6f5fb';
+      frame.onload = function () { h.classList.add('p22-snap'); };
+      frame.srcdoc = saved.html;
+      badge = document.createElement('div');
+      badge.setAttribute('role', 'status');
+      badge.textContent = '직전 화면입니다 · 최신 자료 계산 중… (잠시 후 클릭 가능)';
+      badge.style.cssText = 'position:fixed;right:16px;bottom:12px;z-index:2147483647;padding:7px 14px;border-radius:999px;background:#4b3fb0;color:#fff;font:700 12px/1.4 Pretendard,"Malgun Gothic",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2)';
+      h.appendChild(frame); h.appendChild(badge);
+      whenReady(function () { requestAnimationFrame(function () { requestAnimationFrame(drop); }); });
+      setTimeout(drop, 60000);
+    } else if (saved) localStorage.removeItem(KEY);
+  } catch (e) { drop(); }
+  function capture() {
+    if (touched || location.hash) return;
+    try {
+      var active = document.querySelector('.nav-item.active');
+      if (!active || active.dataset.view !== 'cashflow-pattern') return;
+      var copy = h.cloneNode(true), a = h.querySelectorAll('*'), b = copy.querySelectorAll('*'), gone = [], i;
+      for (i = 0; i < a.length; i++) {
+        var e = a[i], tag = e.tagName;
+        if (tag === 'SCRIPT' || tag === 'TEMPLATE' || tag === 'IFRAME') gone.push(b[i]);
+        else if (tag !== 'STYLE' && !(e instanceof SVGElement) && document.body.contains(e) && getComputedStyle(e).display === 'none') gone.push(b[i]);
+      }
+      gone.forEach(function (x) { x.remove(); });
+      copy.classList.remove('p22-boot', 'p22-snap');
+      var base = document.createElement('base'); base.href = location.href.split('#')[0].split('?')[0];
+      copy.querySelector('head').prepend(base);
+      var html = '<!doctype html>' + copy.outerHTML;
+      if (html.length < 1500000) localStorage.setItem(KEY, JSON.stringify({ sig: signature(), html: html }));
+    } catch (e) {}
+  }
+  addEventListener('load', function () { whenReady(function () { setTimeout(capture, 2500); }); });
+})();
+</script>
   <div class="dashboard-viewport" id="dashboardViewport">
   <div class="app" id="dashboardApp">
     <aside class="sidebar">
