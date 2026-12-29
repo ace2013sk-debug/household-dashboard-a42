@@ -12209,7 +12209,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             barPercentage: series.isTotal ? 1 : typeDetailCategoryBarWidthRatio,
           })),
         },
-        plugins: [overviewHighlightPlugin, barValueLabelPlugin],
+        plugins: [overviewHighlightPlugin, kind === 'transfer' ? p22FitLabelPlugin : barValueLabelPlugin],
         options: chartBase({
           animation: false,
           transitions: { active: { animation: { duration: 0 } } },
@@ -12271,7 +12271,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
               },
             },
             overviewHighlightPlugin: { selectedLabels: detail.focusHighlightLabels || detail.selectedMonthLabels || [] },
-            barValueLabelPlugin: {
+            barValueLabelPlugin: kind === 'transfer' ? false : {
               // DETAIL_FOCUS_LABEL_POSITION_CONTRACT_V1
               lockX: true,
               priorityByMagnitude: true,
@@ -13355,6 +13355,45 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           let name = o.name;
           if (ctx.measureText(name).width > room) { while (name.length > 1 && ctx.measureText(`${name}…`).width > room) name = name.slice(0, -1); name += '…'; }
           ctx.textAlign = 'left'; ctx.fillText(name, 16, y);
+        });
+        ctx.restore();
+      },
+    };
+    /* P22_FITLABEL_V1: 이체 「구분_0 월별」은 항목이 많아, 큰 금액부터 차트 안에 겹치지 않게 놓이는 라벨만 표시한다 */
+    const p22FitLabelPlugin = {
+      id: 'p22FitLabelPlugin',
+      afterDatasetsDraw(chart) {
+        const ctx = chart.ctx, zero = chart.scales.y.getPixelForValue(0);
+        const data = chart.data.datasets;
+        const shown = data.map((d, i) => i).filter((i) => chart.isDatasetVisible(i));
+        const base = (j) => shown.reduce((t, i) => t + (data[i].isTotal ? 0 : Math.abs(Number(data[i].data?.[j]) || 0)), 0) || 1;
+        const items = [];
+        shown.forEach((i) => chart.getDatasetMeta(i).data.forEach((bar, j) => {
+          const v = Number(data[i].data?.[j]) || 0; if (!v || !bar) return;
+          const share = data[i].isTotal ? 1 : Math.abs(v) / base(j);
+          if (share < 0.04) return;
+          items.push({ total: !!data[i].isTotal, v, x: bar.x, top: Math.min(bar.y, zero), color: data[i].backgroundColor, text: `${fmtChartMoney(v)} · ${Math.round(share * 100)}% · ${krw.format(Number(data[i].counts?.[j]) || 0)}건` });
+        }));
+        items.sort((a, b) => (b.total - a.total) || (Math.abs(b.v) - Math.abs(a.v)));
+        /* 막대도 피해야 할 영역으로 둔다 */
+        const boxes = shown.flatMap((i) => chart.getDatasetMeta(i).data.map((b, j) => (Number(data[i].data?.[j]) && b ? { x: b.x, w: b.width || 0, y: (b.y + zero) / 2, h: Math.abs(b.y - zero) } : null))).filter(Boolean);
+        ctx.save(); ctx.font = '600 11px "Pretendard", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        items.forEach((o) => {
+          const w = ctx.measureText(o.text).width + 10, h = 16;
+          let x, y, ok = false;
+          const hit = () => boxes.some((b) => Math.abs(b.x - x) < (b.w + w) / 2 + 2 && Math.abs(b.y - y) < ((b.h ?? h) + h) / 2 + 2);
+          for (const dx of [0, -0.45, 0.45, -0.9, 0.9]) { /* 막대 위가 꽉 차면 옆으로 비켜 놓는다 */
+            x = Math.max(w / 2 + 2, Math.min(chart.width - w / 2 - 2, o.x + dx * w));
+            y = o.top - 6 - h / 2;
+            while (y - h / 2 >= 2 && hit()) y -= 2;
+            if (y - h / 2 >= 2) { ok = true; break; }
+          }
+          if (!ok) return; /* 자리가 없으면 표시하지 않는다 */
+          boxes.push({ x, y, w, h });
+          ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h / 2, w, h, 5); else ctx.rect(x - w / 2, y - h / 2, w, h);
+          ctx.fillStyle = o.total ? o.color : 'rgba(255,255,255,.96)'; ctx.fill();
+          ctx.lineWidth = 1; ctx.strokeStyle = o.color; ctx.stroke();
+          ctx.fillStyle = o.total ? '#fff' : '#334155'; ctx.fillText(o.text, x, y);
         });
         ctx.restore();
       },
