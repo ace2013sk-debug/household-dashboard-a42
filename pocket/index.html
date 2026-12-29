@@ -11203,10 +11203,17 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       return fallback;
     }
 
+    function p22GroupByMonth(rows, keyOf) {
+      const map = new Map();
+      rows.forEach((row) => { const key = keyOf(row); const list = map.get(key); if (list) list.push(row); else map.set(key, [row]); });
+      return map;
+    }
+
     function summarizeTransactionRecords(records) {
       const monthKeys = Array.from(new Set(records.map((row) => row.monthKey))).filter(Boolean).sort();
-      const income = monthKeys.map((monthKey) => records.filter((row) => row.monthKey === monthKey && row.group === '근로/주수입').reduce((sum, row) => sum + row.amount, 0));
-      const spend = monthKeys.map((monthKey) => Math.max(records.filter((row) => row.monthKey === monthKey && ['생활소비', '생활소비 환급'].includes(row.group)).reduce((sum, row) => sum - row.amount, 0), 0));
+      const monthRows = p22GroupByMonth(records, (row) => row.monthKey);
+      const income = monthKeys.map((monthKey) => (monthRows.get(monthKey) || []).filter((row) => row.group === '근로/주수입').reduce((sum, row) => sum + row.amount, 0));
+      const spend = monthKeys.map((monthKey) => Math.max((monthRows.get(monthKey) || []).filter((row) => ['생활소비', '생활소비 환급'].includes(row.group)).reduce((sum, row) => sum - row.amount, 0), 0));
       const spendRows = records.filter((row) => row.group === '생활소비' && row.outflow > 0);
       const totalIncome = income.reduce((sum, value) => sum + value, 0);
       const totalSpend = spend.reduce((sum, value) => sum + value, 0);
@@ -12414,10 +12421,14 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         const monthKey = row.monthKey || monthKeyFromParts(row.year, row.month);
         return monthKeySet.has(monthKey);
       });
-      const typeRows = (typeLabel) => records.filter((row) => normalize(row?.type || '') === typeLabel);
+      /* P22_PERF_V1: 유형·월 분류를 한 번만 계산해 재사용 */
+      const typeCache = new Map();
+      const typeRows = (typeLabel) => { let rows = typeCache.get(typeLabel); if (!rows) { rows = records.filter((row) => normalize(row?.type || '') === typeLabel); typeCache.set(typeLabel, rows); } return rows; };
+      const monthCache = new Map();
+      const typeMonthRows = (typeLabel, monthKey) => { let byKey = monthCache.get(typeLabel); if (!byKey) { byKey = p22GroupByMonth(typeRows(typeLabel), (row) => row.monthKey || monthKeyFromParts(row.year, row.month)); monthCache.set(typeLabel, byKey); } return byKey.get(monthKey) || []; };
       const sumSigned = (rows) => rows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
-      const incomeForMonth = (monthKey) => Math.max(0, Math.round(sumSigned(typeRows('수입').filter((row) => (row.monthKey || monthKeyFromParts(row.year, row.month)) === monthKey))));
-      const expenseForMonth = (monthKey) => Math.max(0, Math.round(-sumSigned(typeRows('지출').filter((row) => (row.monthKey || monthKeyFromParts(row.year, row.month)) === monthKey))));
+      const incomeForMonth = (monthKey) => Math.max(0, Math.round(sumSigned(typeMonthRows('수입', monthKey))));
+      const expenseForMonth = (monthKey) => Math.max(0, Math.round(-sumSigned(typeMonthRows('지출', monthKey))));
       const monthly = (monthKeys.length ? monthKeys : allMonthKeys).map((monthKey) => {
         const income = incomeForMonth(monthKey);
         const expense = expenseForMonth(monthKey);
@@ -12898,7 +12909,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       }
       const records = filteredTransactionRecords(data);
       const monthKeys = Array.from(new Set(records.map((row) => row.monthKey))).filter(Boolean).sort();
-      const byMonth = (filter, valueFn) => monthKeys.map((monthKey) => records.filter((row) => row.monthKey === monthKey && filter(row)).reduce((sum, row) => sum + valueFn(row), 0));
+      const monthRows = p22GroupByMonth(records, (row) => row.monthKey);
+      const byMonth = (filter, valueFn) => monthKeys.map((monthKey) => (monthRows.get(monthKey) || []).filter(filter).reduce((sum, row) => sum + valueFn(row), 0));
       const transactionIncome = byMonth((row) => row.group === '근로/주수입', (row) => row.amount);
       const income = transactionIncome;
       const spend = byMonth((row) => ['생활소비', '생활소비 환급'].includes(row.group), (row) => -row.amount).map((value) => Math.max(value, 0));
@@ -12911,7 +12923,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const noSpend = monthKeys.map((monthKey) => {
         const [year, month] = monthKey.split('-').map(Number);
         const days = year && month ? new Date(year, month, 0).getDate() : 30;
-        const spendDays = new Set(records.filter((row) => row.monthKey === monthKey && row.group === '생활소비' && row.outflow > 0).map((row) => String(row.date || '').slice(-2)));
+        const spendDays = new Set((monthRows.get(monthKey) || []).filter((row) => row.group === '생활소비' && row.outflow > 0).map((row) => String(row.date || '').slice(-2)));
         return Math.max(0, days - spendDays.size);
       });
       const totalSalary = income.reduce((sum, value) => sum + value, 0);
