@@ -12339,15 +12339,16 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             counts: subItems.map((item) => Number(item.count) || 0),
             backgroundColor: subItems.map((item, index) => subCategoryColor(item.name, index)),
             preserveColors: true,
-            ...(kind === 'expense' ? { p22NoSliceLabels: true, p22Total: subCenterTotal, p22Sign: expenseSignMode === 'raw' ? -1 : 1 } : {}),
+            p22NoSliceLabels: true,
+            p22Total: subCenterTotal,
+            ...(kind === 'expense' ? { p22Sign: expenseSignMode === 'raw' ? -1 : 1 } : { p22CenterText: fmtMoney(subCenterTotal) }),
             borderWidth: 6,
             borderColor: '#fff',
             hoverOffset: 0,
             spacing: 2,
           }],
         },
-        /* 지출 상세 도넛: 라벨 겹침 방지(들어갈 때만 안쪽 표기) */
-        plugins: kind === 'expense' ? [p22NwDonutPlugin] : [doughnutOuterLabelPlugin, doughnutCenterTextPlugin],
+        plugins: [p22SubDonutPlugin],
         options: typeDetailSubDoughnutOptions({
           cutout: '52%',
           layout: { padding: { top: 18, right: 108, bottom: 18, left: 108 } },
@@ -13301,6 +13302,63 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       if (n && Math.abs(n) < 5000000) return `${Math.round(n / 10000).toLocaleString('ko-KR')}만원`;
       return `${(n / 100000000).toFixed(1)}억원`;
     }
+    /* P22_SUBDONUT_LIST_V1: 「구분_1 월별」 도넛. 좁은 카드에서 라벨이 겹치지 않도록 도넛은 위, 항목 목록은 아래에 그린다 */
+    const p22SubDonutPlugin = {
+      id: 'p22SubDonutPlugin',
+      beforeLayout(chart) {
+        const n = chart.data.labels?.length || 0;
+        const legend = Math.max(0, Math.min(n * 16 + 8, chart.height - 150));
+        chart.$p22Legend = legend;
+        chart.options.layout.padding = { top: 8, right: 8, bottom: legend + 4, left: 8 };
+      },
+      afterDatasetsDraw(chart) {
+        const meta = chart.getDatasetMeta(0), ds = chart.data.datasets[0], ctx = chart.ctx;
+        const first = meta.data.find(Boolean); if (!first) return;
+        const unit = p22DonutUnit[chart.canvas.id] || 'eok';
+        const values = ds.data.map((v) => Number(v) || 0), sum = values.reduce((a, b) => a + b, 0); if (!sum) return;
+        const money = (i) => p22DonutMoney(ds.p22Sign ? values[i] * ds.p22Sign : Number(ds.actualValues?.[i]) || 0, unit);
+        const pct = (v) => `${(v / sum * 100).toFixed(1)}%`;
+        const font = (px, weight = 600) => `${weight} ${px}px "Pretendard", sans-serif`;
+        const R = first.outerRadius, r = first.innerRadius;
+        ctx.save(); ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.textAlign = 'center';
+        meta.data.forEach((arc, i) => {
+          if (!values[i] || !chart.getDataVisibility(i)) return;
+          const angle = (arc.startAngle + arc.endAngle) / 2, span = arc.endAngle - arc.startAngle, mid = (R + r) / 2;
+          ctx.font = font(10);
+          const t = pct(values[i]), w = ctx.measureText(t).width;
+          if (w + 4 > R - r || span * mid < w + 4) return; /* 조각에 다 들어갈 때만 */
+          const x = arc.x + Math.cos(angle) * mid, y = arc.y + Math.sin(angle) * mid;
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15,23,42,.6)'; ctx.strokeText(t, x, y); ctx.fillStyle = '#fff'; ctx.fillText(t, x, y);
+        });
+        const total = Number(ds.p22Total) || 0;
+        const center = ds.p22CenterText || p22DonutMoney(total, unit);
+        let size = 18; ctx.font = font(size, 700);
+        while (size > 8 && ctx.measureText(center).width > r * 1.7) { size -= 1; ctx.font = font(size, 700); }
+        ctx.fillStyle = total < 0 ? '#e11d48' : '#0f172a'; ctx.fillText(center, first.x, first.y);
+        const legend = chart.$p22Legend || 0;
+        const items = values.map((v, i) => ({ i, v })).filter((o) => o.v && chart.getDataVisibility(o.i)).sort((a, b) => b.v - a.v);
+        const fitRows = Math.floor((legend - 4) / 12); if (fitRows < 1) { ctx.restore(); return; }
+        let rows = items.map((o) => ({ color: ds.backgroundColor[o.i], name: String(chart.data.labels[o.i]), value: `${money(o.i)} · ${pct(o.v)}` }));
+        if (rows.length > fitRows) {
+          const rest = items.slice(fitRows - 1);
+          const restValue = rest.reduce((a, o) => a + o.v, 0);
+          const restMoney = rest.reduce((a, o) => a + (ds.p22Sign ? o.v * ds.p22Sign : Number(ds.actualValues?.[o.i]) || 0), 0);
+          rows = rows.slice(0, fitRows - 1).concat({ color: '#a0a7b5', name: `그 외 ${rest.length}개`, value: `${p22DonutMoney(restMoney, unit)} · ${pct(restValue)}` });
+        }
+        const lh = Math.min(16, (legend - 4) / rows.length), px = lh < 14 ? 10 : 11;
+        const top = chart.height - legend;
+        rows.forEach((o, k) => {
+          const y = top + lh * (k + 0.5);
+          ctx.fillStyle = o.color; ctx.beginPath(); ctx.arc(8, y, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.font = font(px); ctx.textAlign = 'right'; ctx.fillStyle = '#334155'; ctx.fillText(o.value, chart.width - 4, y);
+          const room = chart.width - 4 - ctx.measureText(o.value).width - 8 - 16;
+          let name = o.name;
+          if (ctx.measureText(name).width > room) { while (name.length > 1 && ctx.measureText(`${name}…`).width > room) name = name.slice(0, -1); name += '…'; }
+          ctx.textAlign = 'left'; ctx.fillText(name, 16, y);
+        });
+        ctx.restore();
+      },
+    };
     const p22NwDonutPlugin = {
       id: 'p22NwDonutPlugin',
       afterDatasetsDraw(chart) {
@@ -20305,7 +20363,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     const H = lgHidden[view]; const single = lgSingle[view];
     const chips = lgList(view).map(([k, lb, col]) => { const off = lgOff(view, k); return `<button type="button" data-lg="${k}" aria-pressed="${!off}" title="${lb} ${off ? '켜기' : '끄기'}" style="display:inline-flex;align-items:center;gap:3px;font:700 10.5px/1 Pretendard,sans-serif;color:${off ? '#aaa' : '#555'};background:none;border:0;padding:2px 2px;cursor:pointer;opacity:${off ? '.45' : '1'};text-decoration:${off ? 'line-through' : 'none'};white-space:nowrap"><i style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</button>`; }).join('');
     const mb = (id, lb, on, c1 = '#F59E0B', c2 = '#B45309') => `<button type="button" data-lgm="${id}" aria-pressed="${on}" style="padding:3px 6px;border-radius:999px;border:1px solid ${c1};font:700 10px/1 Pretendard,sans-serif;cursor:pointer;background:${on ? c1 : '#fff'};color:${on ? '#fff' : c2};white-space:nowrap">${lb}</button>`;
-    return chips + mb('single', '단수', single)
+    return chips
       + (view === 'transfer-detail' ? '' : mb('merge', lgMerge ? '근로·사업 분리' : '근로·사업 합치기', lgMerge, '#405DE6', '#405DE6'));
   }
   function lgPlace(card, h, box) {
