@@ -24485,7 +24485,23 @@ body.xlcs-drag{user-select:none}
     const s = load(h.wrap); delete s[h.col.dataset.k]; save(h.wrap, s);
     h.col.style.width = (parseFloat(h.col.dataset.auto) || px(h.col)) + 'px'; layout(h.t);
   }, true);
-  window.xlColSize = { apply, fit, layout };
+  /* P22_SQUEEZE: 저장 너비나 열 추가로 표가 화면보다 넓으면 줄여서 잘리는 열이 없게 한다(기간 열 → 앞 5개 열 → 기간 열 순) */
+  function squeeze(wrap) {
+    const t = wrap && wrap.querySelector('.xl-table'); if (!t) return;
+    const cols = colsOf(t), avail = wrap.clientWidth - 2, head = cols.slice(0, 5), per = cols.slice(5);
+    const sum = (a) => a.reduce((n, c) => n + px(c), 0);
+    const scale = (a, to) => { const now = sum(a); if (now > to) a.forEach((c) => { c.style.width = Math.floor(px(c) * to / now) + 'px'; }); };
+    t.classList.remove('xl-tight');
+    if (avail < 300 || !per.length) return;
+    if (sum(cols) > avail) {
+      scale(per, Math.max(per.length * 96, avail - sum(head)));
+      if (sum(cols) > avail) scale(head, Math.max(sum(head) * 0.62, avail - sum(per)));
+      if (sum(cols) > avail) scale(per, Math.max(per.length * 60, avail - sum(head)));
+      layout(t);
+    }
+    if (per.some((c) => px(c) < 98)) t.classList.add('xl-tight');
+  }
+  window.xlColSize = { apply, fit, layout, squeeze };
 })();
 </script>
 <script>
@@ -24494,7 +24510,8 @@ body.xlcs-drag{user-select:none}
   const D = JSON.parse(document.getElementById('p22-xlreview').textContent);
   const ROWS = D.rows;
   ROWS.forEach((r) => { if (r.r > 350 && r.r <= 357) r.l = 1; }); /* P22_CHECKFOLD: 합계 대조 하위 행은 [+]로 펼침 */
-  const YEARS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+  const YEARS = Array.from({ length: Math.floor((ROWS[0].v.length - 1) / 13) }, (_, i) => 2019 + i); /* P22_YEARS_AUTO */
+  YEARS.forEach((y) => { if (!D.ycol[y]) D.ycol[y] = '#4b5563'; });
   const yOpen = new Set();
   const open = new Set();
   const W = { b: 112, c: 150, d: 103, g: 150, m: 116, s: 150 }; // d: 상세내역(2열 병합) 한 칸 너비
@@ -24517,7 +24534,7 @@ body.xlcs-drag{user-select:none}
     if (!name) return ROWS;
     const make = (months) => {
       const v = [0];
-      for (let y = 0; y < 8; y++) { const part = months.slice(y * 12, y * 12 + 12); const t = part.reduce((a, b) => a + b, 0); v.push(...part, t); v[0] += t; }
+      for (let y = 0; y < YEARS.length; y++) { const part = months.slice(y * 12, y * 12 + 12); const t = part.reduce((a, b) => a + b, 0); v.push(...part, t); v[0] += t; }
       return v;
     };
     const own = new Map();
@@ -24637,9 +24654,10 @@ body.xlcs-drag{user-select:none}
       const h = Math.round((r.l === 0 && /^(7|8|75|155|182|200|210|350|358|359|371)$/.test(String(r.r)) ? 21.95 : 18) * 4 / 3);
       const lab = r.t; const lvl = r.l;
       body += `<tr class="xl-r l${lvl}" data-r="${r.r}" style="height:${h}px">`;
-      body += `<td class="xl-b" style="${stk('b', fillCss(r.sb))}">${lvl === 0 ? tog : ''}${esc(lab[0])}</td>`;
-      body += `<td class="xl-c" style="${stk('c', fillCss(r.sc))}">${lvl === 1 ? tog : ''}${esc(lab[1])}</td>`;
-      body += `<td class="xl-d" colspan="2" style="${stk('d', fillCss(r.sd))}" title="${esc(lab[2])}">${esc(lab[2])}</td>`;
+      const pick = (name, always) => (name && r.r < 358 ? ` data-p22pick title="${esc(name)} 기간별 차트 보기"` : always ? ` title="${esc(name)}"` : '');
+      body += `<td class="xl-b"${pick(lab[0])} style="${stk('b', fillCss(r.sb))}">${lvl === 0 ? tog : ''}${esc(lab[0])}</td>`;
+      body += `<td class="xl-c"${pick(lab[1])} style="${stk('c', fillCss(r.sc))}">${lvl === 1 ? tog : ''}${esc(lab[1])}</td>`;
+      body += `<td class="xl-d" colspan="2"${pick(lab[2], true)} style="${stk('d', fillCss(r.sd))}">${lvl >= 2 ? tog : ''}${esc(lab[2])}</td>`;
       const nf = r.nf;
       const g = fmt(mm ? (isCum(r) ? '누적 순자산' : spanTotal(r, cl)) : r.v[0], nf);
       body += `<td data-ci="${mm ? 'R' : 0}" class="xl-n${String(nf).includes('%') || !g.t || (mm && isCum(r)) ? '' : ' xl-drill'}${g.neg ? ' neg' : ''}${g.ok ? ' ok' : ''}" style="${stk('g', fillCss(r.sg))}">${esc(g.t)}</td>`;
@@ -24662,6 +24680,7 @@ body.xlcs-drag{user-select:none}
     if (monthMode()) window.xlColSize.fit(wrap, [142, 126, 92, 96, 122, W.m, W.s], false);
     else window.xlColSize.fit(wrap, [W.b, W.c, W.d, W.d, W.g, W.m, W.s], yOpen.size > 0);
     window.xlColSize.apply(wrap);
+    if (monthMode() || !yOpen.size) window.xlColSize.squeeze(wrap);
     wrap.scrollLeft = sl; wrap.scrollTop = st;
     lastW = wrap.clientWidth;
   }
@@ -24718,10 +24737,15 @@ body.xlcs-drag{user-select:none}
 <style id="p22-rawchart-css">
 #p22RawChart{margin-top:10px;height:clamp(330px,46vh,460px);display:flex;flex-direction:column;border:1px solid #e5e7eb;border-radius:14px;background:#fff;overflow:hidden}
 #p22RawChart[hidden]{display:none}
-#p22RawChart .p22rc-bar{display:flex;align-items:center;gap:8px;padding:6px 10px;font:800 13px/1 Pretendard,sans-serif;color:#1f2a44}
-#p22RawChart .p22rc-bar b{margin-right:auto}
-#p22RawChart .p22rc-bar button{padding:5px 12px;border-radius:999px;border:1px solid #d1d5db;background:#fff;color:#4b5563;font:700 12px/1 Pretendard,sans-serif;cursor:pointer}
-#p22RawChart .p22rc-bar button[aria-pressed="true"]{background:#405DE6;border-color:#405DE6;color:#fff}
+#p22RawChart{position:relative}
+#p22RawChart.p22rc-loading iframe{visibility:hidden}
+#p22RawChart.p22rc-loading::before{content:"차트를 불러오는 중입니다…";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 13px/1 Pretendard,sans-serif;color:#6b7280}
+#xlReviewHost td[data-p22pick]{cursor:pointer}
+#xlReviewHost td.xl-c[data-p22pick]:hover,#xlReviewHost td.xl-d[data-p22pick]:hover{background:#fff4e5!important;color:#a85d00!important}
+#xlReviewHost td.xl-b[data-p22pick]:hover{filter:brightness(1.12)}
+#xlReviewHost td[data-p22pick]:hover::after{content:"↗";margin-left:5px;color:#ff9c34;font-size:11px;font-weight:700}
+#xlReviewHost td.xl-b[data-p22pick]:hover::after{position:absolute;right:3px;top:50%;margin-top:-6px;line-height:12px}
+html body #view-bankdata .xl-wrap .xl-table.xl-tight td.xl-n{font-size:11.5px!important;letter-spacing:-.4px;padding-left:2px!important;padding-right:3px!important}
 #p22RawChart iframe{flex:1 1 0;min-height:0;width:100%;border:0;background:#fff}
 #xlReviewHost td.p22rc-on{box-shadow:inset 0 0 0 2px #f59e0b}
 </style>
@@ -24737,7 +24761,27 @@ body.xlcs-drag{user-select:none}
     + 'html body #RAW_FINANCE_DASHBOARD_V2 main.shell>header.top.p22rc-hide,html body #RAW_FINANCE_DASHBOARD_V2 .p22rc-hide{display:none!important}.p22rc-fill{display:flex!important;flex-direction:column!important;height:100%!important;max-height:none!important;min-height:0!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;overflow:hidden!important}'
     + '.p22rc-chart{display:flex!important;flex-direction:column!important;height:100%!important;max-height:none!important;min-height:0!important;width:100%!important;margin:0!important;border:0!important;box-shadow:none!important;padding:2px 12px 8px!important}';
   /* 차트 카드만 남기고 그 밖의 형제 요소는 숨긴다(다시 그려질 때마다 적용) */
+  function close() { panel.hidden = true; mark(); window.p22XlRefit?.(); }
+  function toggleMulti() {
+    const st = win()?.rawFinanceState; if (!ready || !st) return;
+    st.reviewItemMultiSelect = !st.reviewItemMultiSelect;
+    if (!st.reviewItemMultiSelect && st.reviewSelections?.length > 1) { const [first] = st.reviewSelections; st.reviewSelections = []; st.reviewSelection = null; queue.push([first.rowIndex, first.level]); }
+    run();
+  }
+  /* 닫기·중복 선택 버튼은 차트 도구 모음(단위·막대·누적)의 왼쪽에 둔다. 닫기가 맨 왼쪽 */
+  function tools() {
+    const d = frame?.contentDocument; const box = d?.querySelector('[data-chart-mode-controls="reviewItemTrend"]'); if (!box) return;
+    let c = box.querySelector('[data-rc="close"]'), n = box.querySelector('[data-rc="multi"]');
+    if (!c || !n) {
+      const make = (rc, label, fn) => { const b = d.createElement('button'); b.type = 'button'; b.className = 'chart-mode-button'; b.dataset.rc = rc; b.textContent = label; b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); return b; };
+      c = make('close', '닫기', close); n = make('multi', '중복 선택', toggleMulti);
+    }
+    if (box.children[0] !== c || box.children[1] !== n) box.prepend(c, n); /* 단위 버튼이 나중에 앞에 붙어도 닫기가 맨 왼쪽 */
+    const m = box.querySelector('[data-rc="multi"]'); const on = String(!!win()?.rawFinanceState?.reviewItemMultiSelect);
+    if (m.getAttribute('aria-pressed') !== on) m.setAttribute('aria-pressed', on);
+  }
   function trim() {
+    tools();
     const d = frame?.contentDocument; const card = d?.getElementById('reviewItemTrend')?.closest('.panel'); if (!card || card.classList.contains('p22rc-chart')) return;
     card.classList.add('p22rc-chart');
     for (let n = card; n && n !== d.body; n = n.parentElement) {
@@ -24766,7 +24810,7 @@ body.xlcs-drag{user-select:none}
     if (!panel || panel.hidden) return;
     const col = { major: 'xl-b', middle: 'xl-c', detail: 'xl-d' };
     sel.forEach((x) => document.querySelector(`#xlReviewHost tr[data-r="${Number(x.rowIndex)}"] td.${col[x.level]}`)?.classList.add('p22rc-on'));
-    const m = panel.querySelector('[data-rc="multi"]'); if (m) m.setAttribute('aria-pressed', String(!!st?.reviewItemMultiSelect));
+    tools();
   }
   function run() {
     const w = win(); if (!ready || !w) return;
@@ -24776,18 +24820,10 @@ body.xlcs-drag{user-select:none}
   function boot() {
     const art = document.querySelector('#view-bankdata article'); if (!art) return false;
     panel = document.createElement('div'); panel.id = 'p22RawChart';
-    panel.innerHTML = '<div class="p22rc-bar"><b>선택 항목 차트</b><button type="button" data-rc="multi" aria-pressed="false">중복 선택</button><button type="button" data-rc="close">닫기</button></div><iframe title="선택 항목 차트"></iframe>';
+    panel.innerHTML = '<iframe title="선택 항목 차트"></iframe>'; panel.classList.add('p22rc-loading');
     art.appendChild(panel); frame = panel.querySelector('iframe');
     const host = document.getElementById('xlReviewHost');
     if (host) new MutationObserver(() => mark()).observe(host, { childList: true, subtree: true }); /* 표가 다시 그려져도 선택 표시 유지 */
-    panel.addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-rc]'); if (!b) return;
-      if (b.dataset.rc === 'close') { panel.hidden = true; mark(); window.p22XlRefit?.(); return; }
-      const st = win()?.rawFinanceState; if (!ready || !st) return;
-      st.reviewItemMultiSelect = !st.reviewItemMultiSelect;
-      if (!st.reviewItemMultiSelect && st.reviewSelections?.length > 1) { const [first] = st.reviewSelections; st.reviewSelections = []; st.reviewSelection = null; queue.push([first.rowIndex, first.level]); }
-      run();
-    });
     frame.srcdoc = JSON.parse(document.getElementById('p22-x3-doc').textContent);
     const t0 = Date.now();
     timer = setInterval(() => {
@@ -24799,11 +24835,13 @@ body.xlcs-drag{user-select:none}
           w.p22LastKey = window.p22WorkAll?.()?.keys?.at(-1); /* 자료가 없는 달(0)은 그리지 않는다: RAW 표와 같은 기간 */
           const st = w.rawFinanceState; st.reviewSelections = []; st.reviewSelection = null; st.reviewItemMultiSelect = false;
           w.rawFinanceApp.setPage('reviewItem'); sync(); run();
-          new w.MutationObserver(trim).observe(d.body, { childList: true, subtree: true });
+          /* 항목을 모두 해제하면 도구 모음이 사라지므로 영역을 닫는다 */
+          new w.MutationObserver(() => { trim(); if (!panel.hidden && !queue.length && !(w.rawFinanceState.reviewSelections || []).length) close(); }).observe(d.body, { childList: true, subtree: true });
+          setTimeout(() => { trim(); panel.classList.remove('p22rc-loading'); }, 250); /* 기본 화면(도넛)이 보이지 않도록 정리 후 표시 */
           return;
         }
       }
-      if (Date.now() - t0 > 180000) clearInterval(timer);
+      if (Date.now() - t0 > 180000) { clearInterval(timer); panel.hidden = true; window.p22XlRefit?.(); }
     }, 200);
     return true;
   }
