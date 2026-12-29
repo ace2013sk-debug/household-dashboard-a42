@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <script>/* POCKET_SEED_V1: 2-2 주머니 가계부는 저장 공간을 2번과 분리한다. 최초 1회만 2번의 설정을 복사 */
-  (function(){try{var L=localStorage;if(L.getItem('p22.seeded'))return;var cp=function(a,b){try{var v=L.getItem(a);if(v!==null&&L.getItem(b)===null)L.setItem(b,v)}catch(e){}};['householdDashboard.profilePhoto', 'householdDashboard.familyPhoto', 'householdDashboard.numberFormatMode', 'householdDashboard.expenseSignMode', 'householdDashboard.yearBoundaryLineColor', 'householdDashboard.investmentChartMode', 'bsf.gold.v1', 'bsf.accbase.v1', 'bsf.settings.v1', 'bsf.dict.v1'].forEach(function(k){cp(k,'p22.'+k)});['vr.v1:','bj.v1:'].forEach(function(p){['','index.html','sample.html'].forEach(function(n){cp(p+'/household-dashboard-a42/'+n,p+'/household-dashboard-a42/pocket/'+n)})});L.setItem('p22.seeded','1')}catch(e){}})();</script>
+  (function(){try{var L=localStorage;if(L.getItem('p22.seeded'))return;var cp=function(a,b){try{var v=L.getItem(a);if(v!==null&&L.getItem(b)===null)L.setItem(b,v)}catch(e){}};['householdDashboard.profilePhoto', 'householdDashboard.familyPhoto', 'householdDashboard.numberFormatMode', 'householdDashboard.expenseSignMode', 'householdDashboard.expenseSignModeV2', 'householdDashboard.yearBoundaryLineColor', 'householdDashboard.investmentChartMode', 'bsf.gold.v1', 'bsf.accbase.v1', 'bsf.settings.v1', 'bsf.dict.v1'].forEach(function(k){cp(k,'p22.'+k)});['vr.v1:','bj.v1:'].forEach(function(p){['','index.html','sample.html'].forEach(function(n){cp(p+'/household-dashboard-a42/'+n,p+'/household-dashboard-a42/pocket/'+n)})});L.setItem('p22.seeded','1')}catch(e){}})();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>2-2. 주머니 가계부</title>
   <meta property="og:type" content="website">
@@ -5577,7 +5577,7 @@ window.__assetShared=(D)=>{
     const PROFILE_PHOTO_STORAGE_KEY = 'p22.householdDashboard.profilePhoto';
     const FAMILY_PHOTO_STORAGE_KEY = 'p22.householdDashboard.familyPhoto';
     const NUMBER_FORMAT_STORAGE_KEY = 'p22.householdDashboard.numberFormatMode';
-    const EXPENSE_SIGN_STORAGE_KEY = 'p22.householdDashboard.expenseSignMode';
+    const EXPENSE_SIGN_STORAGE_KEY = 'p22.householdDashboard.expenseSignModeV2'; /* EXPENSE_SIGN_DEFAULT_NEG_V1 (2026-12-29): 지출은 음수 표시가 기본 */
     const YEAR_BOUNDARY_COLOR_STORAGE_KEY = 'p22.householdDashboard.yearBoundaryLineColor';
     const YEAR_BOUNDARY_COLORS = Object.freeze(['#BDBDBD', '#FCAF45']);
     const DEFAULT_PROFILE_PHOTO = 'tr-assets/c5a27a60bbff.png';
@@ -5585,8 +5585,8 @@ window.__assetShared=(D)=>{
     const MAX_ANALYSIS_MONTHS = 12;
     let numberFormatMode = localStorage.getItem(NUMBER_FORMAT_STORAGE_KEY) || 'compact';
     if (!['compact', 'full'].includes(numberFormatMode)) numberFormatMode = 'compact';
-    let expenseSignMode = localStorage.getItem(EXPENSE_SIGN_STORAGE_KEY) || 'positive';
-    if (!['raw', 'positive'].includes(expenseSignMode)) expenseSignMode = 'positive';
+    let expenseSignMode = localStorage.getItem(EXPENSE_SIGN_STORAGE_KEY) || 'raw';
+    if (!['raw', 'positive'].includes(expenseSignMode)) expenseSignMode = 'raw';
     let yearBoundaryLineColor = YEAR_BOUNDARY_COLORS.includes(localStorage.getItem(YEAR_BOUNDARY_COLOR_STORAGE_KEY))
       ? localStorage.getItem(YEAR_BOUNDARY_COLOR_STORAGE_KEY)
       : '#FCAF45';
@@ -12336,13 +12336,15 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             counts: subItems.map((item) => Number(item.count) || 0),
             backgroundColor: subItems.map((item, index) => subCategoryColor(item.name, index)),
             preserveColors: true,
+            ...(kind === 'expense' ? { p22NoSliceLabels: true, p22Total: subCenterTotal, p22Sign: expenseSignMode === 'raw' ? -1 : 1 } : {}),
             borderWidth: 6,
             borderColor: '#fff',
             hoverOffset: 0,
             spacing: 2,
           }],
         },
-        plugins: [doughnutOuterLabelPlugin, doughnutCenterTextPlugin],
+        /* 지출 상세 도넛: 라벨 겹침 방지(들어갈 때만 안쪽 표기) */
+        plugins: kind === 'expense' ? [p22NwDonutPlugin] : [doughnutOuterLabelPlugin, doughnutCenterTextPlugin],
         options: typeDetailSubDoughnutOptions({
           cutout: '52%',
           layout: { padding: { top: 18, right: 108, bottom: 18, left: 108 } },
@@ -13314,7 +13316,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           const angle = (arc.startAngle + arc.endAngle) / 2, span = arc.endAngle - arc.startAngle;
           const x = arc.x + Math.cos(angle) * (R + r) / 2, y = arc.y + Math.sin(angle) * (R + r) / 2;
           const pct = `${(values[i] / sum * 100).toFixed(1)}%`;
-          const lines = unit === 'won' ? [pct] : [p22DonutMoney(values[i], unit), pct];
+          const lines = unit === 'won' ? [pct] : [p22DonutMoney(values[i] * (ds.p22Sign || 1), unit), pct];
           ctx.font = font(size);
           const w = Math.max(...lines.map((t) => ctx.measureText(t).width)), h = lines.length * size * 1.25;
           const box = { x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 };
@@ -13324,7 +13326,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             lines.forEach((t, k) => { const ly = y + (k - (lines.length - 1) / 2) * size * 1.25; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15,23,42,.6)'; ctx.strokeText(t, x, ly); ctx.fillStyle = '#fff'; ctx.fillText(t, x, ly); });
           }
           const name = p22DonutShort(chart.data.labels[i]);
-          const text = !fits ? [name, unit === 'won' ? p22DonutMoney(values[i], unit) : `${p22DonutMoney(values[i], unit)} · ${pct}`] : unit === 'won' ? [name, p22DonutMoney(values[i], unit)] : [name];
+          const text = !fits ? [name, unit === 'won' ? p22DonutMoney(values[i] * (ds.p22Sign || 1), unit) : `${p22DonutMoney(values[i] * (ds.p22Sign || 1), unit)} · ${pct}`] : unit === 'won' ? [name, p22DonutMoney(values[i] * (ds.p22Sign || 1), unit)] : [name];
           outer.push({ arc, angle, side: Math.cos(angle) >= 0 ? 1 : -1, text, color: ds.backgroundColor[i], y: arc.y + Math.sin(angle) * (R + 12) });
         });
         const lh = size * 1.2;
@@ -13351,7 +13353,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         let big = Math.max(12, Math.min(26, Math.round(R * 0.19)));
         ctx.font = font(big, 600);
         while (big > 9 && ctx.measureText(label).width > r * 1.75) { big -= 1; ctx.font = font(big, 600); }
-        ctx.textAlign = 'center'; ctx.fillStyle = '#0A7142'; ctx.fillText(label, first.x, first.y);
+        ctx.textAlign = 'center'; ctx.fillStyle = total < 0 ? '#dc2626' : '#0A7142'; ctx.fillText(label, first.x, first.y);
         ctx.restore();
       },
     };
@@ -13396,7 +13398,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       host.innerHTML = labels.map((label, index) => {
           if (pocketMode) {
           const value = Number(values[index]) || 0;
-          return `<span style="--overview-legend-color:${colors[index]}"><i aria-hidden="true"></i>${escapeHtml(p22DonutShort(label))}${value < 0 ? `<b class="neg">차감 ${escapeHtml(p22DonutMoney(value, 'eok'))}</b>` : ''}</span>`;
+          return `<span style="--overview-legend-color:${colors[index]}"><i aria-hidden="true"></i>${escapeHtml(p22DonutShort(label))}${value * (chart.data.datasets[0].p22Sign || 1) < 0 ? `<b class="neg">차감 ${escapeHtml(p22DonutMoney(value, 'eok'))}</b>` : ''}</span>`;
         }
         const color = Array.isArray(colors) ? (colors[index] || '#64748b') : (colors || '#64748b');
         return `<span style="--overview-legend-color:${color}"><i aria-hidden="true"></i>${escapeHtml(label)}</span>`;
@@ -13414,7 +13416,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       /* 주머니 구분 도넛: 조각·범례 색은 손익 차트와 같게, 금액·비율은 범례 표에 적어 라벨 겹침을 없앤다 */
       const pocketMode = categoryItems.length > 0 && categoryItems.every((item) => /^[①②③④]/.test(item.name));
       const pocketColors = { '①': '#405DE6', '②': '#833AB4', '③': '#E1306C', '④': '#F77737' };
-      const visualValues = actualValues.map((value) => (pocketMode ? Math.max(0, value) : Math.abs(value)));
+      const donutSign = isExpense && expenseSignMode === 'raw' ? -1 : 1;
+      const visualValues = actualValues.map((value) => (pocketMode ? Math.max(0, value * donutSign) : Math.abs(value)));
       const displayTotal = isExpense ? expenseDisplayAmount(total) : total;
       const chartWidth = document.getElementById(chartId)?.parentElement?.clientWidth || 0;
       const compact = chartWidth > 0 && chartWidth < 460;
@@ -13422,7 +13425,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         type: 'doughnut',
         data: {
           labels: categoryItems.map((item) => item.name),
-          datasets: [{ data: visualValues, actualValues, p22Total: displayTotal, p22NoSliceLabels: pocketMode, counts: categoryItems.map((item) => Number(item.count) || 0), backgroundColor: pocketMode ? categoryItems.map((item) => pocketColors[item.name[0]]) : chartColors, preserveColors: pocketMode, borderWidth: pocketMode ? 3 : 5, borderColor: '#fff', hoverOffset: pocketMode ? 8 : 18, spacing: pocketMode ? 1 : 2 }],
+          datasets: [{ data: visualValues, actualValues, p22Total: displayTotal, p22Sign: donutSign, p22NoSliceLabels: pocketMode, counts: categoryItems.map((item) => Number(item.count) || 0), backgroundColor: pocketMode ? categoryItems.map((item) => pocketColors[item.name[0]]) : chartColors, preserveColors: pocketMode, borderWidth: pocketMode ? 3 : 5, borderColor: '#fff', hoverOffset: pocketMode ? 8 : 18, spacing: pocketMode ? 1 : 2 }],
         },
         plugins: pocketMode ? [p22NwDonutPlugin, categoryHoverMemoPlugin] : [doughnutOuterLabelPlugin, doughnutCenterTextPlugin, categoryHoverMemoPlugin],
         options: doughnutChartOptions({
@@ -18681,6 +18684,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     function vrSave() { try { localStorage.setItem(VR_KEY, JSON.stringify(vrS)); return true; } catch (e) { vrMsgText = '저장 공간이 부족해 일부 입력이 저장되지 않았습니다. 사진 크기를 줄여 주세요.'; return false; } }
     const vrEsc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const vrWon = (n) => fmtMoney(Math.round(n));
+    const vrEx = (n) => vrWon(expenseSignMode === 'raw' && n ? -n : n); /* 지출 음수 표시(계산값은 그대로) */
     function vrCleanSub(s) { return String(s || '').replace(/^\s*[\d.]+\s*\.?\s*/, '').trim(); }
     function vrValueOf(r) {
       const cat = r.category || '';
@@ -18733,8 +18737,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const three = VR_VALUES.slice(0, 3).map((v) => ({ v, a: c.agg.tot[v.name] })).sort((a, b) => b.a - a.a);
       const top = c.top3;
       const s1 = c.valueTotal > 0 ? '이 기간 내 돈은 ‘' + three[0].v.name + '’·‘' + three[1].v.name + '’ 가치에 가장 많이 쓰였어요.' : '이 기간에는 가치 분류 대상 지출이 없어요.';
-      const s2 = top.length ? '가장 비중이 컸던 지출은 ' + top.slice(0, 2).map((t) => t.label + ' ' + vrWon(t.amt)).join(', ') + '이에요.' : '가치별 대표 지출이 아직 없어요.';
-      const s3 = c.income > 0 ? '저축·투자로 ' + vrWon(c.saving) + '을 확보했고, 수입 대비 ' + Math.round(c.saving / c.income * 100) + '%예요.' : '이 기간 지출 합계는 ' + vrWon(c.spend) + '이에요.';
+      const s2 = top.length ? '가장 비중이 컸던 지출은 ' + top.slice(0, 2).map((t) => t.label + ' ' + vrEx(t.amt)).join(', ') + '이에요.' : '가치별 대표 지출이 아직 없어요.';
+      const s3 = c.income > 0 ? '저축·투자로 ' + vrWon(c.saving) + '을 확보했고, 수입 대비 ' + Math.round(c.saving / c.income * 100) + '%예요.' : '이 기간 지출 합계는 ' + vrEx(c.spend) + '이에요.';
       const etcP = c.valueTotal > 0 ? Math.round(c.agg.tot['그 외'] / c.valueTotal * 100) : 0;
       const s4 = etcP >= 30 ? '‘그 외’ 지출이 ' + etcP + '%로 높아요. 분류를 정리하면 가치 반영 정도를 더 정확히 볼 수 있어요.' : '전체 지출의 ' + (100 - etcP) + '%가 가치 분류에 반영된 기간이었어요.';
       const low = three.slice().sort((a, b) => a.a - b.a)[0].v.name;
@@ -18761,7 +18765,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const tot = c.valueTotal; let acc = 0; let segs = '';
       if (tot > 0) VR_VALUES.forEach((v) => { const a = c.agg.tot[v.name]; if (a <= 0) return; const p = a / tot * 100; segs += '<circle class="vr-pop" data-vr-pop="v:' + v.name + '" cx="21" cy="21" r="15.9155" fill="none" stroke="' + v.color + '" stroke-width="7" stroke-dasharray="' + p.toFixed(3) + ' ' + (100 - p).toFixed(3) + '" stroke-dashoffset="' + (25 - acc).toFixed(3) + '"></circle>'; acc += p; });
       else segs = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="#e6e6e6" stroke-width="7"></circle>';
-      return '<svg viewBox="0 0 42 42" class="vr-donut" role="img" aria-label="핵심가치별 지출 비율">' + segs + '<text x="21" y="18.2" text-anchor="middle" font-size="3.2" fill="#666">총지출</text><text x="21" y="25.2" text-anchor="middle" font-size="3.6" font-weight="700" fill="#222">' + vrWon(tot) + '</text></svg>';
+      return '<svg viewBox="0 0 42 42" class="vr-donut" role="img" aria-label="핵심가치별 지출 비율">' + segs + '<text x="21" y="18.2" text-anchor="middle" font-size="3.2" fill="#666">총지출</text><text x="21" y="25.2" text-anchor="middle" font-size="3.6" font-weight="700" fill="#222">' + vrEx(tot) + '</text></svg>';
     }
     function vrPhoto(slot, st, ph) {
       const img = st.ph[slot] || VR_DEFAULT_PH[slot];
@@ -18801,12 +18805,12 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
             let d = cf.mix[2] - pf.mix[2];
             if (d >= 1 && cf.invest > 0) out.push({ fam: 'cf', icon: '🌱', title: '자산을 사는 데 쓴 돈의 비율이 늘었어요', change: '지난달 ' + pc(pf.mix[2]) + ' → 이번 달 ' + pc(cf.mix[2]) + ' (+' + d.toFixed(1) + '%p) · 이번 달 ' + vrWon(cf.invest), why: '저축·투자·연금처럼 내 돈이 일하는 곳으로 더 많이 보냈다는 뜻이에요.', tag: '현금 흐름 · 자산 구입 비율', s: Math.min(100, d * 4) });
             d = pf.mix[0] - cf.mix[0];
-            if (d >= 1) out.push({ fam: 'cf', icon: '🧺', title: '생활비로 쓴 돈의 비율이 줄었어요', change: '지난달 ' + pc(pf.mix[0]) + ' → 이번 달 ' + pc(cf.mix[0]) + ' (-' + d.toFixed(1) + '%p) · 이번 달 ' + vrWon(cf.consume), why: '쓰고 사라지는 돈의 몫이 줄고 모으거나 갚는 몫이 커졌다는 뜻이에요.', tag: '현금 흐름 · 소비 비율', s: Math.min(100, d * 3) });
+            if (d >= 1) out.push({ fam: 'cf', icon: '🧺', title: '생활비로 쓴 돈의 비율이 줄었어요', change: '지난달 ' + pc(pf.mix[0]) + ' → 이번 달 ' + pc(cf.mix[0]) + ' (-' + d.toFixed(1) + '%p) · 이번 달 ' + vrEx(cf.consume), why: '쓰고 사라지는 돈의 몫이 줄고 모으거나 갚는 몫이 커졌다는 뜻이에요.', tag: '현금 흐름 · 소비 비율', s: Math.min(100, d * 3) });
           }
-          if (pf.repay > 0 && cf.repay >= pf.repay * 1.1) out.push({ fam: 'cf', icon: '🔗', title: '빚을 갚는 데 쓴 돈이 늘었어요', change: '지난달 ' + vrWon(pf.repay) + ' → 이번 달 ' + vrWon(cf.repay) + ' (+' + vrWon(cf.repay - pf.repay) + ')', why: '빚을 빨리 줄일수록 앞으로 나갈 이자가 줄어요.', tag: '현금 흐름 · 부채 상환', s: Math.min(100, (cf.repay / pf.repay - 1) * 60) });
+          if (pf.repay > 0 && cf.repay >= pf.repay * 1.1) out.push({ fam: 'cf', icon: '🔗', title: '빚을 갚는 데 쓴 돈이 늘었어요', change: '지난달 ' + vrEx(pf.repay) + ' → 이번 달 ' + vrEx(cf.repay) + ' (' + vrWon(cf.repay - pf.repay) + ' 증가)', why: '빚을 빨리 줄일수록 앞으로 나갈 이자가 줄어요.', tag: '현금 흐름 · 부채 상환', s: Math.min(100, (cf.repay / pf.repay - 1) * 60) });
           if (cf.assetIncome > 0 && cf.cover - pf.cover >= 0.01) out.push({ fam: 'cf', icon: '🏠', title: '자산이 벌어 준 돈이 지출을 더 덮었어요', change: '지난달 ' + pc(pf.cover * 100) + ' → 이번 달 ' + pc(cf.cover * 100) + ' (+' + ((cf.cover - pf.cover) * 100).toFixed(1) + '%p) · 자산 소득 ' + vrWon(cf.assetIncome), why: '월세·배당·이자처럼 일하지 않아도 들어오는 돈으로 지출을 감당하는 비율이에요. 100%면 경제적 자유예요.', tag: '현금 흐름 · 자산 소득 충당률', s: Math.min(100, (cf.cover - pf.cover) * 500) });
           if (cf.assetIncome > 0 && (pf.assetIncome <= 0 || cf.assetIncome >= pf.assetIncome * 1.1) && !(cf.cover - pf.cover >= 0.01)) out.push({ fam: 'cf', icon: '💧', title: '자산에서 들어오는 돈이 늘었어요', change: '지난달 ' + vrWon(pf.assetIncome) + ' → 이번 달 ' + vrWon(cf.assetIncome), why: '월세·배당·이자는 내가 일하지 않아도 들어오는 돈이라 가장 든든해요.', tag: '현금 흐름 · 자산 소득', s: Math.min(100, pf.assetIncome > 0 ? (cf.assetIncome / pf.assetIncome - 1) * 60 : 50) });
-          if (pf.spend > 0 && cf.spend <= pf.spend * 0.95) out.push({ fam: 'cf', icon: '📉', title: '이번 달 쓴 돈이 지난달보다 줄었어요', change: '지난달 ' + vrWon(pf.spend) + ' → 이번 달 ' + vrWon(cf.spend) + ' (-' + vrWon(pf.spend - cf.spend) + ')', why: '소비와 빚 상환을 합친 지출이 줄어야 남는 돈이 생겨요.', tag: '현금 흐름 · 지출 총액', s: Math.min(100, (1 - cf.spend / pf.spend) * 200) });
+          if (pf.spend > 0 && cf.spend <= pf.spend * 0.95) out.push({ fam: 'cf', icon: '📉', title: '이번 달 쓴 돈이 지난달보다 줄었어요', change: '지난달 ' + vrEx(pf.spend) + ' → 이번 달 ' + vrEx(cf.spend) + ' (' + vrWon(pf.spend - cf.spend) + ' 감소)', why: '소비와 빚 상환을 합친 지출이 줄어야 남는 돈이 생겨요.', tag: '현금 흐름 · 지출 총액', s: Math.min(100, (1 - cf.spend / pf.spend) * 200) });
         }
         A.bj.items.forEach((it, i) => {
           const b = B.bj.items[i]; if (!b) return; const d = it.score - b.score; if (d < 3) return;
@@ -18873,29 +18877,29 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const pct = (a) => (c.valueTotal > 0 ? Math.round(a / c.valueTotal * 100) : 0);
       const cards = VR_VALUES.slice(0, 3).map((v) => {
         const arr = Object.values(c.agg.items[v.name]).filter((x) => x.amt > 0).sort((a, b) => b.amt - a.amt); const top = arr[0];
-        return '<div class="vr-vcard" style="--vc:' + v.color + ';--vs:' + v.soft + '"><div class="vr-vhead"><b>' + v.icon + ' ' + v.name + '</b><span> | ' + v.sub + '</span><div class="vr-vsum vr-pop" data-vr-pop="v:' + v.name + '">총 ' + vrWon(c.agg.tot[v.name]) + ' (' + pct(c.agg.tot[v.name]) + '%)</div></div>' +
+        return '<div class="vr-vcard" style="--vc:' + v.color + ';--vs:' + v.soft + '"><div class="vr-vhead"><b>' + v.icon + ' ' + v.name + '</b><span> | ' + v.sub + '</span><div class="vr-vsum vr-pop" data-vr-pop="v:' + v.name + '">총 ' + vrEx(c.agg.tot[v.name]) + ' (' + pct(c.agg.tot[v.name]) + '%)</div></div>' +
           vrPhoto(v.id, st, { icon: v.icon, bg: v.soft }) +
-          '<div class="vr-vbody"><div class="vr-vtop' + (top ? ' vr-pop' : '') + '"' + (top ? ' data-vr-pop="l:' + v.name + '|' + vrEsc(top.label) + '"' : '') + '><b>' + (top ? vrEsc(top.label) : '내역 없음') + '</b><span>' + (top ? vrWon(top.amt) : '') + '</span></div>' +
+          '<div class="vr-vbody"><div class="vr-vtop' + (top ? ' vr-pop' : '') + '"' + (top ? ' data-vr-pop="l:' + v.name + '|' + vrEsc(top.label) + '"' : '') + '><b>' + (top ? vrEsc(top.label) : '내역 없음') + '</b><span>' + (top ? vrEx(top.amt) : '') + '</span></div>' +
           '<textarea class="vr-note" rows="2" data-vr-card="' + v.id + '" placeholder="이 가치로 쓴 돈의 한 줄 소감을 적어 보세요.">' + vrEsc(st.card[v.id] || '') + '</textarea></div></div>';
       }).join('');
-      const legend = VR_VALUES.map((v) => '<div class="vr-leg vr-pop" data-vr-pop="v:' + v.name + '"><i style="background:' + v.color + '"></i><b>' + v.name + '</b><small>(' + v.desc + ')</small><span>' + pct(c.agg.tot[v.name]) + '%</span><em>' + vrWon(c.agg.tot[v.name]) + '</em></div>').join('');
+      const legend = VR_VALUES.map((v) => '<div class="vr-leg vr-pop" data-vr-pop="v:' + v.name + '"><i style="background:' + v.color + '"></i><b>' + v.name + '</b><small>(' + v.desc + ')</small><span>' + pct(c.agg.tot[v.name]) + '%</span><em>' + vrEx(c.agg.tot[v.name]) + '</em></div>').join('');
       const bars = VR_VALUES.slice(0, 3).map((v) => {
         const t = c.targets[v.name]; const a = c.agg.tot[v.name]; const r = t && t.t > 0 ? Math.round(a / t.t * 100) : null;
         return '<div class="vr-bar"><div class="vr-bar-h vr-pop" data-vr-pop="v:' + v.name + '"><b>' + v.icon + ' ' + v.name + '</b><span>' + (r == null ? '목표 입력' : r + '%') + '</span></div><div class="vr-track"><div style="width:' + Math.min(100, r || 0) + '%;background:' + v.color + '"></div></div>' +
           '<label class="vr-tgt vr-noprint">월 목표(원) <input type="text" inputmode="numeric" data-vr-target="' + v.name + '" value="' + (vrS.target[v.name] > 0 ? vrS.target[v.name].toLocaleString('ko-KR') : (t && !t.user ? Math.round(t.t / (c.keys.length || 1)).toLocaleString('ko-KR') : '')) + '" placeholder="원"></label></div>';
       }).join('');
-      const medals = c.top3.map((t, i) => '<div class="vr-top vr-pop" data-vr-pop="l:' + t.v + '|' + vrEsc(t.label) + '"><span class="vr-medal">' + (i + 1) + '</span><div><b>' + vrEsc(t.label) + '</b><small>(' + t.v + ')</small></div><em>' + vrWon(t.amt) + '</em></div>').join('') || '<div class="vr-empty">표시할 지출이 없습니다.</div>';
+      const medals = c.top3.map((t, i) => '<div class="vr-top vr-pop" data-vr-pop="l:' + t.v + '|' + vrEsc(t.label) + '"><span class="vr-medal">' + (i + 1) + '</span><div><b>' + vrEsc(t.label) + '</b><small>(' + t.v + ')</small></div><em>' + vrEx(t.amt) + '</em></div>').join('') || '<div class="vr-empty">표시할 지출이 없습니다.</div>';
       const pool = c.agg.singles.filter((x) => x.v === '그 외').sort((a, b) => b.amt - a.amt).slice(0, 8); const pool2 = pool.length ? pool : c.agg.singles.sort((a, b) => b.amt - a.amt).slice(0, 8);
       const rg = st.regret || {}; const cur = pool2.find((x) => x.id === rg.id) || pool2[0];
-      const regretSel = pool2.length ? '<select class="vr-sel vr-noprint" data-vr-regret>' + pool2.map((x) => '<option value="' + vrEsc(x.id) + '"' + (cur && x.id === cur.id ? ' selected' : '') + '>' + vrEsc(x.date + ' ' + x.desc + ' ' + vrWon(x.amt)) + '</option>').join('') + '</select>' : '';
-      const regret = cur ? '<div class="vr-top vr-regret vr-pop" data-vr-pop="s:' + vrEsc(cur.id) + '"><div><b>' + vrEsc(cur.desc) + '</b><small>(' + cur.v + ' · ' + vrEsc(cur.date) + ')</small></div><em>' + vrWon(cur.amt) + '</em></div>' + regretSel + '<textarea class="vr-note" rows="2" data-vr-regretc placeholder="아쉬웠던 이유와 다음에 해 볼 점을 적어 보세요.">' + vrEsc(rg.c || '') + '</textarea>' : '<div class="vr-empty">표시할 지출이 없습니다.</div>';
+      const regretSel = pool2.length ? '<select class="vr-sel vr-noprint" data-vr-regret>' + pool2.map((x) => '<option value="' + vrEsc(x.id) + '"' + (cur && x.id === cur.id ? ' selected' : '') + '>' + vrEsc(x.date + ' ' + x.desc + ' ' + vrEx(x.amt)) + '</option>').join('') + '</select>' : '';
+      const regret = cur ? '<div class="vr-top vr-regret vr-pop" data-vr-pop="s:' + vrEsc(cur.id) + '"><div><b>' + vrEsc(cur.desc) + '</b><small>(' + cur.v + ' · ' + vrEsc(cur.date) + ')</small></div><em>' + vrEx(cur.amt) + '</em></div>' + regretSel + '<textarea class="vr-note" rows="2" data-vr-regretc placeholder="아쉬웠던 이유와 다음에 해 볼 점을 적어 보세요.">' + vrEsc(rg.c || '') + '</textarea>' : '<div class="vr-empty">표시할 지출이 없습니다.</div>';
       const retro = st.retro != null ? st.retro : auto.retro;
       const plan = [0, 1, 2].map((i) => { const p = st.plan[i] || {}; return '<label class="vr-plan"><input type="checkbox" data-vr-plan-c="' + i + '"' + (p.c ? ' checked' : '') + '><input type="text" class="vr-plan-t" data-vr-plan-t="' + i + '" value="' + vrEsc(p.t != null ? p.t : auto.plan[i]) + '"></label>'; }).join('');
       const etcP = pct(c.agg.tot['그 외']); const miscAmt = c.agg.cats['미분류소비'] || 0;
-      const warn = etcP >= 30 ? '<div class="vr-warn vr-noprint">‘그 외’ 비중이 ' + etcP + '%입니다.' + (miscAmt > 0 ? ' 이 중 미분류소비가 ' + vrWon(miscAmt) + '이라, ' : ' ') + '메뉴 「뱅셀 수정」으로 분류를 정리하면 가치 반영이 더 정확해집니다.</div>' : '';
+      const warn = etcP >= 30 ? '<div class="vr-warn vr-noprint">‘그 외’ 비중이 ' + etcP + '%입니다.' + (miscAmt > 0 ? ' 이 중 미분류소비가 ' + vrEx(miscAmt) + '이라, ' : ' ') + '메뉴 「뱅셀 수정」으로 분류를 정리하면 가치 반영이 더 정확해집니다.</div>' : '';
       const cats = Object.entries(c.agg.cats).sort((a, b) => b[1] - a[1]);
       const mapPanel = vrEditMap ? '<div class="vr-map vr-noprint"><h4>가치 분류 기준 (소분류에 ‘시터·돌봄’은 효율, ‘교육·강의·도서’는 성장으로 먼저 분류됩니다)</h4><table><tr><th>지출 분류</th><th>금액</th><th>가치</th></tr>' +
-        cats.map(([k, a]) => { const cur2 = vrS.map[k] || (window.p22Fin ? window.p22Fin.value((c.rows.find((r) => r.category === k)) || { mainCat: k, subCat: '' }) : VR_DEFAULT_MAP[k]) || '그 외'; return '<tr><td>' + vrEsc(k) + '</td><td>' + vrWon(a) + '</td><td><select data-vr-map="' + vrEsc(k) + '">' + VR_NAMES.map((n) => '<option' + (n === cur2 ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></td></tr>'; }).join('') +
+        cats.map(([k, a]) => { const cur2 = vrS.map[k] || (window.p22Fin ? window.p22Fin.value((c.rows.find((r) => r.category === k)) || { mainCat: k, subCat: '' }) : VR_DEFAULT_MAP[k]) || '그 외'; return '<tr><td>' + vrEsc(k) + '</td><td>' + vrEx(a) + '</td><td><select data-vr-map="' + vrEsc(k) + '">' + VR_NAMES.map((n) => '<option' + (n === cur2 ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></td></tr>'; }).join('') +
         '</table><button type="button" class="vr-mini" data-vr-map-reset>기본 기준으로 되돌리기</button></div>' : '';
       const sel = bsfSelectedSources(); const srcNote = sel ? '<div class="vr-note-s vr-noprint">선택한 파일 기준으로 가치 지출을 계산합니다. 수입·지출·저축은 두 파일 합산 값입니다.</div>' : '';
       vrRendering = true;
@@ -18904,7 +18908,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         '<div class="vr-top-row"><h2>☀️ 이번 달, 나의 돈은 어떤 가치를 실천하고 어떤 삶을 만들었을까?</h2><div class="vr-month vr-noprint"><button type="button" data-vr-nav="-1">‹</button><b>' + vrPeriodLabel(c.keys) + '</b><button type="button" data-vr-nav="1">›</button></div><div class="vr-actions vr-noprint"><button type="button" data-bj-back>↩ 부자 아빠·현금 흐름</button><button type="button" data-vr-edit-map>' + (vrEditMap ? '가치 분류 기준 닫기' : '가치 분류 기준 편집') + '</button><button type="button" data-vr-print>PDF로 저장(인쇄)</button><span class="vr-msg">' + vrEsc(vrMsgText) + '</span></div></div>' +
         '<div class="vr-print-month">' + vrPeriodLabel(c.keys) + '</div>' +
         vrPrHtml(c) +
-        '<div class="vr-grid1"><section class="vr-box"><h3>📊 돈의 흐름</h3><div class="vr-flow"><div class="vr-pop" data-vr-pop="inc"><span>총수입</span><b>' + vrWon(c.income) + '</b></div><div class="vr-pop" data-vr-pop="exp"><span>총지출</span><b>' + vrWon(c.spend) + '</b></div><div class="vr-pop" data-vr-pop="sav"><span>저축·투자 (' + (window.p22Fin ? '이체: 저축·예적금' : '총지출에 포함') + ')</span><b>' + vrWon(c.saving) + '</b></div><div class="vr-bal"><span>잔액 (수입−지출)</span><b>' + vrWon(c.balance) + '</b></div></div></section>' +
+        '<div class="vr-grid1"><section class="vr-box"><h3>📊 돈의 흐름</h3><div class="vr-flow"><div class="vr-pop" data-vr-pop="inc"><span>총수입</span><b>' + vrWon(c.income) + '</b></div><div class="vr-pop" data-vr-pop="exp"><span>총지출</span><b>' + vrEx(c.spend) + '</b></div><div class="vr-pop" data-vr-pop="sav"><span>저축·투자 (' + (window.p22Fin ? '이체: 저축·예적금' : '총지출에 포함') + ')</span><b>' + vrWon(c.saving) + '</b></div><div class="vr-bal"><span>잔액 (수입−지출)</span><b>' + vrWon(c.balance) + '</b></div></div></section>' +
         '<section class="vr-box"><h3>♻️ 핵심가치별 지출</h3><div class="vr-dn">' + vrDonut(c) + '<div class="vr-legs">' + legend + '</div></div></section>' +
         '<section class="vr-box"><h3>📶 한눈에 보는 가치 실천도</h3>' + bars + '<div class="vr-foot">실천도 = 가치별 지출 ÷ 월 목표 (기본 목표: 직전 3개월 평균, 직접 수정 가능)</div></section></div>' +
         warn + srcNote +
@@ -19208,7 +19212,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const bm = {}; sub.forEach((r) => { const k = String(r.desc || ''); (bm[k] || (bm[k] = new Set())).add(r.monthKey || monthKeyFromParts(r.year, r.month)); });
       const rec = Object.entries(bm).filter(([, s]) => s.size >= 3).length; const named = sub.filter((r) => String(r.subCat || '').replace(/^[\d.\s]+/, '') && !/미분류/.test(String(r.subCat))).length; const nr = sub.length ? named / sub.length : 0;
       const out = [
-        bjIn('구독·통신 지출 비중 (생활소비 대비)', bjPct(sr, 1) + ' (' + bjWon(subA) + ')', bjBand(sr, [[0.03, 40], [0.05, 34], [0.08, 26], [0.12, 16], [1, 8]]), 40, '구독·통신 비중이 3% 이하면 40점입니다. 안 쓰는 앱·멤버십부터 확인해 보세요.'),
+        bjIn('구독·통신 지출 비중 (생활소비 대비)', bjPct(sr, 1) + ' (' + bjWon(expenseSignMode === 'raw' && subA ? -subA : subA) + ')', bjBand(sr, [[0.03, 40], [0.05, 34], [0.08, 26], [0.12, 16], [1, 8]]), 40, '구독·통신 비중이 3% 이하면 40점입니다. 안 쓰는 앱·멤버십부터 확인해 보세요.'),
         bjIn('반복 결제 항목 (3개월 이상 반복)', rec + '개', bjBand(rec, [[2, 30], [4, 22], [7, 14], [99, 6]]), 30, '반복 결제 항목을 2개 이하로 정리하면 30점입니다.'),
         bjIn('구독 식별 가능성 (소분류 지정 비율)', sub.length ? bjPct(nr) + ' (' + named + ' / ' + sub.length + '건)' : '구독·통신 거래 없음', sub.length ? bjUp(nr, [[0.8, 30], [0.5, 22], [0.2, 14], [0, 6]]) : 15, 30, '구독·통신 거래의 소분류를 ‘OTT·앱·통신’처럼 지정하면 해지 대상이 눈에 보입니다.'),
       ];
@@ -23993,7 +23997,8 @@ render();
       const RICH_INC = ['inc_rent', 'inc_div', 'inc_int', 'inc_roy'];
       const incRows = INC.map(([k, n]) => li(k, n, L[k], '<i class="' + (RICH_INC.includes(k) ? 'r' : k === 'inc_job' ? 'm' : 'n') + '"></i>')).join('');
       const expMark = { exp_tax: 'r', exp_home: 'r', exp_car: 'm', exp_card: 'm', exp_stu: 'm', exp_loan: 'n', exp_life: 'n' };
-      const expRows = EXP.map(([k, n]) => li(k, n, L[k], '<i class="' + expMark[k] + '"></i>')).join('');
+      const xv = (v) => (expenseSignMode === 'raw' && v ? -v : v); /* 지출 음수 표시(계산값은 그대로) */
+      const expRows = EXP.map(([k, n]) => li(k, n, xv(L[k]), '<i class="' + expMark[k] + '"></i>')).join('');
       const sheet = (def, lines, side) => def.map(([k, n]) => '<div class="cfp-li' + (lines[k] ? '' : ' zero') + '" data-cfp="' + side + '" data-sub="' + k + '" role="button" tabindex="0" title="누르면 근거 내역"><span>' + esc(n) + '</span><span class="v">' + esc(lines[k] ? won(lines[k]) : '0원') + '</span></div>').join('');
       const totalAst = sum(AST, ([k]) => M.astLines[k]); const totalLia = sum(LIA, ([k]) => M.liaLines[k]);
       const earning = ['home', 'stock', 'bond', 'note', 'ip'].reduce((a, k) => a + M.astLines[k], 0);
@@ -24004,8 +24009,8 @@ render();
       if (M.bigRent) acts.push(['임대 수입 속 보증금 여부 확인', '200만원 이상 ' + M.bigRentN + '건 ' + won(M.bigRent) + (flips ? ' · 빼면 판정이 바뀜' : '') + ' [확인 필요]']);
       if (M.assetIncome < 0) acts.push(['임대 손실 원인 확인', '임대 순액 ' + won(L.inc_rent) + ' · 일시 비용·분류 확인 [확인 필요]']);
       else if (M.cover < 1 && need > 0) acts.push(['자산 소득을 월 ' + won(need) + ' 늘려야 지출 충당', '지금은 지출의 ' + pct(M.cover, 0) + '만 자산 소득으로 충당']);
-      if (L.exp_card > 0) acts.push(['카드 대금 중복 여부 확인', won(L.exp_card) + ' · 카드 사용분과 겹치면 지출 과대 [확인 필요]']);
-      if (M.unclassified > 0 && M.consume > 0 && M.unclassified / M.consume > 0.2) acts.push(['대분류 미분류 지출 분류', won(M.unclassified) + ' · 생활·기타의 ' + share(M.unclassified, L.exp_life)]);
+      if (L.exp_card > 0) acts.push(['카드 대금 중복 여부 확인', won(expenseSignMode === 'raw' ? -L.exp_card : L.exp_card) + ' · 카드 사용분과 겹치면 지출 과대 [확인 필요]']);
+      if (M.unclassified > 0 && M.consume > 0 && M.unclassified / M.consume > 0.2) acts.push(['대분류 미분류 지출 분류', won(expenseSignMode === 'raw' ? -M.unclassified : M.unclassified) + ' · 생활·기타의 ' + share(M.unclassified, L.exp_life)]);
       if (M.twice > 0) acts.push(['마이너스 통장 이중 반영 확인', '자산(−)과 부채에 ' + won(M.twice) + ' 동시 반영 [확인 필요]']);
       if (M.unrated > 0) acts.push(['금리 미확인 대출 확인', won(M.unrated) + '의 금리·상환액 [확인 필요]']);
       acts.push(['자산 구입 비율 점검', '월말에 소비·상환·자산 구입 비율 기록']);
@@ -24046,7 +24051,7 @@ render();
           row('급여(직업)', won(L.inc_job), share(L.inc_job, M.totalIncome), 'mid', 'k_job') + bjRow('근로 외 수입 비중', b6.ins[1]), ''),
         pack('🧾', '지출 통제', '부자 아빠 5 · 구독 해지', C.consume, SOFT.consume, miniRing(b5),
           row('자산 소득 ÷ 총지출', M.cover < 0 ? '손실' : pct(M.cover), M.cover >= 1 ? '충당' : '부족', M.cover >= 1 ? 'ok' : 'low', 'k_cover') +
-          row('중산층 추가 지출', won(midExp), share(midExp, M.spend), midExp ? 'low' : 'ok', 'k_mid') + bjRow('구독·통신 비중', b5.ins[0]), ''),
+          row('중산층 추가 지출', won(expenseSignMode === 'raw' && midExp ? -midExp : midExp), share(midExp, M.spend), midExp ? 'low' : 'ok', 'k_mid') + bjRow('구독·통신 비중', b5.ins[0]), ''),
         pack('⚖️', '자산·부채', '부자 아빠 2 · 자산·부채 구분', '#8fb2dd', '#e1ecf9', miniRing(b2),
           row('총부채 ÷ 총자산', pct(totalAst > 0 ? totalLia / totalAst : NaN), totalAst >= totalLia ? '자산 우위' : '부채 우위', totalAst >= totalLia ? 'ok' : 'low', 'k_ratio') +
           row('순자산', won(totalAst - totalLia), '현재', 'mid', 'k_net') + bjRow('총자산 ÷ 총부채', b2.ins[2]), ''),
@@ -24072,14 +24077,14 @@ render();
         '<div class="cfp-hero">' +
           '<section class="bj-box cfp-imgbox"><h3>📘 기준 도식</h3><div class="cfp-dgbody">' + cfpDgBody(cfpDg) + '</div></section>' +
           '<section class="bj-box cfp-mine"><h3>🧮 우리 집에 대입 <small><i class="r"></i>부자 쪽 항목 <i class="m"></i>중산층 쪽 항목</small></h3>' +
-            '<div class="cfp-cap">손익계산서</div><div class="cfp-two">' + q('소득', incRows, won(M.totalIncome), 'inc') + q('지출', expRows, won(M.spend), 'exp') + '</div>' +
+            '<div class="cfp-cap">손익계산서</div><div class="cfp-two">' + q('소득', incRows, won(M.totalIncome), 'inc') + q('지출', expRows, won(xv(M.spend)), 'exp') + '</div>' +
             '<div class="cfp-cap">대차대조표 <small>(현재 잔액)</small></div><div class="cfp-two">' + q('자산', sheet(AST, M.astLines, 'ast'), won(totalAst), 'ast') + q('부채', sheet(LIA, M.liaLines, 'lia'), won(totalLia), 'lia') + '</div></section>' +
           '<section class="bj-box bj-total cfp-sum"><h3>🧾 결론</h3><div class="bj-totalrow" data-bjm-open="cfp" role="button" tabindex="0" title="누르면 월별 결론 추이를 팝업으로 확인">' + ring(ringV, vColor, 88).replace(/비중 %/, '충당 %').replace(/비중 /, '충당 ') + '<div><div class="bj-grade" style="background:' + vColor + '">' + vName + '</div><p>' + esc(vSub) + '</p></div></div>' +
             '<p>① 소득: 자산 <b>' + share(M.assetIncome, M.totalIncome) + '</b> · 급여 <b>' + share(L.inc_job, M.totalIncome) + '</b></p>' +
             '<p>② ' + (M.cover < 0 ? '자산 소득이 <b>손실</b>이라 지출 충당 불가' : '자산 소득이 지출의 <b>' + pct(M.cover, 0) + '</b> 충당') + '</p>' +
-            '<p>③ 중산층 추가 지출 <b>' + won(midExp) + '</b></p>' +
+            '<p>③ 중산층 추가 지출 <b>' + won(xv(midExp)) + '</b></p>' +
             (flips ? '<p class="cfp-warn">⚠ 잠정 판정: 보증금 의심 입금 ' + won(M.bigRent) + '을 빼면 「' + altName + '」</p>' : '') +
-            '<p class="cfp-note">가족 간 이동 수입 ' + won(M.famIncome) + ' · 지출 ' + won(M.expParts[3]) + ' 제외</p>' + wm +
+            '<p class="cfp-note">가족 간 이동 수입 ' + won(M.famIncome) + ' · 지출 ' + won(xv(M.expParts[3])) + ' 제외</p>' + wm +
             '<h3 class="cfp-h3">🏆 먼저 바꿀 것 TOP 3</h3>' + medals + '</section>' +
         '</div><div class="bj-cards cfp-cards cfp-3">' + cards + '</div></div>';
     } finally { rendering = false; }
@@ -24240,6 +24245,8 @@ render();
   /* CFP_CARD_POPUP_V1: 카드 항목별 상세 기준·근거 */
   function cardDetail(key, M) {
     const L = M.line; const won = (v) => fmtMoney(Math.round(v));
+    const xv = (v) => (expenseSignMode === 'raw' && v ? -v : v);
+    const xrows = (rows) => rows.map((r) => { const c = r.slice(); c[7] = xv(c[7]); return c; });
     const tx = (keys) => { const out = []; keys.forEach((k) => (M.list[k] || []).forEach((x) => out.push(x))); return out; };
     const TXC = ['날짜', '엑셀', '타입', '주머니', '대분류', '소분류', '내용', '금액', '결제수단'];
     const txRows = (list) => list.slice().sort((a, b) => b.a - a.a).map(({ r, a }) => [String(r.date || '-'), r.member || '-', r.type || '-', window.p22PocketOf(r), r.mainCat || '-', r.subCat || '-', String(r.desc || '-'), a, r.payment || '-']);
@@ -24249,7 +24256,7 @@ render();
     const earnK = ['home', 'stock', 'bond', 'note', 'ip'];
     const earning = sum(earnK, (k) => M.astLines[k]);
     const incLines = INC.map(([k, n]) => ['소득', n, L[k], (M.list[k] || []).length]);
-    const expLines = EXP.map(([k, n]) => ['지출', n, L[k], (M.list[k] || []).length]);
+    const expLines = EXP.map(([k, n]) => ['지출', n, xv(L[k]), (M.list[k] || []).length]);
     const astLines = AST.map(([k, n]) => ['자산', n, M.astLines[k], M.astList[k].length]);
     const liaLines = LIA.map(([k, n]) => ['부채', n, M.liaLines[k], M.liaList[k].length]);
     const CC = ['구분', '항목', '금액', '건수'];
@@ -24257,19 +24264,19 @@ render();
     const ratio = (v) => (isFinite(v) ? (v * 100).toFixed(1) + '%' : '-');
     if (key === 'k_asset') { const l = tx(['inc_rent', 'inc_div', 'inc_int', 'inc_roy']); showDetail('자산 소득(임대·배당·이자·로열티)', TXC, [7], txRows(l), M.assetIncome, '자산 소득 = ' + names(['inc_rent', 'inc_div', 'inc_int', 'inc_roy']) + '의 합\n' + hows(['inc_rent', 'inc_div', 'inc_int', 'inc_roy']), '기간 합계'); return; }
     if (key === 'k_job') { openDetail('inc_job'); return; }
-    if (key === 'k_common') { const l = tx(['exp_tax', 'exp_home']); showDetail('두 패턴 공통(세금·주택 대출)', TXC, [7], txRows(l), L.exp_tax + L.exp_home, '부자·중산층 모두에게 나타나는 지출 = 세금 + 주택 대출 상환\n' + hows(['exp_tax', 'exp_home']), '기간 합계'); return; }
-    if (key === 'k_mid') { const l = tx(['exp_car', 'exp_card', 'exp_stu']); showDetail('중산층 추가(자동차·카드·학자금)', TXC, [7], txRows(l), L.exp_car + L.exp_card + L.exp_stu, '중산층 패턴에서 추가되는 지출 = 자동차 대출 + 카드 대금 + 학자금 대출 상환\n' + hows(['exp_car', 'exp_card', 'exp_stu']) + '\n해당 거래가 없으면 0건으로 표시됩니다.', '기간 합계'); return; }
+    if (key === 'k_common') { const l = tx(['exp_tax', 'exp_home']); showDetail('두 패턴 공통(세금·주택 대출)', TXC, [7], xrows(txRows(l)), xv(L.exp_tax + L.exp_home), '부자·중산층 모두에게 나타나는 지출 = 세금 + 주택 대출 상환\n' + hows(['exp_tax', 'exp_home']), '기간 합계'); return; }
+    if (key === 'k_mid') { const l = tx(['exp_car', 'exp_card', 'exp_stu']); showDetail('중산층 추가(자동차·카드·학자금)', TXC, [7], xrows(txRows(l)), xv(L.exp_car + L.exp_card + L.exp_stu), '중산층 패턴에서 추가되는 지출 = 자동차 대출 + 카드 대금 + 학자금 대출 상환\n' + hows(['exp_car', 'exp_card', 'exp_stu']) + '\n해당 거래가 없으면 0건으로 표시됩니다.', '기간 합계'); return; }
     if (key === 'k_earn') {
       const rows = []; earnK.forEach((k) => { const n = AST.find((a) => a[0] === k)[1]; M.astList[k].forEach((x) => rows.push([n, String(x.name || '-'), String(x.category || x.kind || '-'), Number(x.amount) || 0])); });
       rows.sort((a, b) => b[3] - a[3]);
       showDetail('도식의 자산 5항목 합', ['구분', '이름', '앱 분류', '금액'], [3], rows, earning, '도식의 자산 5항목 = 부동산 + 주식·ETF + 채권 + 어음 + 지식재산권의 현재 잔액\n자산 데이터의 항목명·분류로 도식의 칸에 배치합니다. 전체 자산 대비 ' + ratio(totalAst ? earning / totalAst : NaN), '현재 잔액'); return;
     }
     if (key === 'k_cover') {
-      const rows = [].concat(['inc_rent', 'inc_div', 'inc_int', 'inc_roy'].map((k) => ['분자', NAMES[k], L[k], (M.list[k] || []).length]), [['분자 합계', '자산 소득', M.assetIncome, 0], ['분모', '소비·생활비', M.consume, M.list.consume.length], ['분모', '부채 상환', M.repay, M.list.repay.length], ['분모 합계', '총지출', M.spend, 0]]);
-      comp('자산 소득 ÷ 총지출', rows, '자산 소득 ÷ 총지출 = ' + won(M.assetIncome) + ' ÷ ' + won(M.spend) + ' = ' + ratio(M.cover) + '\n100% 이상이면 자산 소득만으로 지출을 충당(부자 패턴 기준), 미만이면 부족입니다.\n총지출 = 소비·생활비 + 부채 상환', { sumName: '비율', sumText: ratio(M.cover) }); return;
+      const rows = [].concat(['inc_rent', 'inc_div', 'inc_int', 'inc_roy'].map((k) => ['분자', NAMES[k], L[k], (M.list[k] || []).length]), [['분자 합계', '자산 소득', M.assetIncome, 0], ['분모', '소비·생활비', xv(M.consume), M.list.consume.length], ['분모', '부채 상환', xv(M.repay), M.list.repay.length], ['분모 합계', '총지출', xv(M.spend), 0]]);
+      comp('자산 소득 ÷ 총지출', rows, '자산 소득 ÷ 총지출 = ' + won(M.assetIncome) + ' ÷ ' + (expenseSignMode === 'raw' ? '|' + won(xv(M.spend)) + '|' : won(M.spend)) + ' = ' + ratio(M.cover) + '\n100% 이상이면 자산 소득만으로 지출을 충당(부자 패턴 기준), 미만이면 부족입니다.\n총지출 = 소비·생활비 + 부채 상환', { sumName: '비율', sumText: ratio(M.cover) }); return;
     }
     if (key === 'k_left') {
-      comp('총소득 − 총지출', [].concat(incLines, [['소득 합계', '총소득', M.totalIncome, 0]], expLines, [['지출 합계', '총지출', M.spend, 0], ['결과', '총소득 − 총지출', M.totalIncome - M.spend, 0]]), '총소득 − 총지출 = ' + won(M.totalIncome) + ' − ' + won(M.spend) + ' = ' + won(M.totalIncome - M.spend) + '\n양수면 남음, 음수면 모자람입니다. 가족 간 이동 수입·지출은 제외합니다.', { sumName: '차액', sumText: won(M.totalIncome - M.spend) }); return;
+      comp('총소득 − 총지출', [].concat(incLines, [['소득 합계', '총소득', M.totalIncome, 0]], expLines, [['지출 합계', '총지출', xv(M.spend), 0], ['결과', '총소득 − 총지출', M.totalIncome - M.spend, 0]]), '총소득 − 총지출 = ' + won(M.totalIncome) + (expenseSignMode === 'raw' ? ' + (' + won(xv(M.spend)) + ')' : ' − ' + won(M.spend)) + ' = ' + won(M.totalIncome - M.spend) + '\n양수면 남음, 음수면 모자람입니다. 가족 간 이동 수입·지출은 제외합니다.', { sumName: '차액', sumText: won(M.totalIncome - M.spend) }); return;
     }
     if (key === 'k_ratio') {
       comp('총부채 ÷ 총자산', [].concat(astLines, [['자산 합계', '총자산', totalAst, 0]], liaLines, [['부채 합계', '총부채', totalLia, 0]]), '총부채 ÷ 총자산 = ' + won(totalLia) + ' ÷ ' + won(totalAst) + ' = ' + ratio(totalAst > 0 ? totalLia / totalAst : NaN) + '\n100% 미만이면 자산 우위, 이상이면 부채 우위입니다.\n자산·부채는 현재 잔액이며 이름·분류로 칸에 배치합니다.', { sumName: '비율', sumText: ratio(totalAst > 0 ? totalLia / totalAst : NaN) }); return;
@@ -24299,7 +24306,9 @@ render();
     const list = M.list[key]; if (!list) return;
     const label = NAMES[key] || { consume: '소비·생활비', repay: '부채 상환', invest: '자산 구입' }[key];
     const rows = list.slice().sort((a, b) => b.a - a.a).map(({ r, a }) => [String(r.date || '-'), r.member || '-', r.type || '-', window.p22PocketOf(r), r.mainCat || '-', r.subCat || '-', String(r.desc || '-'), a, r.payment || '-']);
-    showDetail(label, ['날짜', '엑셀', '타입', '주머니', '대분류', '소분류', '내용', '금액', '결제수단'], [7], rows, sum(list, (x) => x.a), HOW[key] || '');
+    const neg = expenseSignMode === 'raw' && (/^exp_/.test(key) || key === 'consume' || key === 'repay');
+    if (neg) rows.forEach((r) => { r[7] = r[7] ? -r[7] : r[7]; });
+    showDetail(label, ['날짜', '엑셀', '타입', '주머니', '대분류', '소분류', '내용', '금액', '결제수단'], [7], rows, (neg ? -1 : 1) * sum(list, (x) => x.a), HOW[key] || '');
   }
 
   /* CFP_DIAGRAM_V1 (2026-12-20): 「현금흐름 패턴: 부자 대 중산층」 기준 도식을 원본 이미지를 쓰지 않고 SVG로 새로 그린 도표.
