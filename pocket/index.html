@@ -20291,7 +20291,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     if (!svg) return;
     const all = [...svg.querySelectorAll('text')];
     const isNum = (t) => /^-?[\d,.]+$/.test(t.textContent.trim());
-    const box = (t, dx = 0, dy = 0) => { const b = t.getBBox(); return { l: b.x + dx + 0.5, r: b.x + b.width + dx - 0.5, t: b.y + dy + b.height * 0.16, b: b.y + dy + b.height * 0.84 }; };
+    const box = (t, dx = 0, dy = 0) => { const b = t.getBBox(); return { l: b.x + dx - 0.9, r: b.x + b.width + dx + 0.9, t: b.y + dy + b.height * 0.14, b: b.y + dy + b.height * 0.86 }; }; /* 좌우 여백: 흰 테두리(halo)가 옆 숫자를 가리지 않게 */
     const hit = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
     const placed = all.filter((t) => !isNum(t)).map((t) => box(t));
     svg.querySelectorAll('circle').forEach((c) => { const x = +c.getAttribute('cx'); const y = +c.getAttribute('cy'); placed.push({ l: x - 4, r: x + 4, t: y - 4, b: y + 4 }); });
@@ -20385,12 +20385,14 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   let pkKeys = []; let pkVLines = true;
   /* P22_PKVIEW_V1 (2026-12-30): 「백만원」 옆 보기 선택 상자 = 상단 바의 「최근 12개월」·「연도별 총액」 버튼과 같은 동작 */
   function pkViewSelect() {
-    const cur = (ymActive() || fullActive()) && ym !== 'm' ? ym : (scope === 'r12' ? 'r12' : '');
+    const cur = (ymActive() || fullActive()) && ym !== 'm' ? ym : scope;
+    const years = ['2019', '2020', '2021', '2022', '2023', '2024', '2025'];
+    const listed = cur === 'r12' || cur === 'sum' || years.includes(cur);
     const opt = (v, lb) => `<option value="${v}"${cur === v ? ' selected' : ''}>${lb}</option>`;
     return `<select id="p22PkView" aria-label="기간 보기" title="기간 보기" style="margin-left:2px;padding:4px 8px;border-radius:999px;border:1px solid #6b7280;background:#fff;color:#374151;font:700 12px/1 Pretendard,sans-serif;cursor:pointer">`
-      + (cur === 'r12' || cur === 'sum' ? '' : '<option value="" selected disabled hidden>기간 보기</option>') + opt('r12', '최근 12개월') + opt('sum', '연도별 총액') + '</select>';
+      + (listed ? '' : `<option value="" selected disabled hidden>${YEARS.includes(cur) ? `${cur}년` : '기간 보기'}</option>`) + opt('r12', '최근 12개월') + opt('sum', '연도별 총액') + years.map((y) => opt(y, `${y}년`)).join('') + '</select>';
   }
-  document.addEventListener('change', (e) => { if (e.target.id !== 'p22PkView') return; const v = e.target.value; e.target.blur(); if (v === 'r12') setScope('r12'); else if (v === 'sum') setYm('sum'); });
+  document.addEventListener('change', (e) => { if (e.target.id !== 'p22PkView') return; const v = e.target.value; e.target.blur(); if (v === 'sum') setYm('sum'); else if (v === 'r12' || YEARS.includes(v)) setScope(v); });
   document.addEventListener('change', (e) => { if (e.target.id !== 'p22PkUnit') return; pkUnit = e.target.value; const g = document.getElementById('p22PkGrid'); if (g) g.dataset.html = ''; pkGridShow(pkKeys); });
   document.addEventListener('click', (e) => {
     if (e.target.closest && e.target.closest('#p22PkVBtn')) { pkVLines = !pkVLines; const g1 = document.getElementById('p22PkGrid'); if (g1) g1.dataset.html = ''; pkGridShow(pkKeys); return; }
