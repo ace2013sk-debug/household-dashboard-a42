@@ -24501,7 +24501,7 @@ render();
     const done = (r) => { r.keep = true; r.used = []; return r; };
     const borrow = !!PAYEE_POCKET_SRC && !raw.some((t) => t.pk); /* 이 화면 원장에 주머니가 없으면 2-2 원장을 빌려 온다 */
     if (borrow && payeePocket === null) return done({ needPocket: true, interp: '주머니 확인', text: '' });
-    const all = raw.map((t) => { const own = `${t.type}/${t.c1 && t.c1 !== '미분류' ? t.c1 : t.c0}`; const m = borrow && payeePocket && payeePocket.get(payeeKey(t.date, t.desc, t.amt)); return m ? { ...t, own, pk: m.pk, c0: m.c0, c1: m.c1 } : { ...t, own }; });
+    const all = raw.map((t) => { const own = `${t.type}/${t.c1 && t.c1 !== '미분류' ? t.c1 : t.c0}`; const m = borrow && payeePocket && payeePocket.get(payeeKey(t.date, t.desc, t.amt)); const base = { ...t, own, own0: t.c0, own1: t.c1 }; return m ? { ...base, pk: m.pk, c0: m.c0, c1: m.c1 } : base; });
     const ys = [...new Set([...q.matchAll(/(?<!\d)(?:20)?(\d{2})\s*년/g)].map((m) => 2000 + +m[1]))];
     if (/올해/.test(q)) ys.push(D.Y1); if (/작년|지난\s*해/.test(q)) ys.push(D.Y1 - 1);
     if (!ys.length) ys.push(D.Y1);
@@ -24531,13 +24531,15 @@ render();
       const by = new Map(); side.forEach((t) => { const k = t.desc || t.c1; if (!by.has(k)) by.set(k, new Map()); const m = by.get(k); if (!m.has(t.ym)) m.set(t.ym, []); m.get(t.ym).push(t); });
       const found = [...by].map(([k, m]) => { const got = [...m.values()].map((l) => payeeCompose(l, A)).filter((l) => l.length); const known = got.map((l) => l[0]).filter((t) => t.pk); return { k, n: got.length, t: known[known.length - 1] || (got.length ? got[got.length - 1][0] : null) }; }).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 5);
       if (!found.length) return done(out(`${label} · ${man(A)}`, [`결론: ${label}에 매달 ${man(A)}씩 ${verb} 거래를 찾지 못했습니다.`, noName, noPk, '받는 사람 이름을 거래 내용에 적힌 그대로 넣어 다시 질문해 주세요.']));
-      return done(out(`${label} · 매달 ${man(A)}`, [`결론: ${label}에 ${man(A)}이 두 달 이상 ${verb} 곳은 ${found.map((x) => `${x.k}(${x.n}개월, ${pkText(x.t)})`).join(', ')}입니다.`, noName, '', ...found.map((x, i) => `${i + 1}. ${x.k}  ${x.n}개월 · ${pkText(x.t)} · ${catText(x.t)}`)]));
+      const firstName = found[0].k; const g0 = p26Targets(side.filter((t) => (t.desc || t.c1) === firstName && payeeCompose([t], A).length), borrow, `「${firstName}」`);
+      return done(Object.assign({ go: g0 }, out(`${label} · 매달 ${man(A)}`, [`결론: ${label}에 ${man(A)}이 두 달 이상 ${verb} 곳은 ${found.map((x) => `${x.k}(${x.n}개월, ${pkText(x.t)})`).join(', ')}입니다.`, noName, '', ...found.map((x, i) => `${i + 1}. ${x.k}  ${x.n}개월 · ${pkText(x.t)} · ${catText(x.t)}`)])));
     }
     if (!hit.length) return done(out(`${label} · ${name}`, [`결론: ${label}에 「${name}」${byCat ? ' 분류' : ''}로 ${verb} 거래가 없습니다.`, noName, noPk, '거래 내용에 적힌 이름으로 다시 질문해 주세요.']));
     const months = [...new Set(hit.map((t) => t.ym))].sort();
     const per = months.map((m) => { const l = hit.filter((t) => t.ym === m); const got = payeeCompose(l, A); return { m, got, rest: l.filter((t) => !got.includes(t)), total: Math.abs(sum(l.map((t) => t.amt))) }; });
     const used = per.flatMap((x) => x.got);
-    if (A !== null && !used.length) return done(out(`${label} · ${name}`, [`결론: ${label}에 「${name}」${byCat ? ' 분류' : ''}로 ${man(A)}이 ${verb} 달은 없습니다.`, noName, noPk, '', '월별 합계', ...per.map((x) => `${+x.m.slice(0, 4)}년 ${+x.m.slice(5)}월  ${won(x.total)}`)]));
+    const whoN = byCat ? '' : `「${name}」`;
+    if (A !== null && !used.length) return done(Object.assign({ go: p26Targets(hit, borrow, whoN) }, out(`${label} · ${name}`, [`결론: ${label}에 「${name}」${byCat ? ' 분류' : ''}로 ${man(A)}이 ${verb} 달은 없습니다.`, noName, noPk, '', '월별 합계', ...per.map((x) => `${+x.m.slice(0, 4)}년 ${+x.m.slice(5)}월  ${won(x.total)}`)])));
     const mtext = (m) => `${+m.slice(0, 4)}년 ${+m.slice(5)}월`;
     const who = byCat ? `「${name}」 분류` : `「${name}」`; const to = byCat ? '에서' : inflow ? '에게서' : '에게';
     if (!used.length) return done(out(`${label} · ${name}`, [`결론: ${label}에 ${who}로 ${man(A)}이 ${verb} 달은 없습니다.`, '', '월별 합계', ...per.map((x) => `${mtext(x.m)}  ${won(x.total)}`)]));
@@ -24565,9 +24567,120 @@ render();
     r.big = hasPk ? pks.join(' · ').replace(/ 주머니/g, '') + ' 주머니' : top.c.split(' › ').pop();
     r.table = tbl(['월', '금액', '주머니', '분류', '구분'], okMonths.flatMap((x) => group(x.got).map((g) => [mtext(x.m), nf(g.v), g.p.replace(' 주머니', ''), g.c, x.got[0].type])));
     r.viz = [{ type: 'cols', title: `${name} 월별 ${A !== null ? man(A) + ' 해당 ' : ''}금액`, x: okMonths.map((x) => mtext(x.m)), y: okMonths.map((x) => sum(x.got.map((t) => Math.abs(t.amt)))), hi: okMonths.map(() => '#2a78d6'), u: '원' }];
+    r.go = p26Targets(used, borrow, whoN);
     return done(r);
   }
-
+  /* P26_GO_V1: 답변과 연결된 상세 차트로 이동(바로가기)하고, 그 차트 카드를 보라색 테두리로 강조한다 */
+  const P26_KIND = { 지출: 'expense', 수입: 'income', 이체: 'transfer' };
+  const P26_KNAME = { expense: '지출', income: '수입', transfer: '이체' };
+  const p26Strip = (s) => String(s || '').replace(/^[①-⑥②③·\s]+/, '').trim();
+  /* 거래 묶음 → 타입(지출·수입·이체)별로 금액이 가장 큰 분류 하나씩 */
+  function p26Targets(rows, borrow, who) {
+    const by = new Map();
+    rows.forEach((t) => {
+      const kind = P26_KIND[t.type]; if (!kind) return;
+      const major = t.own0 !== undefined ? t.own0 : t.c0; const sub = t.own1 !== undefined ? t.own1 : t.c1;
+      const k = `${kind}|${major}|${sub}`; const o = by.get(k) || { kind, major, sub, who, v: 0, last: '', pk: '' };
+      o.v += Math.abs(t.amt); if (t.ym >= o.last) { o.last = t.ym; o.pk = borrow ? '' : t.pk || ''; } by.set(k, o);
+    });
+    const best = new Map(); [...by.values()].forEach((o) => { if (!best.has(o.kind) || best.get(o.kind).v < o.v) best.set(o.kind, o); });
+    return [...best.values()].sort((a, b) => b.v - a.v).filter((o, i, l) => i === 0 || o.v >= l[0].v * 0.2).slice(0, 2);
+  }
+  /* 그 밖의 질문: 분류 이름이나 지출·수입·이체가 들어 있으면 해당 상세 차트로 연결 */
+  function p26Go(q) {
+    const D = xlEl ? loadXl() : loadLedger(); if (!D) return null;
+    const all = payeeRows(D); if (!all.length) return null;
+    const nq = norm(q);
+    const ys = [...q.matchAll(/(?<!\d)(?:20)?(\d{2})\s*년/g)].map((m) => 2000 + +m[1]);
+    if (/작년|지난\s*해/.test(q)) ys.push(D.Y1 - 1);
+    const year = ys.length ? Math.max(...ys) : D.Y1;
+    const ms = [...q.matchAll(/(?<!\d)(1[0-2]|[1-9])\s*월/g)].map((m) => +m[1]);
+    const inY = all.filter((t) => +t.ym.slice(0, 4) === year && (!ms.length || ms.includes(+t.ym.slice(5))));
+    const type = /지출|썼|쓴|사용|소비/.test(q) ? '지출' : /수입|소득|벌었|번\s*돈/.test(q) ? '수입' : /이체/.test(q) ? '이체' : '';
+    const find = (key) => [...new Set(inY.map((t) => norm(clean(t[key]))))].filter((k) => k.length >= 2 && !/^(?:미분류|기타|이체|수입|지출|주머니)$/.test(k) && nq.includes(k)).sort((a, b) => b.length - a.length)[0];
+    const sub = find('c1'); const major = sub ? '' : find('c0');
+    if (sub || major) {
+      let l = inY.filter((t) => (sub ? norm(clean(t.c1)) === sub : norm(clean(t.c0)) === major));
+      if (type && l.some((t) => t.type === type)) l = l.filter((t) => t.type === type);
+      const g = p26Targets(l, false, '').slice(0, 1); if (!g.length) return null;
+      if (!sub) g[0].sub = '';
+      return g;
+    }
+    if (!type || /자산|부채|잔액|대출\s*얼마/.test(q)) return null;
+    const l = inY.filter((t) => t.type === type); if (!l.length) return null;
+    return [{ kind: P26_KIND[type], major: '', sub: '', who: '', pk: '', last: l.map((t) => t.ym).sort().at(-1) }];
+  }
+  function p26Buttons(res, m) {
+    if (!res || !res.go || !res.go.length) return;
+    const row = document.createElement('div'); row.className = 'p26-go'; row.style.cssText = 'white-space:normal;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px';
+    res.go.forEach((g) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = `▶ 바로가기: ${P26_KNAME[g.kind]} 상세 차트`;
+      b.title = [`${g.last.slice(0, 4)}년`, g.major, g.sub].filter(Boolean).join(' · ');
+      b.style.cssText = 'border:2px solid #7c3aed;background:#f5f0ff;color:#5b21b6;border-radius:999px;padding:5px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer';
+      b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); p26Jump(g); };
+      row.appendChild(b);
+    });
+    m.appendChild(row);
+  }
+  function p26Clear() {
+    document.querySelectorAll('.p26-focus-note').forEach((e) => e.remove());
+    document.querySelectorAll('.p26-focus').forEach((e) => e.classList.remove('p26-focus'));
+  }
+  document.addEventListener('click', (e) => { if (e.isTrusted && e.target.closest && e.target.closest('.nav-item, #globalPeriodBar')) p26Clear(); }, true);
+  let p26Busy = false;
+  async function p26Jump(g) {
+    if (p26Busy) return; p26Busy = true;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const $ = (s, root) => (root || document).querySelector(s);
+    const press = async (el) => { if (el) { el.click(); await wait(250); } };
+    try {
+      p26Clear();
+      await press($(`.nav-item[data-view="${g.kind}-detail"]`));
+      const year = g.last.slice(0, 4);
+      if ($(`#globalMonthSlicer [data-p22bar="${year}"]`)) {
+        await press($('#globalMonthSlicer [data-p22mode="single"]'));
+        await press($(`#globalMonthSlicer [data-p22bar="${year}"]`));
+      } else {
+        await press($('#globalMonthSlicer [data-month-selection-mode="single"]'));
+        const months = [...document.querySelectorAll(`#globalMonthSlicer [data-month-key^="${year}"]`)]; const lastBtn = months[months.length - 1]; /* 그 해의 마지막 달을 골라 1년 흐름이 보이게 한다 */
+        if (lastBtn && !lastBtn.classList.contains('active')) await press(lastBtn);
+      }
+      await wait(300);
+      const level = g.major ? 'SubMonthlyChart' : 'MajorChart';
+      const canvas = () => document.getElementById(`${g.kind}Detail${level}`);
+      if (!canvas()) return;
+      const card = canvas().closest('article') || canvas().parentElement;
+      if (g.kind === 'transfer' && /^9/.test(g.major)) { const x = $('[data-p22="etc"]'); if (x && x.classList.contains('active')) await press(x); }
+      if (g.pk) await press($(`[data-lg="${g.pk}"]`, card) || (/[①②]/.test(g.pk) ? $('[data-lg="M"]', card) : null));
+      let sub = '';
+      if (g.major) {
+        const btn = [...card.querySelectorAll('[data-type-sub-chart-major-kind][data-type-value]')].find((b) => p26Strip(b.dataset.typeValue) === p26Strip(g.major));
+        await press(btn);
+        const inc = $('[data-type-toggle="sub-series"][data-type-toggle-value="include"]', card); if (inc && !inc.classList.contains('active')) await press(inc);
+        if (/미분류/.test(`${g.major}${g.sub}`)) { const u = $('[data-type-toggle="sub-unclassified"][data-type-toggle-value="include"]', card); if (u && !u.classList.contains('active')) await press(u); }
+        await wait(300);
+        const chart = window.Chart && Chart.getChart(canvas());
+        if (chart && g.sub && chart.data.datasets.some((d) => d.label === g.sub)) {
+          chart.data.datasets.forEach((d, i) => chart.setDatasetVisibility(i, d.label === g.sub)); chart.update('none'); sub = g.sub;
+        }
+      }
+      if (!document.getElementById('p26FocusStyle')) {
+        const st = document.createElement('style'); st.id = 'p26FocusStyle';
+        st.textContent = '.p26-focus{border:5px solid #7c3aed!important;border-radius:20px!important;box-shadow:0 0 0 6px rgba(124,58,237,.18),0 10px 30px rgba(124,58,237,.28)!important;scroll-margin:110px}.p26-focus{position:relative!important;overflow:visible!important;z-index:5}.p26-focus-note{position:absolute;top:-17px;left:14px;max-width:calc(100% - 28px);box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border-radius:999px;background:#7c3aed;color:#fff;font-size:12.5px;font-weight:800;line-height:1.35}.p26-focus-note span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p26-focus-note button{border:0;background:rgba(255,255,255,.22);color:#fff;border-radius:999px;padding:3px 9px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}';
+        document.head.appendChild(st);
+      }
+      card.classList.add('p26-focus');
+      const note = document.createElement('div'); note.className = 'p26-focus-note';
+      const name = !g.major ? `${P26_KNAME[g.kind]} 구분_0별 금액` : [g.major, sub].filter(Boolean).join(' › ');
+      const span = document.createElement('span'); span.textContent = `챗봇 바로가기 · ${year}년 ${name}${g.major && g.who ? ` · 분류 전체 합계(${g.who} 외 거래 포함 가능)` : ''}`;
+      span.title = span.textContent;
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '강조 해제'; x.onclick = p26Clear;
+      note.append(span, x); card.prepend(note);
+      if (window.innerWidth < 900) { const c = $('#chatbotClose, .chatbot-close, [data-chatbot-close]'); if (c) c.click(); }
+      await wait(100);
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } finally { p26Busy = false; }
+  }
   function answer(q0) {
     if (!q0) return null;
     const D = xlEl ? loadXl() : loadLedger();
@@ -24777,7 +24890,7 @@ render();
     const sum_ = document.createElement('summary'); sum_.textContent = '자세히 보기 (설명·표)'; sum_.style.cssText = 'cursor:pointer;font-size:12px;font-weight:700;color:#2a4fbd'; det.appendChild(sum_);
     const body = document.createElement('div'); body.style.whiteSpace = 'pre-line'; rest.forEach((n) => { if (!n.parentNode || n.parentNode === m) body.appendChild(n); }); det.appendChild(body);
     m.textContent = ''; m.style.whiteSpace = 'normal'; m.style.setProperty('max-width', '96%', 'important'); m.style.width = '96%';
-    m.appendChild(wrap); m.appendChild(det); keep.forEach((n) => m.appendChild(n));
+    m.appendChild(wrap); m.appendChild(det); p26Buttons(res, m); keep.forEach((n) => m.appendChild(n));
     const box = m.parentNode; if (box && prev) box.scrollTop = prev.offsetTop - box.offsetTop - 6;
   }
   function watch() {
@@ -24801,6 +24914,7 @@ render();
       return true;
     }
     if (res.miss && typeof sendChatMessage === 'function') { try { if (typeof validateLlmConfig === 'function' && !validateLlmConfig(resolveLlmConfig(loadLlmConfig()))) { sendChatMessage(q); return true; } } catch (e) {} }
+    if (!res.miss && !res.go) { try { res.go = p26Go(q); } catch (e) { console.error(e); } }
     const u = document.createElement('div'); u.className = 'chat-message user'; u.textContent = q.replace(/(대|소)분류/g, '$1\u200b분류'); u.dataset.q = q; box.appendChild(u);
     const m = document.createElement('div'); m.className = 'chat-message assistant'; m.style.whiteSpace = 'pre-line';
     m.textContent = `해석: ${res.interp}\n\n` + res.text.replace(/\n{3,}/g, '\n\n').trim();
