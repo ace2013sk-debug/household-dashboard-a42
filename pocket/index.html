@@ -8848,7 +8848,7 @@ function makeChart(id, config) {
         for (let index = 1; index < labels.length; index += 1) {
           const previous = String(labels[index - 1] || '');
           const current = String(labels[index] || '');
-          if (!/\.12$/.test(previous) || !/\.01$/.test(current)) continue;
+          if (!/평균$/.test(previous) && (!/\.12$/.test(previous) || !/\.01$/.test(current))) continue;
           const x = (xScale.getPixelForValue(index - 1) + xScale.getPixelForValue(index)) / 2;
           ctx.beginPath();
           ctx.moveTo(x, area.top);
@@ -11909,6 +11909,15 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       setAverage(`${prefix}SubTotalAverage`, subSeries);
     }
 
+    /* P22_DISTINCT_V1: 한 차트의 범례는 항목마다 서로 다른 색을 쓴다(총금액·미분류 색과 비슷한 색은 건너뜀) */
+    const P22_DISTINCT = ['#7B2FBE', '#F28C00', '#00A6D6', '#E5399E', '#4CAF2E', '#2F4BD8', '#8B3A12', '#607D8B', '#A3A500', '#1B2A5B', '#202020', '#6FB7FF', '#7A0045', '#C99700', '#F48FB1', '#9C8468', '#C77DFF', '#00897B', '#E0A96D', '#FF7043', '#B39DDB', '#005F99', '#B0BEC5', '#FFC400'];
+    function p22DistinctColors(names, avoid = []) {
+      const rgb = (c) => (String(c).startsWith('#') ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : (String(c).match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number));
+      const near = (a, b) => { const x = rgb(a); const y = rgb(b); return x.length === 3 && y.length === 3 && Math.hypot(2 * (x[0] - y[0]), 2 * (x[1] - y[1]), x[2] - y[2]) < 110; };
+      const pool = P22_DISTINCT.filter((c) => !avoid.some((a) => a && near(c, a)));
+      const list = Array.from(new Set(names.filter((n) => n && !isUnclassifiedCategoryName(n)))).sort(compareCategoryName);
+      return new Map(list.map((name, i) => [name, pool[i] || `hsl(${Math.round((i * 137.5) % 360)}, 65%, ${32 + (i % 3) * 12}%)`]));
+    }
     function renderTypeDetailCharts(kind, data = activeRenderData || dashboardData) {
       const detail = buildTypeDetailData(kind, data);
       const prefix = detail.config.prefix;
@@ -11927,7 +11936,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           chartSoftColors[index % chartSoftColors.length],
         ])
       );
-      window.p22Fin?.colorMap(majorMonthSeries.map((series) => series.name)).forEach((color, name) => typeDetailSeriesColorByName.set(name, color)); /* P22_PK_COLOR_V1 */
+      p22DistinctColors([...(detail.allMajorItems || []).map((item) => item.name), ...majorMonthSeries.map((series) => series.name)], [totalSeriesColor, UNCLASSIFIED_COLOR])
+        .forEach((color, name) => typeDetailSeriesColorByName.set(name, color)); /* P22_DISTINCT_V1 */
       const typeDetailSeriesColor = (name, fallbackIndex = 0) => (
         typeDetailSeriesColorByName.get(name)
         || chartSoftColors[(fallbackIndex + chartSoftColors.length) % chartSoftColors.length]
@@ -12028,7 +12038,13 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             : chartSoftColors[fallbackIndex % chartSoftColors.length]
         );
       });
-      { const subPk = window.p22Fin?.pkOf(detail.selectedSubChartMajor); if (subPk) window.p22Fin.colorMap(Array.from(subCategoryColorByName.keys()).filter((n) => !isUnclassifiedCategoryName(n)), subPk).forEach((color, name) => subCategoryColorByName.set(name, color)); } /* P22_PK_COLOR_V1 */
+      p22DistinctColors([
+        ...(detail.allRows || []).filter((row) => typeMajorName(row) === detail.selectedSubChartMajor).map((row) => typeSubName(row)),
+        ...subCategoryColorByName.keys(),
+      ], [
+        typeDetailSeriesColorByName.get(detail.selectedSubChartMajor) || totalSeriesColor,
+        UNCLASSIFIED_COLOR,
+      ]).forEach((color, name) => subCategoryColorByName.set(name, color)); /* P22_DISTINCT_V1 */
       const subCategoryColor = (name, fallbackIndex = 0) => (
         subCategoryColorByName.get(name)
         || (isUnclassifiedCategoryName(name)
@@ -12078,14 +12094,24 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       renderTypeDetailMajorToolbar(kind, detail);
       renderTypeDetailSubChartMajorButtons(kind, detail, typeDetailMajorLegendColor);
       setTextById(`${prefix}FocusPeriod`, typeDetailFocusPeriodText(detail.selectedMonthKeys));
+      /* P22_AVGBAR_V1: 월 단위 화면에서는 첫 달 왼쪽에 「N개월 평균」 막대를 둔다(N = 화면에 보이는 달 수) */
+      const avgOn = monthLabels.length > 1 && monthLabels.every((label) => /^\d{2}\.\d{2}$/.test(String(label)));
+      const avgCount = avgOn ? 1 : 0;
+      const barLabels = avgOn ? [`${monthLabels.length}개월 평균`, ...monthLabels] : monthLabels;
+      const withAvg = (values = []) => (avgOn
+        ? [values.reduce((sum, value) => sum + (Number(value) || 0), 0) / monthLabels.length, ...values]
+        : values);
+      const barMonthOf = (index) => (index < avgCount ? '' : (barLabels[index] || ''));
+      const barTicks = { font: { family: "Pretendard", size: 13, weight: '500' }, autoSkip: false, maxRotation: 0, minRotation: 0,
+        callback(value) { const label = String(this.getLabelForValue(value)); return label.endsWith('평균') ? label.split(' ') : label; } };
       makeChart(`${prefix}MajorChart`, {
         type: 'bar',
         data: {
-          labels: monthLabels,
+          labels: barLabels,
           datasets: majorChartSeries.map((series, index) => fixedBarDataset({
             label: series.name,
-            data: series.data,
-            counts: series.counts,
+            data: withAvg(series.data),
+            counts: withAvg(series.counts).map((n) => Math.round(Number(n) || 0)),
             backgroundColor: series.isTotal ? totalSeriesColor : typeDetailMajorLegendColor(series.name, index - 1),
             borderColor: series.isTotal ? totalSeriesColor : typeDetailMajorLegendColor(series.name, index - 1),
             borderWidth: series.isTotal ? 2 : 1,
@@ -12128,7 +12154,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
               selectedLabels: detail.selectedMonthLabels || [],
               selectedLabels: detail.selectedMonthLabels || [],
               shareMode: 'index',
-              maxLabels: monthLabels.length,
+              maxLabels: barLabels.length,
               fontSize: expenseLabelFontSize,
               lockX: lockDetailLabelX,
               fitTextToCenter: lockDetailLabelX,
@@ -12150,7 +12176,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             },
           },
           scales: {
-            x: { ticks: { font: { family: "Pretendard", size: 13, weight: '500' }, autoSkip: false, maxRotation: 0, minRotation: 0 } },
+            x: { ticks: barTicks },
             y: { max: majorAxisTopMax },
           },
           onClick: (event, elements) => {
@@ -12158,18 +12184,18 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             const series = majorChartSeries[datasetIndex];
             if (datasetIndex === undefined || !series) return;
             const index = elements?.[0]?.index;
-            openRawDataForTypeDetail(kind, { monthLabel: monthLabels[index] || '', major: series.isTotal ? '' : series.name });
+            openRawDataForTypeDetail(kind, { monthLabel: barMonthOf(index), major: series.isTotal ? '' : series.name });
           },
         }),
       });
       makeChart(`${prefix}SubMonthlyChart`, {
         type: 'bar',
         data: {
-          labels: monthLabels,
+          labels: barLabels,
           datasets: subChartSeries.map((series, index) => fixedBarDataset({
             label: series.name,
-            data: series.data,
-            counts: series.counts,
+            data: withAvg(series.data),
+            counts: withAvg(series.counts).map((n) => Math.round(Number(n) || 0)),
             backgroundColor: series.isTotal
               ? selectedSubChartMajorColor
               : subCategoryColor(series.name, Math.max(0, index - 1)),
@@ -12214,7 +12240,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
               selectedLabels: detail.selectedMonthLabels || [],
               selectedLabels: detail.selectedMonthLabels || [],
               shareMode: 'index',
-              maxLabels: monthLabels.length,
+              maxLabels: barLabels.length,
               fontSize: expenseLabelFontSize,
               lockX: lockDetailLabelX,
               fitTextToCenter: lockDetailLabelX,
@@ -12237,7 +12263,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             tooltip: { enabled: false },
           },
           scales: {
-            x: { ticks: { font: { family: "Pretendard", size: 13, weight: '500' }, autoSkip: false, maxRotation: 0, minRotation: 0 } },
+            x: { ticks: barTicks },
             y: { max: subAxisTopMax },
           },
           onClick: (event, elements) => {
@@ -12246,7 +12272,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             const series = subChartSeries[datasetIndex];
             if (datasetIndex === undefined || index === undefined || !series) return;
             openRawDataForTypeDetail(kind, {
-              monthLabel: monthLabels[index] || '',
+              monthLabel: barMonthOf(index),
               major: detail.selectedSubChartMajor || '',
               sub: series.name,
             });
@@ -20300,11 +20326,12 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
     /* 합계 묶음은 같은 Y=0 축을 쓰되, 월 막대가 눌리지 않도록 눈금만 줄여(f배) 그린다 — 숫자는 실제 합계 */
     let sh = 1; let sl = 0; extOf(sumSt).forEach(([h, l]) => { sh = Math.max(sh, h); sl = Math.min(sl, l); });
     const f = 0.86 * Math.min(1, vmax / sh, sl < 0 ? vmin / sl : 1);
-    const gw = (W - padL - padR) / (nm + 1); const slot = (gw - 10) / PKG.length; const fw = Math.max(5, Math.max(8, slot - 3) - 6); const bw = fw; /* 바깥 빈 상자와 안쪽 채운 막대의 좌우선을 일치시킴 */
+    const avgSt = sumSt.map(([a, b]) => [a / (nm || 1), b / (nm || 1)]); /* P22_PKAVG_V1 */
+    const gw = (W - padL - padR) / (nm + 2); const sumX = padL - 4 + gw * (nm + 1); const slot = (gw - 10) / PKG.length; const fw = Math.max(5, Math.max(8, slot - 3) - 6); const bw = fw; /* 바깥 빈 상자와 안쪽 채운 막대의 좌우선을 일치시킴 */
     const halo = 'paint-order="stroke" stroke="#fffefb" stroke-width="3" stroke-linejoin="round"';
-    let g = `<rect x="${padL - 4}" y="${top - 14}" width="${gw}" height="${bot - top + 24}" rx="8" fill="#f3f4f6"></rect><line x1="${padL - 6}" x2="${W - padR + 6}" y1="${y0}" y2="${y0}" stroke="#334155" stroke-width="2.6"></line>`;
+    let g = `<rect x="${padL - 4}" y="${top - 14}" width="${gw}" height="${bot - top + 24}" rx="8" fill="#eef2ff"></rect><rect x="${sumX}" y="${top - 14}" width="${gw}" height="${bot - top + 24}" rx="8" fill="#f3f4f6"></rect><line x1="${padL - 6}" x2="${W - padR + 6}" y1="${y0}" y2="${y0}" stroke="#334155" stroke-width="2.6"></line>`;
     /* 세로 눈금선(버튼): 모든 월 묶음의 경계에 회색 선. 굵기는 오렌지 연도선(1.4)의 50%. 연월 글자는 두 선의 정중앙 */
-    if (pkVLines) for (let i = 1; i <= nm + 1; i += 1) { const lx = padL - 4 + gw * i; g += `<line x1="${lx}" x2="${lx}" y1="${top - 14}" y2="${bot + 12}" stroke="#9ca3af" stroke-width="0.35"></line>`; }
+    if (pkVLines) for (let i = 1; i <= nm + 2; i += 1) { const lx = padL - 4 + gw * i; g += `<line x1="${lx}" x2="${lx}" y1="${top - 14}" y2="${bot + 12}" stroke="#9ca3af" stroke-width="0.35"></line>`; }
     let netTop = ''; const netBoxes = []; /* 손익(안쪽 막대) 숫자는 맨 마지막에 그려 항상 최상단에 보이게 한다 */
     const drawGroup = (gx, st, sc, label, sum, gkey) => {
       const lbs = String(label).split('\n'); const hy = /^(20\d{2})년$/.exec(String(label))?.[1]; /* 연도 표식: 누르면 그 해의 월별 화면 */
@@ -20331,7 +20358,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         }
       });
     };
-    drawGroup(padL - 4, sumSt, f, `합계 ${nm}${ym !== 'm' ? '개년' : '개월'}`, true, '*');
+    const unitNm = ym !== 'm' ? '개년' : '개월';
+    drawGroup(padL - 4, avgSt, 1, `평균 ${nm}${unitNm}`, true, 'avg');
     keys.forEach((k, mi) => {
       const gx = padL - 4 + gw * (mi + 1) + 4; const label = ym !== 'm' ? `${k.slice(0, 4)}년` : (k.slice(5, 7) === '01' ? `${k.slice(2, 4)}년\n1월` : `${Number(k.slice(5, 7))}월`);
       if (ym === 'm' && (mi === 0 || k.slice(0, 4) !== keys[mi - 1].slice(0, 4))) {
@@ -20339,6 +20367,8 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       }
       drawGroup(gx - 4, months[mi], 1, label, false, k);
     });
+    g += `<line x1="${sumX}" x2="${sumX}" y1="${top - 14}" y2="${bot + 12}" stroke="#fbbf77" stroke-width="1.4" stroke-dasharray="6 5"></line>`;
+    drawGroup(sumX, sumSt, f, `합계 ${nm}${unitNm}`, true, '*');
     /* 누적 총 소득: 월별 총계 손익을 차례로 더한 값을 같은 Y축 위에 부드러운 선으로 그린다(합계 묶음 제외) */
     { let cum = 0; const pts = months.map((m, mi) => { cum += m[ci][0] - m[ci][1]; return [padL - 4 + gw * (mi + 1) + gw / 2, Y(cum), cum]; });
       if (cumOn && pts.length) {
@@ -20350,7 +20380,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
         g += `<g style="pointer-events:none"><path d="${d}" fill="none" stroke="${cumCol}" stroke-width="2.8" stroke-linecap="round"></path>${pts.map((q) => `<circle cx="${q[0]}" cy="${q[1]}" r="3.8" fill="${cumCol}" stroke="#fff" stroke-width="1.6"><title>${cumNm} ${mn(q[2])}${pkUnit === 'eok' ? '억원' : '백만원'}</title></circle>`).join('')}${pts.map((q) => { const w = mn(q[2]).length * 8.9 + 4; let yy = q[1] - 11; for (let n = 0; n < 10 && netBoxes.some((b) => Math.abs(b[0] - q[0]) < (b[2] + w) / 2 && Math.abs(b[1] - yy) < 17); n += 1) yy -= 17; return `<text x="${q[0]}" y="${yy}" text-anchor="middle" font-size="14" font-weight="800" fill="${cumCol}" paint-order="stroke" stroke="#fffefb" stroke-width="4" stroke-linejoin="round">${mn(q[2])}</text>`; }).join('')}</g>`;
       } }
     g += netTop;
-    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%" role="img" aria-label="전체 합계와 월별 총계·근로·사업·주식·부동산 손익 차트">${g}</svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%" role="img" aria-label="평균·월별·합계 총계·근로·사업·주식·부동산 손익 차트">${g}</svg>`;
   }
   let pkKeys = []; let pkVLines = true;
   document.addEventListener('change', (e) => { if (e.target.id !== 'p22PkUnit') return; pkUnit = e.target.value; const g = document.getElementById('p22PkGrid'); if (g) g.dataset.html = ''; pkGridShow(pkKeys); });
@@ -20384,7 +20414,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   });
   function pkChartClick(e) {
     const t = e.target.closest && e.target.closest('[data-pkc]'); if (!t) return;
-    const [gk, pk, kd] = t.getAttribute('data-pkc').split('|'); const ks = gk === '*' ? pkKeys : [gk];
+    const [gk, pk, kd] = t.getAttribute('data-pkc').split('|'); const ks = gk === '*' || gk === 'avg' ? pkKeys : [gk];
     const set = new Set(ks);
     const rows = chartRecords().filter((r) => {
       if (!['①', '②', '③', '④'].includes(r.pk)) return false;
@@ -20393,7 +20423,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       if (pk === 'M' ? !['①', '②'].includes(r.pk) : pk !== 'total' && r.pk !== pk) return false;
       return set.has(r.monthKey);
     });
-    const per = gk === '*' ? `합계 ${ks.length}${ym !== 'm' ? '개년' : '개월'}` : `${gk.slice(2, 4)}.${gk.slice(5, 7)}`;
+    const per = gk === '*' || gk === 'avg' ? `${gk === 'avg' ? '평균 산출 대상(원장 합계)' : '합계'} ${ks.length}${ym !== 'm' ? '개년' : '개월'}` : `${gk.slice(2, 4)}.${gk.slice(5, 7)}`;
     const pkl = pk === 'total' ? '전체' : pk === 'M' ? '① 근로 + ② 사업' : pkName(pk);
     openRows([per, kd === 'inc' ? '수입' : kd === 'exp' ? '지출' : '수입·지출(손익)', pkl], rows);
   }
