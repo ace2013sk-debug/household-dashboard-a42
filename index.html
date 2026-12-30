@@ -26004,6 +26004,119 @@ render();
     return null;
   }
 
+  /* P26_PAYEE_V1: 「누구에게(무엇에) 매달 얼마 — 어느 주머니·분류인가」 질문을 거래 원장에서 직접 찾아 답한다 */
+  const PAYEE_POCKET_SRC = 'pocket/index.html';
+  const PAYEE_PK = { '①': '① 근로', '②': '② 사업', '③': '③ 투자·주식', '④': '④ 부동산', '⑤': '⑤ 가족', '⑥': '⑥ 이체', '②③': '②·③ 공유' };
+  let payeePocket = null; /* null: 아직 안 불러옴 · false: 불러오기 실패 · Map: 거래 → 주머니 */
+  const payeeKey = (date, desc, amt) => `${date}|${String(desc).trim()}|${Math.round(amt)}`;
+  function loadPayeePocket() {
+    return fetch(PAYEE_POCKET_SRC).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((html) => {
+      const m = /<script type="application\/json" id="p22-finance">([\s\S]*?)<\/script>/.exec(html); const fin = JSON.parse(m[1]);
+      const C = Object.fromEntries(fin.cols.map((k, i) => [k, i])); const map = new Map();
+      fin.rows.forEach((r) => map.set(payeeKey(r[C.dt], r[C.d], r[C.a]), { pk: r[C.pk], c0: r[C.c0], c1: r[C.c1], type: r[C.t] }));
+      payeePocket = map;
+    }).catch((e) => { console.error(e); payeePocket = false; });
+  }
+  function payeeRows(D) {
+    if (D.mode === 'xl') {
+      if (!D.ledger) return [];
+      const C = Object.fromEntries(D.ledger.cols.map((k, i) => [k, i]));
+      return D.ledger.rows.map((r) => ({ ym: r[C.m], date: r[C.dt], type: r[C.t], pk: r[C.pk], c0: r[C.c0], c1: r[C.c1], desc: String(r[C.d] || ''), amt: r[C.a] }));
+    }
+    return D.R.filter((r) => r.year && r.month).map((r) => ({ ym: `${r.year}-${String(r.month).padStart(2, '0')}`, date: String(r.date).slice(2, 10).replace(/-/g, '.'), type: r.type, pk: r.pk || '', c0: r.mainCat || '미분류', c1: r.subCat || '미분류', desc: String(r.desc || ''), amt: r.amount }));
+  }
+  /* 한 달의 거래 가운데 금액이 A가 되는 조합: 한 건 → 같은 분류 합 → 두세 건 */
+  function payeeCompose(list, A) {
+    if (A === null) return list;
+    const eq = (v) => Math.abs(v - A) <= Math.max(1, A * 0.005);
+    const one = list.find((t) => eq(Math.abs(t.amt))); if (one) return [one];
+    const by = new Map(); list.forEach((t) => { const k = `${t.type}|${t.c1}`; if (!by.has(k)) by.set(k, []); by.get(k).push(t); });
+    for (const g of by.values()) if (eq(Math.abs(sum(g.map((t) => t.amt))))) return g;
+    const l = [...by.values()].flat().slice(0, 40);
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+      const s = Math.abs(l[i].amt + l[j].amt); if (eq(s)) return [l[i], l[j]];
+      for (let k = j + 1; k < l.length; k++) if (eq(Math.abs(l[i].amt + l[j].amt + l[k].amt))) return [l[i], l[j], l[k]];
+    }
+    return [];
+  }
+  function payeeAnswer(q, D) {
+    const pocketQ = /주머니|(?:어느|무슨|어떤)\s*(?:항목|분류|구분)|어디(?:에|로)\s*(?:속|들어|분류|잡)|분류(?:가|는)?\s*(?:뭐|무엇|어떻게|어디)/.test(q);
+    const repeat = /매\s*달|매\s*월|달\s*마다|월\s*마다|다달이|정기적/.test(q);
+    const am = /(\d[\d,]*(?:\.\d+)?)\s*(억|천만|백만|만)\s*원?|(\d[\d,]{3,})\s*원/.exec(q);
+    const A = am ? (am[3] ? +am[3].replace(/,/g, '') : +am[1].replace(/,/g, '') * { 억: 1e8, 천만: 1e7, 백만: 1e6, 만: 1e4 }[am[2]]) : null;
+    if (!pocketQ && !(repeat && A !== null)) return null;
+    if (/호점|지점|주머니\s*(?:별|구분별)|순위|비중|top|상위/i.test(q)) return null;
+    const raw = payeeRows(D); if (!raw.length) return null;
+    const done = (r) => { r.keep = true; r.used = []; return r; };
+    const borrow = !!PAYEE_POCKET_SRC && !raw.some((t) => t.pk); /* 이 화면 원장에 주머니가 없으면 2-2 원장을 빌려 온다 */
+    if (borrow && payeePocket === null) return done({ needPocket: true, interp: '주머니 확인', text: '' });
+    const all = raw.map((t) => { const own = `${t.type}/${t.c1 && t.c1 !== '미분류' ? t.c1 : t.c0}`; const m = borrow && payeePocket && payeePocket.get(payeeKey(t.date, t.desc, t.amt)); return m ? { ...t, own, pk: m.pk, c0: m.c0, c1: m.c1 } : { ...t, own }; });
+    const ys = [...new Set([...q.matchAll(/(?<!\d)(?:20)?(\d{2})\s*년/g)].map((m) => 2000 + +m[1]))];
+    if (/올해/.test(q)) ys.push(D.Y1); if (/작년|지난\s*해/.test(q)) ys.push(D.Y1 - 1);
+    if (!ys.length) ys.push(D.Y1);
+    const ms = [...q.matchAll(/(?<!\d)(1[0-2]|[1-9])\s*월(?!\s*(?:마다|급|세|평균))/g)].map((m) => +m[1]);
+    const inflow = /받은|받는|들어온|입금|수입/.test(q) && !/지출|드린|드리는|보낸|보내는|낸|내는|나간|나가는|송금/.test(q);
+    const inPeriod = all.filter((t) => ys.includes(+t.ym.slice(0, 4)) && (!ms.length || ms.includes(+t.ym.slice(5))));
+    const side = inPeriod.filter((t) => (inflow ? t.amt > 0 : t.amt < 0));
+    const nq = norm(q); const label = `${ys.map((y) => `${y}년`).join('·')}${ms.length ? ` ${ms.join('·')}월` : ''}`;
+    const GEN = /^(?:주머니|매달|매월|지출|수입|이체|생활|생활비|사업|부부|가족|기타|미분류|만원|얼마|금액|어머님|어머니|아버님|아버지)$/;
+    /* 1) 거래 내용(받는 사람·거래처)  2) 분류 이름  3) 호칭 */
+    const names = [...new Set(all.map((t) => norm(t.desc)))].filter((k) => k.length >= 2 && !GEN.test(k) && !DICT.has(k) && nq.includes(k)).sort((a, b) => b.length - a.length);
+    const cats = [...new Set(all.map((t) => norm(clean(t.c1))))].filter((k) => k.length >= 2 && !/^(?:미분류|기타|이체|수입|지출)$/.test(k) && nq.includes(k)).sort((a, b) => b.length - a.length);
+    const role = (/어머[님니]|엄마|장모|아버[님지]|아빠|장인|처제|처남|동생/.exec(q) || [])[0];
+    let name = ''; let hit = []; let byCat = false;
+    if (names.length && !(cats.length && cats[0].includes(names[0]) && cats[0] !== names[0])) { name = (side.find((t) => norm(t.desc).includes(names[0])) || all.find((t) => norm(t.desc).includes(names[0]))).desc; hit = side.filter((t) => norm(t.desc).includes(names[0])); if (norm(name) !== names[0]) name = names[0]; }
+    else if (cats.length) { byCat = true; name = clean((all.find((t) => norm(clean(t.c1)) === cats[0]) || {}).c1); hit = side.filter((t) => norm(clean(t.c1)) === cats[0]); }
+    else if (role) { const stem = /어머|엄마|장모/.test(role) ? /어머|장모|엄마/ : /아버|아빠|장인/.test(role) ? /아버|장인|아빠/ : new RegExp(role); byCat = true; name = role; hit = side.filter((t) => stem.test(t.c1)); }
+    else if (A === null) return null;
+    const pkText = (t) => (t.pk ? `${PAYEE_PK[t.pk] || t.pk} 주머니` : PAYEE_POCKET_SRC ? '주머니 확인 필요' : '주머니 구분 없음');
+    const catText = (t) => `${t.c0}${t.c1 && t.c1 !== t.c0 ? ` › ${t.c1}` : ''}`;
+    const asked = (/([가-힣]{2,4})\s*(?:어머님|어머니|아버님|아버지|장모님|장인어른|님)?(?:에게|한테|께)/.exec(q) || [])[1];
+    const noName = asked && !/어머|아버|엄마|아빠|부모|장모|장인|처제|동생|가족|누구/.test(asked) && !nq.includes(names[0] || '\u0000') ? `거래 내용에 「${asked}」(이)라는 이름은 없습니다.` : null;
+    const noPk = !PAYEE_POCKET_SRC && !all.some((t) => t.pk) && /주머니/.test(q) ? '이 화면의 데이터에는 주머니 구분이 없습니다.' : null;
+    const roleNote = byCat && role && name === role ? '거래 내용에서 받는 사람 이름을 찾지 못해 「' + role + '」 분류로 찾았습니다.' : null;
+    const verb = inflow ? '들어온' : '나간';
+    if (!name) { /* 금액만 물은 경우(또는 대상이 이 화면에 없는 경우) */
+      const by = new Map(); side.forEach((t) => { const k = t.desc || t.c1; if (!by.has(k)) by.set(k, new Map()); const m = by.get(k); if (!m.has(t.ym)) m.set(t.ym, []); m.get(t.ym).push(t); });
+      const found = [...by].map(([k, m]) => { const got = [...m.values()].map((l) => payeeCompose(l, A)).filter((l) => l.length); const known = got.map((l) => l[0]).filter((t) => t.pk); return { k, n: got.length, t: known[known.length - 1] || (got.length ? got[got.length - 1][0] : null) }; }).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 5);
+      if (!found.length) return done(out(`${label} · ${man(A)}`, [`결론: ${label}에 매달 ${man(A)}씩 ${verb} 거래를 찾지 못했습니다.`, noName, noPk, '받는 사람 이름을 거래 내용에 적힌 그대로 넣어 다시 질문해 주세요.']));
+      return done(out(`${label} · 매달 ${man(A)}`, [`결론: ${label}에 ${man(A)}이 두 달 이상 ${verb} 곳은 ${found.map((x) => `${x.k}(${x.n}개월, ${pkText(x.t)})`).join(', ')}입니다.`, noName, '', ...found.map((x, i) => `${i + 1}. ${x.k}  ${x.n}개월 · ${pkText(x.t)} · ${catText(x.t)}`)]));
+    }
+    if (!hit.length) return done(out(`${label} · ${name}`, [`결론: ${label}에 「${name}」${byCat ? ' 분류' : ''}로 ${verb} 거래가 없습니다.`, noName, noPk, '거래 내용에 적힌 이름으로 다시 질문해 주세요.']));
+    const months = [...new Set(hit.map((t) => t.ym))].sort();
+    const per = months.map((m) => { const l = hit.filter((t) => t.ym === m); const got = payeeCompose(l, A); return { m, got, rest: l.filter((t) => !got.includes(t)), total: Math.abs(sum(l.map((t) => t.amt))) }; });
+    const used = per.flatMap((x) => x.got);
+    if (A !== null && !used.length) return done(out(`${label} · ${name}`, [`결론: ${label}에 「${name}」${byCat ? ' 분류' : ''}로 ${man(A)}이 ${verb} 달은 없습니다.`, noName, noPk, '', '월별 합계', ...per.map((x) => `${+x.m.slice(0, 4)}년 ${+x.m.slice(5)}월  ${won(x.total)}`)]));
+    const mtext = (m) => `${+m.slice(0, 4)}년 ${+m.slice(5)}월`;
+    const who = byCat ? `「${name}」 분류` : `「${name}」`; const to = byCat ? '에서' : inflow ? '에게서' : '에게';
+    if (!used.length) return done(out(`${label} · ${name}`, [`결론: ${label}에 ${who}로 ${man(A)}이 ${verb} 달은 없습니다.`, '', '월별 합계', ...per.map((x) => `${mtext(x.m)}  ${won(x.total)}`)]));
+    const group = (list) => { const g = new Map(); list.forEach((t) => { const k = `${pkText(t)}|${catText(t)}`; const o = g.get(k) || { p: pkText(t), c: catText(t), v: 0, months: new Set() }; o.v += Math.abs(t.amt); o.months.add(t.ym); g.set(k, o); }); return [...g.values()].sort((a, b) => b.v - a.v); };
+    const G = group(used); const top = G[0]; const total = sum(used.map((t) => Math.abs(t.amt)));
+    const okMonths = per.filter((x) => x.got.length); const hasPk = used.some((t) => t.pk);
+    const money = A !== null ? man(A) : man(total / okMonths.length);
+    const pks = [...new Set(used.filter((t) => t.pk).map(pkText))]; const main = G.find((x) => x.p === pks[0] || pks.includes(x.p)) || top;
+    const what = A !== null ? `매달 ${verb} ${money}` : `${verb} 돈`;
+    const head = hasPk
+      ? `결론: ${label} ${who}${to} ${what}은 ${pks.length === 1 ? `${pks[0]}(${main.c})입니다.` : `주로 ${main.p}(${main.c})이며, ${pks.filter((x) => x !== main.p).join(', ')}도 있습니다.`}`
+      : `결론: ${label} ${who}${to} ${what}의 분류는 ${top.c}입니다. ${PAYEE_POCKET_SRC ? '주머니는 확인하지 못했습니다. [확인 필요]' : '이 화면에는 주머니 구분이 없습니다.'}`;
+    const own = [...new Set(used.map((t) => t.own))];
+    const restG = group(per.flatMap((x) => x.rest));
+    const gap = A !== null ? per.filter((x) => !x.got.length).map((x) => `${+x.m.slice(5)}월`) : [];
+    const lines = [head, gap.length ? `${gap.join('·')}에는 ${man(A)}에 맞는 거래가 없습니다.` : null, roleNote, '', `${okMonths.length}개월 확인 · 합계 ${man(total)}`, ...okMonths.map((x) => `${mtext(x.m)}  ${won(sum(x.got.map((t) => Math.abs(t.amt))))}${x.got.length > 1 ? ` (${x.got.length}건)` : ''} · ${[...new Set(x.got.map(pkText))].join(', ')}`)];
+    if (A !== null) per.filter((x) => !x.got.length).forEach((x) => lines.push(`${mtext(x.m)}  ${man(A)}에 맞는 거래 없음(그 달 합계 ${man(x.total)})`));
+    if (restG.length) lines.push('', `그 밖에 ${who}${to} ${verb} 돈(위 합계에 미포함)`, ...restG.slice(0, 6).map((x) => `${x.p} · ${x.c}: ${man(x.v)} (${x.months.size}개월)`));
+    if (G.length > 1) lines.push('', '금액이 속한 분류', ...G.map((x) => `${x.p} · ${x.c}: ${man(x.v)}`));
+    if (borrow && payeePocket) lines.push('', `주머니·분류는 「2-2. 주머니 가계부」 원장의 같은 거래와 대조한 값입니다. 이 화면 원장에는 ${own.join(', ')}(으)로 기록돼 있습니다.`);
+    if (payeePocket === false) lines.push('', '2-2 원장을 불러오지 못해 주머니는 확인하지 못했습니다.');
+    const miss = used.filter((t) => !t.pk).length; if (hasPk && miss) lines.push(`※ ${miss}건은 2-2 원장에 같은 거래가 없어 주머니를 확인하지 못했습니다. [확인 필요]`);
+    if (used.some((t) => t.type === '이체')) lines.push('※ 「이체」로 기록된 거래가 있어 지출 합계 화면의 금액과 다를 수 있습니다.');
+    const r = out(`${label} · ${name} · ${pocketQ ? '주머니·분류' : '매달 거래'}`, lines);
+    r.big = hasPk ? pks.join(' · ').replace(/ 주머니/g, '') + ' 주머니' : top.c.split(' › ').pop();
+    r.table = tbl(['월', '금액', '주머니', '분류', '구분'], okMonths.flatMap((x) => group(x.got).map((g) => [mtext(x.m), nf(g.v), g.p.replace(' 주머니', ''), g.c, x.got[0].type])));
+    r.viz = [{ type: 'cols', title: `${name} 월별 ${A !== null ? man(A) + ' 해당 ' : ''}금액`, x: okMonths.map((x) => mtext(x.m)), y: okMonths.map((x) => sum(x.got.map((t) => Math.abs(t.amt)))), hi: okMonths.map(() => '#2a78d6'), u: '원' }];
+    return done(r);
+  }
+
   function answer(q0) {
     if (!q0) return null;
     const D = xlEl ? loadXl() : loadLedger();
@@ -26015,6 +26128,8 @@ render();
     let q = c.q;
     if (/^\s*(?:그럼\s*)?그\s*달/.test(q) && CTX.month) q = q.replace(/그\s*달(?:의)?/, CTX.month);
     const p = parsePeriod(q, D);
+    const pay = payeeAnswer(q, D);
+    if (pay) { if (q !== q0) pay.interp = `${pay.interp} ← 「${q}」`; if (!pay.needPocket) { CTX.q = q; CTX.last = pay; CTX.top = ''; CTX.period = p.ys.length ? `${p.ys[p.ys.length - 1]}년` : ''; } return pay; }
     let r = extra(q, D, p);
     if (r) { r.keep = true; r = polish(q, D, p, r); if (q !== q0) r.interp = `${r.interp} ← 「${q}」`; CTX.q = q; CTX.last = r; CTX.top = ''; CTX.period = p.ys.length ? `${p.ys[p.ys.length - 1]}년` : ''; if (p.ms.length === 1) CTX.month = `${p.ys[0] || D.Y1}년 ${p.ms[0]}월`; return r; }
     if (D.mode === 'ledger') {
@@ -26229,6 +26344,11 @@ render();
   function ask(q) {
     const box = document.getElementById('chatbotMessages'); if (!box) return false;
     let res; try { res = answer(q); } catch (err) { console.error(err); res = { interp: '오류', text: '계산 중 오류가 발생해 답을 드리지 않았습니다.' }; }
+    if (res.needPocket) { /* 2-2 원장을 먼저 불러온 뒤 같은 질문에 답한다 */
+      const u0 = document.createElement('div'); u0.className = 'chat-message user'; u0.textContent = q; const w0 = document.createElement('div'); w0.className = 'chat-message assistant'; w0.textContent = '주머니 구분을 확인 중입니다…'; box.append(u0, w0); box.scrollTop = box.scrollHeight;
+      loadPayeePocket().then(() => { u0.remove(); w0.remove(); ask(q); });
+      return true;
+    }
     if (res.miss && typeof sendChatMessage === 'function') { try { if (typeof validateLlmConfig === 'function' && !validateLlmConfig(resolveLlmConfig(loadLlmConfig()))) { sendChatMessage(q); return true; } } catch (e) {} }
     const u = document.createElement('div'); u.className = 'chat-message user'; u.textContent = q.replace(/(대|소)분류/g, '$1\u200b분류'); u.dataset.q = q; box.appendChild(u);
     const m = document.createElement('div'); m.className = 'chat-message assistant'; m.style.whiteSpace = 'pre-line';
