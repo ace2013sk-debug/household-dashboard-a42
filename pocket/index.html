@@ -11939,9 +11939,14 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const cy = n && Number.isFinite(n.clientY) && rect.height ? (n.clientY - rect.top) * (chart.height / rect.height) : e.y;
       if (cx === null || !(cy > chart.chartArea.bottom && cy <= x.bottom + 2 && cx >= x.left && cx <= x.right)) return '';
       const label = String(chart.data.labels?.[x.getValueForPixel(cx)] ?? '');
+      if (/^\d{4}년$/.test(label)) return `Y${label.slice(0, 4)}`; /* 연도별 화면의 연도 글자 */
       return p22MonthLabel.test(label) ? `20${label.slice(0, 2)}-${label.slice(3)}` : '';
     }
     function p22SetFocus(key) {
+      if (String(key).startsWith('Y')) { /* 상단 바의 「단수」 + 해당 연도를 누른 것과 같은 동작 */
+        const bar = (sel) => document.querySelector(`#globalMonthSlicer button${sel}`);
+        bar('[data-p22mode="single"]')?.click(); bar(`[data-p22bar="${key.slice(1)}"]`)?.click(); return;
+      }
       window.p22FocusMonth = window.p22FocusMonth === key ? '' : key;
       renderActiveCharts();
     }
@@ -11999,11 +12004,15 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         if (show) {
           const value = show.tip ? 0 : (tip ? tip.t.sum : parts.reduce((a, t) => a + t.sum, 0));
           const text = `${Math.round(value / 1e4).toLocaleString('ko-KR')}만원`;
-          ctx.font = '700 12px Pretendard, sans-serif'; const bw = ctx.measureText(text).width + 12;
+          /* 「N개월 평균」 말풍선과 같은 모양: 흰 바탕 + 계열색 테두리·글자 */
+          const style = chart.options.plugins?.barValueLabelPlugin || {};
+          const fs = (chart.$barValueLabelAudit || []).find((r) => r.drawn && r.fontSize && !r.filled)?.fontSize || style.fontSize || 10;
+          ctx.font = `${style.fontWeight || 500} ${fs}px "Pretendard", sans-serif`; const bw = ctx.measureText(text).width + 10; const bh = fs + 8;
           const by = Math.max(2, Math.min(chart.scales.x.top - 22, show.down ? show.y - 4 : show.y - 18));
           const bx = Math.min(chart.width - bw - 1, center - bw / 2);
-          ctx.fillStyle = show.t.color; ctx.beginPath(); ctx.roundRect(bx, by, bw, 22, 6); ctx.fill();
-          ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, bx + bw / 2, by + 11.5);
+          ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.strokeStyle = show.t.color; ctx.lineWidth = style.boxBorderWidth || 1.5;
+          ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = show.t.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
         }
         ctx.fillStyle = '#555'; ctx.font = '600 13px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
         ctx.fillText(`${idx.length}개월`, center, chart.scales.x.top + 9); ctx.fillText('합계', center, chart.scales.x.top + 25);
