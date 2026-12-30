@@ -23155,9 +23155,9 @@ render();
   function flowPos(sec, el) { let x = 0; let y = 0; let e = el; while (e && e !== sec) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { l: x, t: y, r: x + el.offsetWidth, b: y + el.offsetHeight, w: el.offsetWidth, h: el.offsetHeight, cx: x + el.offsetWidth / 2, cy: y + el.offsetHeight / 2 }; }
   function drawFlow() {
     const sec = document.querySelector(VIEW + ' .cfp-mine'); if (!sec) return;
-    if (!document.getElementById('cfpFlowCss')) { const st = document.createElement('style'); st.id = 'cfpFlowCss'; st.textContent = VIEW + ' .cfp-mine{position:relative;padding-right:40px!important}' + VIEW + ' .cfp-v2 .cfp-mine .cfp-two{column-gap:58px!important}' + VIEW + ' .cfp-mine .cfp-cap{margin:12px 0 20px!important}' + VIEW + ' .cfp-flow{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:3}'; document.head.appendChild(st); }
+    if (!document.getElementById('cfpFlowCss')) { const st = document.createElement('style'); st.id = 'cfpFlowCss'; st.textContent = VIEW + ' .cfp-mine{position:relative;padding-right:40px!important}' + VIEW + ' .cfp-v2 .cfp-mine .cfp-two{column-gap:58px!important}' + VIEW + ' .cfp-mine .cfp-cap{width:max-content;margin:12px auto 20px!important;padding:0 6px;background:#fff;border-radius:4px;position:relative;z-index:4}' + VIEW + ' .cfp-flow{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:3}'; document.head.appendChild(st); }
     const h3s = sec.querySelector('h3 small');
-    if (h3s && !h3s.querySelector('.fl')) h3s.insertAdjacentHTML('beforeend', FLOW.map((f) => '<i class="fl" style="display:inline-block;width:14px;height:0;border:0;border-top:3px solid ' + f.color + ';background:none;border-radius:2px;margin:0 3px 2px 8px;vertical-align:middle"></i>' + f.label).join(' '));
+    if (h3s && !h3s.querySelector('.fl')) h3s.insertAdjacentHTML('beforeend', FLOW.map((f) => '<span style="white-space:nowrap"><i class="fl" style="display:inline-block;width:14px;height:0;border:0;border-top:3px solid ' + f.color + ';background:none;border-radius:2px;margin:0 3px 2px 8px;vertical-align:middle"></i>' + f.label + '</span>').join(' '));
     sec.querySelectorAll('.cfp-flow').forEach((e) => e.remove());
     if (!sec.offsetWidth) return;
     if (!sec.dataset.flowObs && window.ResizeObserver) { sec.dataset.flowObs = '1'; new ResizeObserver(() => drawFlow()).observe(sec); }
@@ -23188,6 +23188,7 @@ render();
   function cfpMinText(pg) {
     const CFP_MIN = cfpMinTarget(); const hf = pg.offsetHeight > 0 ? pg.getBoundingClientRect().height / pg.offsetHeight : 1; const f = hf > 0 ? hf : 1; const todo = [];
     pg.querySelectorAll('*').forEach((e) => {
+      if (e.closest('.cfp-face-mine')) return;
       if (e.namespaceURI === 'http://www.w3.org/2000/svg') {
         if (e.tagName.toLowerCase() !== 'text' || !e.textContent.trim() || e.closest('.cfp-dg')) return;
         const sv = e.ownerSVGElement; const vb = sv && sv.viewBox && sv.viewBox.baseVal; if (!vb || !vb.width) return;
@@ -23209,6 +23210,7 @@ render();
     if (panel.clientHeight < 200) return;
     fitting = true;
     try {
+      cfpMineLayout(false);
       pg.querySelectorAll('.cfp-flow').forEach((e) => e.remove()); /* CFP_FLOW_RESIZE_V1: 이전 크기의 연결선이 남으면 화면 전체가 축소되므로 지우고 맞춘 뒤 다시 그림 */
       const over = () => pg.getBoundingClientRect().height > panel.getBoundingClientRect().height + 0.5 || panel.scrollHeight > panel.clientHeight ||
         [...pg.querySelectorAll('.bj-card,.bj-box,.cfp-q')].some((e) => e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 2);
@@ -23231,7 +23233,7 @@ render();
       cfpMinReset(pg); cfpMinText(pg);
       const gh = pg.getBoundingClientRect().height; const ph = panel.getBoundingClientRect().height;
       if (gh > 0 && ph > gh + 1) { pg.style.minHeight = Math.floor(pg.offsetHeight * ph / gh) + 'px'; if (panel.scrollHeight > panel.clientHeight) pg.style.minHeight = ''; }
-    } finally { fitting = false; drawFlow(); }
+    } finally { cfpMineLayout(cfpFace === 'mine'); cfpScaleMine(); fitting = false; drawFlow(); }
   }
 
   /* CFP_SHELL_V1: 근거 내역도 월별 추이 팝업과 같은 디자인(제목·부제·본문·표·※ 주석)으로 표시. 줄이 많으면 쪽으로 나눈다(스크롤 없음). */
@@ -23364,17 +23366,28 @@ render();
   /* CFP_BOARD_V1 (2026-12-30): 왼쪽 칸은 「기준 도식 ⇄ 우리 집에 대입」 전환, 가운데 칸은 「도토리 자산 여행」 보드게임판 */
   var cfpFace = 'dg';
   var CFP_BOARD = 'pocket/assets/dotori-board.webp';
-  var CFP_MINE_W = 462; /* 「우리 집에 대입」을 그리는 기준 폭. 좁은 칸에는 비율 축소해 넣는다 */
+  var CFP_MINE_W = 480; /* 「우리 집에 대입」을 그리는 기준 폭. 좁은 칸에는 비율 축소해 넣는다 */
   function cfpScaleMine() {
     const host = document.querySelector('#cfpRoot .cfp-face-mine'); const sec = host && host.querySelector('.cfp-mine');
     if (!sec || !host.clientWidth) return;
-    const z = String(Math.round(Math.min(1.15, host.clientWidth / CFP_MINE_W) * 1000) / 1000);
-    sec.style.width = CFP_MINE_W + 'px'; if (sec.style.zoom !== z) sec.style.zoom = z;
+    sec.style.width = CFP_MINE_W + 'px';
+    const fitH = sec.offsetHeight > 0 && host.clientHeight > 0 ? host.clientHeight / sec.offsetHeight : 1.4; /* CFP_MINEFIT_V1: 가로·세로 모두 칸 안에 들어오게 맞춤 */
+    const z = String(Math.floor(Math.min(1.4, host.clientWidth / CFP_MINE_W, fitH) * 1000) / 1000);
+    if (sec.style.zoom !== z) sec.style.zoom = z;
+  }
+  /* CFP_MINEFIT_V1: 대입 화면에서만 왼쪽 칸을 넓힌다. 카드 줄 높이는 기준 도식 화면과 같게 고정 */
+  function cfpMineLayout(on) {
+    const hero = document.querySelector('#cfpRoot .cfp-hero'); const box = hero && hero.querySelector('.cfp-imgbox'); if (!box) return;
+    const dg = box.querySelector('.cfp-face-dg'); const host = box.querySelector('.cfp-face-mine');
+    hero.classList.remove('cfp-hero-mine'); hero.style.minHeight = ''; hero.style.height = ''; dg.hidden = false; host.hidden = true;
+    if (!on) return;
+    const h = hero.offsetHeight;
+    dg.hidden = true; host.hidden = false; hero.classList.add('cfp-hero-mine'); if (h > 0) hero.style.height = h + 'px';
   }
   function cfpFaceApply() {
     const box = document.querySelector('#cfpRoot .cfp-imgbox'); if (!box) return;
     const mine = cfpFace === 'mine';
-    box.querySelector('.cfp-face-dg').hidden = mine; box.querySelector('.cfp-face-mine').hidden = !mine;
+    cfpMineLayout(mine);
     const b = box.querySelector('[data-cfp-face]'); if (b) { b.textContent = mine ? '📘 기준 도식 보기' : '🧮 우리 집에 대입 보기'; b.setAttribute('aria-pressed', String(mine)); }
     cfpScaleMine();
   }
@@ -23467,9 +23480,9 @@ render();
       P + '.cfp-facebar{align-self:stretch;display:flex;justify-content:flex-end;margin-bottom:4px}' +
       P + '.cfp-facebar button{border:2px solid #7c3aed;background:#f5f0ff;color:#5b21b6;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap}' +
       P + '.cfp-facebar button[aria-pressed="true"]{background:#7c3aed;color:#fff}' +
-      P + '.cfp-face-dg{align-self:stretch;flex:1;display:flex;flex-direction:column;align-items:center}' + P + '.cfp-face-dg .cfp-dgbody{flex:1;justify-content:center}' + P + '.cfp-face-mine{align-self:stretch;min-width:0}' +
+      P + '.cfp-face-dg{align-self:stretch;flex:1;display:flex;flex-direction:column;align-items:center}' + P + '.cfp-face-dg .cfp-dgbody{flex:1;justify-content:center}' + P + '.cfp-face-mine{align-self:stretch;min-width:0;flex:1;min-height:0;position:relative;overflow:hidden}' + P + '.cfp-hero.cfp-hero-mine{grid-template-columns:minmax(0,520fr) minmax(0,701fr) minmax(0,367fr)}' + P + '.cfp-hero-mine .cfp-board{min-height:0;overflow:hidden}' + P + '.cfp-hero-mine>.bj-box{min-height:0}' +
       P + '.cfp-face-dg[hidden],' + P + '.cfp-face-mine[hidden]{display:none}' +
-      P + '.cfp-face-mine .cfp-mine{margin:0;padding:0}' + P + '.cfp-imgbox .cfp-mine h3 small{display:inline!important}' +
+      P + '.cfp-face-mine .cfp-mine{margin:0;padding:0;position:absolute;left:0;top:0}' + P + '.cfp-imgbox .cfp-mine h3 small{display:inline!important}' +
       P + '.cfp-board{display:flex;flex-direction:column}' + P + '.cfp-board img{width:100%;height:auto;max-width:100%;margin:auto 0;border-radius:10px;cursor:zoom-in;aspect-ratio:2000/1433}';
     const st = document.createElement('style'); st.id = 'cashflow-pattern-css'; st.textContent = css; document.head.appendChild(st);
   }
