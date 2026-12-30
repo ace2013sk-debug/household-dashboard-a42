@@ -4417,7 +4417,9 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
   var KEY = 'p22.firstScreen.v1', h = document.documentElement, touched = false;
   function signature() {
     var keys = [], i, s = '', n = 5381;
-    for (i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k !== KEY) keys.push(k); }
+    /* P22_SNAP_V2: 같은 주소의 다른 앱(2번·2-1 등) 저장값은 2-2 화면과 무관하므로 비교에서 제외 */
+    var own = function (k) { return k !== KEY && (k.indexOf('p22.') === 0 || k === 'vr.v1:' + location.pathname || k === 'bj.v1:' + location.pathname); };
+    for (i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (own(k)) keys.push(k); }
     keys.sort();
     for (i = 0; i < keys.length; i++) s += keys[i] + '\u0001' + localStorage.getItem(keys[i]) + '\u0002';
     for (i = 0; i < s.length; i++) n = ((n << 5) + n + s.charCodeAt(i)) | 0;
@@ -4473,7 +4475,7 @@ body.p22-fin .type-sub-chart-major-buttons{flex-wrap:wrap;overflow-x:visible}
       if (html.length < 1500000) localStorage.setItem(KEY, JSON.stringify({ sig: signature(), html: html }));
     } catch (e) {}
   }
-  addEventListener('load', function () { whenReady(function () { setTimeout(capture, 2500); }); });
+  addEventListener('load', function () { whenReady(function () { setTimeout(capture, 800); }); });
 })();
 </script>
   <div class="dashboard-viewport" id="dashboardViewport">
