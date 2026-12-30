@@ -11369,12 +11369,16 @@ function selectedTransactionMonthKeys(data = dashboardData) {
 
     function buildTypeDetailData(kind, data = dashboardData) {
       const config = typeDetailConfigs[kind];
-      const monthKeys = availableTransactionMonthKeys(data);
+      const allMonthKeys = availableTransactionMonthKeys(data);
+      const focusKey = allMonthKeys.includes(window.p22FocusMonth) ? window.p22FocusMonth : '';
+      const monthKeys = focusKey ? [focusKey] : allMonthKeys;
       const monthKeySet = new Set(monthKeys);
       const allRows = (data.transactionRecords || [])
         .filter((row) => monthKeySet.has(row.monthKey || monthKeyFromParts(row.year, row.month)))
         .filter((row) => isTypeDetailRecord(row, kind));
-      const selectedSourceRows = filteredTransactionRecords(data);
+      const selectedSourceRows = focusKey
+        ? (data.transactionRecords || []).filter((row) => (row.monthKey || monthKeyFromParts(row.year, row.month)) === focusKey)
+        : filteredTransactionRecords(data);
       const rows = selectedSourceRows.filter((row) => isTypeDetailRecord(row, kind));
       const cardMetrics = typeDetailCardMetrics(kind, selectedSourceRows, data);
       const recordCount = cardMetrics.recordCount;
@@ -11383,7 +11387,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const allMajorItems = sumRowsBy(allRows, typeMajorName, () => ({}), kind, detailAmount);
       const majorItems = sumRowsBy(rows, typeMajorName, () => ({}), kind, detailAmount);
       const state = getTypeDrillState(kind);
-      const selectedKeys = selectedTransactionMonthKeys(data);
+      const selectedKeys = focusKey ? new Set([focusKey]) : selectedTransactionMonthKeys(data);
       const selectedMonthKeys = Array.from(selectedKeys.size ? selectedKeys : new Set(monthKeys)).filter((monthKey) => monthKeys.includes(monthKey)).sort();
       const majorUniverse = majorItems.length ? majorItems : allMajorItems;
       if (!state.major || !majorUniverse.some((item) => item.name === state.major)) {
@@ -11670,7 +11674,13 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const displayTotal = Number.isFinite(detail.cardTotal)
         ? detail.cardTotal
         : (Number.isFinite(detail.total) ? detail.total : detail.visibleSelectedTotal);
-      const chartTotalAverage = typeDetailMajorTotalAverage(detail);
+      let chartTotalAverage = typeDetailMajorTotalAverage(detail);
+      /* 한 달 단독 보기에서도 「연 평균」은 전체 기간 기준을 유지 */
+      if (window.p22FocusMonth) {
+        const key = window.p22FocusMonth; window.p22FocusMonth = '';
+        try { chartTotalAverage = typeDetailMajorTotalAverage(buildTypeDetailData(kind, activeRenderData || dashboardData)); }
+        finally { window.p22FocusMonth = key; }
+      }
       const averageDifference = displayTotal - chartTotalAverage;
       const totalSub = document.getElementById(`${prefix}TotalSub`);
       if (totalSub) totalSub.style.color = detail.config.color;
@@ -11835,6 +11845,94 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       };
       setAverage(`${prefix}MajorTotalAverage`, majorSeries);
       setAverage(`${prefix}SubTotalAverage`, subSeries);
+    }
+
+    /* P22_SUMFOCUS_V1 (2026-12-30): 수입·지출·이체 상세 — 12월 오른쪽 「N개월 합계」 열, 연월 글자를 누르면 그 달만 크게 보기(상단 2개 + 하단 3개 영역) */
+    const p22MonthLabel = /^\d{2}\.\d{2}$/;
+    const p22SumOn = (labels) => (labels || []).filter((l) => p22MonthLabel.test(String(l))).length > 1;
+    /* 누른 곳이 가로축의 연월 글자면 'YYYY-MM' 반환. 화면 확대·축소(zoom)를 감안해 실제 화면 좌표로 계산 */
+    function p22LabelKey(chart, e) {
+      const x = chart?.scales?.x; if (!x || !e) return '';
+      const n = e.native; const rect = chart.canvas.getBoundingClientRect();
+      const cx = n && Number.isFinite(n.clientX) && rect.width ? (n.clientX - rect.left) * (chart.width / rect.width) : e.x;
+      const cy = n && Number.isFinite(n.clientY) && rect.height ? (n.clientY - rect.top) * (chart.height / rect.height) : e.y;
+      if (cx === null || !(cy > chart.chartArea.bottom && cy <= x.bottom + 2 && cx >= x.left && cx <= x.right)) return '';
+      const label = String(chart.data.labels?.[x.getValueForPixel(cx)] ?? '');
+      return p22MonthLabel.test(label) ? `20${label.slice(0, 2)}-${label.slice(3)}` : '';
+    }
+    function p22SetFocus(key) {
+      window.p22FocusMonth = window.p22FocusMonth === key ? '' : key;
+      renderActiveCharts();
+    }
+    function p22FocusChip(chart) {
+      const box = chart.canvas.parentElement; if (!box) return;
+      let chip = box.querySelector(':scope > .p22-focus-chip');
+      const key = window.p22FocusMonth;
+      if (!key) { chip?.remove(); return; }
+      if (!chip) {
+        if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+        chip = document.createElement('button'); chip.type = 'button'; chip.className = 'p22-focus-chip';
+        chip.style.cssText = 'position:absolute;top:0;right:0;z-index:5;border:1px solid #6d28d9;background:#6d28d9;color:#fff;border-radius:999px;padding:5px 12px;font:700 12px Pretendard,sans-serif;cursor:pointer';
+        chip.addEventListener('click', () => p22SetFocus(window.p22FocusMonth));
+        box.appendChild(chip);
+      }
+      chip.textContent = `${key.slice(2, 4)}.${key.slice(5, 7)} 단독 보기 · 전체 보기 ✕`;
+    }
+    const p22SumFocusPlugin = {
+      id: 'p22SumFocus',
+      afterEvent(chart, args) {
+        const e = args.event; const x = chart.scales?.x; if (!x) return;
+        const key = p22LabelKey(chart, e);
+        if (e.type === 'mousemove') chart.canvas.style.cursor = key ? 'pointer' : '';
+        if (e.type === 'click' && key) window.setTimeout(() => p22SetFocus(key), 0);
+      },
+      afterDraw(chart) {
+        p22FocusChip(chart);
+        const labels = chart.data.labels || []; if (!p22SumOn(labels)) return;
+        /* 13개월이 보이는 화면도 최근 12개월만 더함 */
+        const idx = labels.map((l, i) => (p22MonthLabel.test(String(l)) ? i : -1)).filter((i) => i >= 0).slice(-12);
+        const { ctx, chartArea } = chart; const y = chart.scales.y; const zero = y.getPixelForValue(0);
+        let maxH = 0; const items = [];
+        chart.data.datasets.forEach((ds, i) => {
+          if (!chart.isDatasetVisible(i)) return;
+          const sum = idx.reduce((a, k) => a + (Number(ds.data?.[k]) || 0), 0);
+          chart.getDatasetMeta(i).data.forEach((el) => { const h = Math.abs(el.y - el.base); if (Number.isFinite(h)) maxH = Math.max(maxH, h); });
+          if (sum) items.push({ sum, color: Array.isArray(ds.backgroundColor) ? ds.backgroundColor[0] : ds.backgroundColor, total: !!ds.isTotal });
+        });
+        const left = chartArea.right + 8; const width = chart.width - left - 4; const center = left + width / 2;
+        ctx.save();
+        ctx.strokeStyle = '#cbd5e1'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(chartArea.right + 4, chartArea.top - 20); ctx.lineTo(chartArea.right + 4, chart.scales.x.bottom); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(left, zero); ctx.lineTo(left + width, zero); ctx.stroke();
+        const max = Math.max(1, ...items.map((t) => Math.abs(t.sum)));
+        const totals = items.filter((t) => t.total); const parts = items.filter((t) => !t.total);
+        const tw = totals.length ? 16 : 0; const pw = Math.max(3, Math.min(10, (width - 14 - tw) / Math.max(1, parts.length)));
+        let px = center - (tw + pw * parts.length) / 2;
+        let tip = null;
+        totals.concat(parts).forEach((t) => {
+          const w = t.total ? tw : pw; const h = Math.max(1, (Math.abs(t.sum) / max) * (maxH || (chartArea.bottom - chartArea.top) * 0.6)); const down = t.sum < 0;
+          ctx.fillStyle = t.color; ctx.fillRect(px + 0.5, down ? zero : zero - h, Math.max(2, w - 1), h);
+          if (t.total) tip = { t, y: down ? zero + h : zero - h, down };
+          px += w;
+        });
+        const show = tip || (parts.length ? (() => { const t = parts.slice().sort((a, b) => Math.abs(b.sum) - Math.abs(a.sum))[0]; const h = maxH || 60; return { t, y: t.sum < 0 ? zero + h : zero - h, down: t.sum < 0 }; })() : null);
+        if (show) {
+          const value = show.tip ? 0 : (tip ? tip.t.sum : parts.reduce((a, t) => a + t.sum, 0));
+          const text = `${Math.round(value / 1e4).toLocaleString('ko-KR')}만원`;
+          ctx.font = '700 12px Pretendard, sans-serif'; const bw = ctx.measureText(text).width + 12;
+          const by = Math.max(2, Math.min(chart.scales.x.top - 22, show.down ? show.y - 4 : show.y - 18));
+          const bx = Math.min(chart.width - bw - 1, center - bw / 2);
+          ctx.fillStyle = show.t.color; ctx.beginPath(); ctx.roundRect(bx, by, bw, 22, 6); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, bx + bw / 2, by + 11.5);
+        }
+        ctx.fillStyle = '#555'; ctx.font = '600 13px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillText(`${idx.length}개월`, center, chart.scales.x.top + 9); ctx.fillText('합계', center, chart.scales.x.top + 25);
+        ctx.restore();
+      },
+    };
+    if (!window.p22FocusBound) {
+      window.p22FocusBound = true;
+      /* 상단 기간 버튼이나 왼쪽 메뉴를 누르면 단독 보기를 해제 */
+      window.addEventListener('click', (e) => { if (e.target.closest?.('#globalPeriodBar, #globalMonthSlicer, .sidebar .nav-item')) window.p22FocusMonth = ''; }, true);
     }
 
     function renderTypeDetailCharts(kind, data = activeRenderData || dashboardData) {
@@ -12017,17 +12115,17 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             borderWidth: series.isTotal ? 2 : 1,
             isTotal: !!series.isTotal,
             hidden: series.isTotal ? !totalVisible : (detail.showOnlyTotal === true || hiddenMajorSet.has(series.name)),
-            maxBarThickness: series.isTotal ? 30 : 30 * typeDetailCategoryBarWidthRatio,
+            maxBarThickness: window.p22FocusMonth ? (series.isTotal ? 90 : 56) : (series.isTotal ? 30 : 30 * typeDetailCategoryBarWidthRatio),
             categoryPercentage: 0.9,
             barPercentage: series.isTotal ? 1 : typeDetailCategoryBarWidthRatio,
           })),
         },
-        plugins: [monthlyGroupedBarSortPlugin, detailYearBoundaryPlugin, yearBoundaryLineTogglePlugin, overviewHighlightPlugin, negativeBarHeightScalePlugin, typeDetailAverageReferenceLinesPlugin, barValueLabelPlugin],
+        plugins: [monthlyGroupedBarSortPlugin, detailYearBoundaryPlugin, yearBoundaryLineTogglePlugin, overviewHighlightPlugin, negativeBarHeightScalePlugin, typeDetailAverageReferenceLinesPlugin, barValueLabelPlugin, p22SumFocusPlugin],
         options: chartBase({
           animation: false,
           transitions: { active: { animation: { duration: 0 } } },
           interaction: { mode: 'nearest', intersect: true },
-          layout: { padding: { top: 34, right: 18, bottom: 28, left: 4 } },
+          layout: { padding: { top: 34, right: p22SumOn(monthLabels) ? 112 : 18, bottom: 28, left: 4 } },
           plugins: {
             tooltip: { enabled: false },
             legend: {
@@ -12061,7 +12159,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
               priorityByMagnitude: true,
               maxLabelWidth: lockDetailLabelX ? 36 : undefined,
               maxLabelWidthByLabel: lockDetailLabelX ? { '26.02': 96 } : undefined,
-               totalOnly: totalVisible,
+               totalOnly: totalVisible && !window.p22FocusMonth,
+              showAllSeriesLabels: !!window.p22FocusMonth,
               preferHorizontalProximity: true,
               compactLargeValues: true,
               stripManwonUnit: false,
@@ -12079,7 +12178,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             x: { ticks: { font: { family: "Pretendard", size: 13, weight: '500' }, autoSkip: false, maxRotation: 0, minRotation: 0 } },
             y: { max: majorAxisTopMax },
           },
-          onClick: (event, elements) => {
+          onClick: (event, elements, chart) => {
+            if (p22LabelKey(chart, event)) return; /* 연월 글자는 단독 보기 전용 */
             const datasetIndex = elements?.[0]?.datasetIndex;
             const series = majorChartSeries[datasetIndex];
             if (datasetIndex === undefined || !series) return;
@@ -12105,17 +12205,17 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             borderWidth: series.isTotal ? 2 : 1,
             isTotal: !!series.isTotal,
             hidden: detail.subChartAllExcluded === true,
-            maxBarThickness: series.isTotal ? 30 : 30 * typeDetailCategoryBarWidthRatio,
+            maxBarThickness: window.p22FocusMonth ? (series.isTotal ? 90 : 56) : (series.isTotal ? 30 : 30 * typeDetailCategoryBarWidthRatio),
             categoryPercentage: 0.9,
             barPercentage: series.isTotal ? 1 : typeDetailCategoryBarWidthRatio,
           })),
         },
-        plugins: [monthlyGroupedBarSortPlugin, detailYearBoundaryPlugin, yearBoundaryLineTogglePlugin, overviewHighlightPlugin, negativeBarHeightScalePlugin, typeDetailAverageReferenceLinesPlugin, barValueLabelPlugin],
+        plugins: [monthlyGroupedBarSortPlugin, detailYearBoundaryPlugin, yearBoundaryLineTogglePlugin, overviewHighlightPlugin, negativeBarHeightScalePlugin, typeDetailAverageReferenceLinesPlugin, barValueLabelPlugin, p22SumFocusPlugin],
         options: chartBase({
           animation: false,
           transitions: { active: { animation: { duration: 0 } } },
             interaction: { mode: 'nearest', intersect: false },
-          layout: { padding: { top: 34, right: 18, bottom: 28, left: 4 } },
+          layout: { padding: { top: 34, right: p22SumOn(monthLabels) ? 112 : 18, bottom: 28, left: 4 } },
           plugins: {
             tooltip: { enabled: false },
             legend: {
@@ -12147,7 +12247,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
               priorityByMagnitude: true,
               maxLabelWidth: lockDetailLabelX ? 36 : undefined,
               maxLabelWidthByLabel: lockDetailLabelX ? { '26.02': 96 } : undefined,
-              totalOnly: detail.subChartAllExcluded !== true,
+              totalOnly: detail.subChartAllExcluded !== true && !window.p22FocusMonth,
+              showAllSeriesLabels: !!window.p22FocusMonth,
               preferHorizontalProximity: true,
               compactLargeValues: true,
               stripManwonUnit: false,
@@ -12166,7 +12267,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             x: { ticks: { font: { family: "Pretendard", size: 13, weight: '500' }, autoSkip: false, maxRotation: 0, minRotation: 0 } },
             y: { max: subAxisTopMax },
           },
-          onClick: (event, elements) => {
+          onClick: (event, elements, chart) => {
+            if (p22LabelKey(chart, event)) return; /* 연월 글자는 단독 보기 전용 */
             const datasetIndex = elements?.[0]?.datasetIndex;
             const index = elements?.[0]?.index;
             const series = subChartSeries[datasetIndex];
