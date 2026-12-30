@@ -24191,6 +24191,150 @@ render();
     : M.assetIncome > M.line.inc_job && M.assetIncome > 0 ? ['중간 단계', '자산 소득 > 급여, 지출은 못 덮음', '#B08A3E']
       : ['중산층 패턴', '급여가 중심, 지출을 급여로 충당', C.consume]);
 
+  /* CFP_SCORE_V1 (2026-12-30): 「부자 아빠」 하단 = 쥐 경주 탈출 분석 차트 4개, 결론 카드 = 탈출 점수.
+     점수 = 월 수동 소득(순자산 × 8% ÷ 12) ÷ 월 총 지출 × 100. 모든 수치는 이 페이지의 데이터로만 계산 */
+  const CFS_RATE = 0.08;
+  const CFS_C = ['#4C78A8', '#F2A65A', '#B279A2', '#59A14F', '#8fb2dd', '#d98880', '#a99bd6'];
+  const cfsMan = (v) => Math.round(v / 1e4).toLocaleString('ko-KR');
+  const cfsEok = (v) => (v / 1e8).toFixed(1);
+  const cfsScore = (nw, exp) => (exp > 0 ? Math.max(0, nw * CFS_RATE / 12) / exp * 100 : null);
+
+  function cfsPocket() {
+    const a = document.getElementById('p22-xlreview'); const b = document.getElementById('p22-excel');
+    if (!a || !b) return null;
+    const R = JSON.parse(a.textContent).rows; const E = JSON.parse(b.textContent);
+    const heads = ['①', '②', '③', '④'].map((m) => R.findIndex((r) => r.l === 0 && String(r.t[0]).startsWith(m)));
+    if (heads.some((i) => i < 0)) return null;
+    const exp = R.slice(heads[0] + 1, heads[1]).find((r) => r.l === 1 && r.t[1] === '지출');
+    const Y = [...new Set(E.months.map((m) => m.slice(0, 4)))]; const last = E.months[E.months.length - 1];
+    if (!exp || R[heads[0]].v.length !== 1 + 13 * Y.length) return null;
+    const names = ['① 근로 소득', '② 사업 소득', '③ 투자·주식', '④ 투자·부동산'];
+    const done = Y.length - (last.endsWith('-12') ? 0 : 1); /* 12월까지 있는 해만 「연말」 */
+    const pk = heads.map((i) => { let s = 0; const out = []; for (let j = 0; j < done; j += 1) { s += R[i].v[13 * j + 13] || 0; out.push(s); } out.push(R[i].v[0] || 0); return out; });
+    const expense = []; for (let j = 0; j < done; j += 1) expense.push(-(exp.v[13 * j + 13] || 0) / 12);
+    const e12 = E.e['①'].slice(-12); expense.push(-e12.reduce((x, y) => x + y, 0) / 12);
+    const nw = expense.map((_, k) => pk.reduce((x, p) => x + p[k], 0));
+    const x = Y.slice(0, done).map((y) => '’' + y.slice(2)).concat('현재');
+    const n = x.length - 1; const p = n - 1; const tot = (k) => nw[k] || 1;
+    return { kind: 'pocket', x, nw, expense, passive: nw.map((v) => Math.max(0, v) * CFS_RATE / 12), score: nw.map((v, k) => cfsScore(v, expense[k])),
+      stack: names.map((name, i) => ({ name, color: CFS_C[i], v: pk[i] })), nwName: '누적 손익', per: '연말', prevName: Y[done - 1] + '년 말',
+      share: names.map((name, i) => ({ name, a: pk[i][p] / tot(p), b: pk[i][n] / tot(n) })), shareTitle: '④ 주머니별 순자산 비중', shareSub: Y[done - 1] + '년 말 → 현재',
+      t1: '① 연말별 탈출 점수', t2: '② 월 수동 소득 vs 총 지출', t3: '③ 순자산 흐름', expNote: '근로 소득 지출 · ' + E.months[E.months.length - 12] + '~' + last };
+  }
+
+  function cfsLedger(modelFn, M) {
+    const d = new Date(); const cur = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    const list = M.keys.filter((k) => k < cur).map((k) => [k, modelFn([k])]).filter((r) => r[1].spend > 0).slice(-12);
+    if (!list.length) return null;
+    const total = (o) => Object.values(o).reduce((x, y) => x + y, 0);
+    const nwNow = total(M.astLines) - total(M.liaLines);
+    const avg = list.reduce((x, r) => x + r[1].spend, 0) / list.length;
+    let s = 0; const flow = list.map((r) => { s += r[1].totalIncome - r[1].spend; return s; });
+    const x = list.map((r) => String(Number(r[0].slice(5))) + '월');
+    const expense = list.map((r) => r[1].spend).concat(avg);
+    const passive = Math.max(0, nwNow) * CFS_RATE / 12;
+    const AN = { home: '부동산', stock: '주식·ETF', bond: '채권', note: '어음', ip: '지식재산권', recv: '미수금·보증금', cash: '예금·연금·기타' };
+    const at = total(M.astLines) || 1;
+    const share = Object.keys(AN).map((k) => ({ name: AN[k], b: (M.astLines[k] || 0) / at })).filter((r) => r.b > 0).sort((p, q) => q.b - p.b).slice(0, 4);
+    return { kind: 'ledger', x: x.concat('평균'), nw: expense.map(() => nwNow), expense, passive: expense.map(() => passive), score: expense.map((e) => cfsScore(nwNow, e)),
+      stack: [{ name: '누적 손익', color: CFS_C[0], v: flow }], stackX: x, nwName: '대차대조표', per: '월', share, shareTitle: '④ 자산 구성 비중', shareSub: '현재 잔액 기준',
+      t1: '① 월별 탈출 점수', t2: '② 월 수동 소득 vs 총 지출', t3: '③ 누적 손익 흐름', expNote: list[0][0] + '~' + list[list.length - 1][0] + ' 평균' };
+  }
+
+  const cfsWhy = () => (bsfSelectedSources() ? '모든 사람을 선택하면 계산' : '점수를 계산할 자료가 부족합니다. [확인 필요]');
+  function cfsSummary(D) {
+    if (!D) return '<p>' + cfsWhy() + '</p>';
+    const n = D.score.length - 1; const s = D.score[n]; const inc = D.passive[n]; const ex = D.expense[n];
+    const ok = s !== null && s >= 100; const color = ok ? C.invest : C.consume;
+    const svg = ring(s === null ? 0 : Math.min(100, Math.round(s)), color, 88).replace(/(<text[^>]*>)[^<]*(<\/text>)/, '$1' + (s === null ? '-' : Math.round(s)) + '$2').replace(/충당 %|비중 %/, '점').replace(/aria-label="[^"]*"/, 'aria-label="탈출 점수 ' + Math.round(s) + '점"');
+    let why = '';
+    if (D.kind === 'pocket' && n > 0) {
+      const prev = D.score[n - 1]; const onlyExp = cfsScore(D.nw[n - 1], ex);
+      why = '<p>④ ' + D.prevName + ' ' + Math.round(prev) + '점 → 지출 영향 <b>' + Math.round(onlyExp - prev) + '점</b> · 순자산 영향 <b>' + Math.round(s - onlyExp) + '점</b></p>';
+    }
+    return '<div class="bj-totalrow" data-cfs-zoom="0" role="button" tabindex="0" title="누르면 점수 차트 크게 보기">' + svg + '<div><div class="bj-grade" style="background:' + color + '">' + (ok ? '쥐 경주 탈출' : '쥐 경주 중') + '</div><p>수동 소득이 총지출을 넘으면 100점</p></div></div>' +
+      '<p>① 월 수동 소득 <b>' + cfsMan(inc) + '만원</b> (순자산 ' + cfsEok(D.nw[n]) + '억 × 8% ÷ 12)</p>' +
+      '<p>② 월 총 지출 <b>' + cfsMan(ex) + '만원</b></p>' +
+      '<p>③ ' + (ok ? '월 여유 <b>' + cfsMan(inc - ex) + '만원</b>' : '월 부족 <b>' + cfsMan(ex - inc) + '만원</b> · 100점 순자산 <b>' + cfsEok(ex * 12 / CFS_RATE) + '억</b>') + '</p>' + why +
+      '<p class="cfp-note">순자산 = ' + D.nwName + ' · 지출 = ' + D.expNote + ' · 수익률 8% 가정</p>';
+  }
+
+  function cfsCharts(D) {
+    if (!D) return '<section class="bj-box cfs-box"><h3>🌰 쥐 경주 탈출 분석</h3><div class="cfs-plot"><p>' + cfsWhy() + '</p></div></section>';
+    const box = (i, title, sub, body) => '<section class="bj-box cfs-box" data-cfs-zoom="' + i + '" role="button" tabindex="0" title="누르면 크게 보기"><h3>' + title + ' <small>' + sub + '</small></h3>' + body + '</section>';
+    const share = D.share.map((r, i) => '<div class="cfs-sh"><span>' + r.name + '</span><div class="cfs-bars">' + (r.a === undefined ? '' : '<i style="width:' + Math.max(0, r.a * 100) + '%;background:#b9cbe0"></i>') + '<i style="width:' + Math.max(0, r.b * 100) + '%;background:' + CFS_C[i] + '"></i></div><b>' + (r.a === undefined ? '' : (r.a * 100).toFixed(1) + ' → ') + (r.b * 100).toFixed(1) + '%</b></div>').join('');
+    return '<div class="cfs-row">' +
+      box(0, D.t1, '점', '<div class="cfs-plot" data-cfs="score"></div>') +
+      box(1, D.t2, '만원 · <em style="color:#2E8B57">● 소득</em> <em style="color:#E08A2E">● 지출</em>', '<div class="cfs-plot" data-cfs="money"></div>') +
+      box(2, D.t3, (D.kind === 'pocket' ? '억원' : '만원') + (D.kind === 'pocket' ? ' · ' + D.stack.map((s) => '<em style="color:' + s.color + '">■' + s.name.slice(0, 1) + '</em>').join(' ') : ''), '<div class="cfs-plot" data-cfs="flow"></div>') +
+      box(3, D.shareTitle, D.shareSub, '<div class="cfs-plot cfs-share">' + share + '</div>') + '</div>';
+  }
+
+  /* 차트: 실제 칸 크기에 맞춰 그려 글자 크기를 유지(라벨은 위·아래로 나눠 겹치지 않게 함) */
+  function cfsSvg(kind, D, W, H, fs) {
+    const txt = (x, y, t, c, bold) => { const half = String(t).length * fs * 0.3; return '<text x="' + Math.max(half, Math.min(W - half, x)).toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle" font-size="' + fs.toFixed(1) + '" fill="' + (c || '#333') + '"' + (bold ? ' font-weight="700"' : '') + '>' + t + '</text>'; };
+    const X = kind === 'flow' && D.stackX ? D.stackX : D.x; const N = X.length; const step = W / N; const cx = (i) => step * (i + 0.5);
+    const top = fs * 1.5; const bot = H - fs * 1.4; let s = '';
+    X.forEach((t, i) => { if (step >= fs * 2.6 || i % 2 === (N - 1) % 2) s += txt(cx(i), H - fs * 0.25, t, '#666'); });
+    if (kind === 'score') {
+      const max = Math.max(110, ...D.score.map((v) => v || 0)); const y = (v) => bot - (bot - top) * v / max;
+      s += '<line x1="0" x2="' + W + '" y1="' + y(100) + '" y2="' + y(100) + '" stroke="#2E8B57" stroke-width="1.5" stroke-dasharray="5 4"/>';
+      D.score.forEach((v, i) => {
+        if (v === null) return; const h = bot - y(v); const inside = y(v) - fs * 1.2 < y(100) + 3 && y(v) >= y(100) && h > fs * 1.6;
+        s += '<rect x="' + (cx(i) - step * 0.31) + '" y="' + y(v) + '" width="' + step * 0.62 + '" height="' + Math.max(1, h) + '" rx="3" fill="' + (i === N - 1 ? '#d9603f' : '#6f98c4') + '"/>';
+        if (step >= fs * 2 || i % 2 === (N - 1) % 2) s += txt(cx(i), inside ? y(v) + fs * 1.1 : y(v) - 4, Math.round(v), inside ? '#fff' : '#222', true);
+      });
+    } else if (kind === 'money') {
+      const max = Math.max(1, ...D.expense, ...D.passive); const lo = bot - fs * 1.2; const y = (v) => lo - (lo - top) * v / max;
+      [[D.passive, '#2E8B57'], [D.expense, '#E08A2E']].forEach(([a, c]) => { s += '<polyline fill="none" stroke="' + c + '" stroke-width="2.2" points="' + a.map((v, i) => cx(i) + ',' + y(v)).join(' ') + '"/>' + a.map((v, i) => '<circle cx="' + cx(i) + '" cy="' + y(v) + '" r="3" fill="' + c + '"/>').join(''); });
+      const skip = step < fs * 2.7;
+      D.expense.forEach((e, i) => {
+        if (skip && i % 2 !== (N - 1) % 2) return; const p = D.passive[i]; const eUp = e >= p;
+        s += txt(cx(i), eUp ? y(e) - 6 : y(e) + fs + 3, cfsMan(e), '#a85f10', true);
+        if (D.kind === 'pocket' || i === N - 1) s += txt(cx(i), eUp ? y(p) + fs + 3 : y(p) - 6, cfsMan(p), '#1f6b42', true);
+      });
+    } else {
+      const M = N; const pos = []; const neg = [];
+      for (let i = 0; i < M; i += 1) { pos.push(D.stack.reduce((a, st) => a + Math.max(0, st.v[i]), 0)); neg.push(D.stack.reduce((a, st) => a + Math.min(0, st.v[i]), 0)); }
+      const max = Math.max(1, ...pos); const min = Math.min(0, ...neg); const y = (v) => top + (bot - top - (min < 0 ? fs * 1.2 : 0)) * (max - v) / (max - min);
+      s += '<line x1="0" x2="' + W + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#999"/>';
+      for (let i = 0; i < N; i += 1) {
+        let up = 0; let dn = 0;
+        D.stack.forEach((st) => { const v = st.v[i]; const from = v >= 0 ? up : dn; const to = from + v; if (v >= 0) up = to; else dn = to;
+          s += '<rect x="' + (cx(i) - step * 0.31) + '" y="' + y(Math.max(from, to)) + '" width="' + step * 0.62 + '" height="' + Math.abs(y(from) - y(to)) + '" fill="' + (D.kind === 'pocket' ? st.color : v >= 0 ? '#6f98c4' : '#d98880') + '"/>'; });
+        const t = D.stack.reduce((a, st) => a + st.v[i], 0);
+        if (step >= fs * (D.kind === 'pocket' ? 2.4 : 3.2) || i % 2 === (N - 1) % 2) s += txt(cx(i), pos[i] > 0 ? y(pos[i]) - 4 : y(neg[i]) + fs + 1, D.kind === 'pocket' ? cfsEok(t) : cfsMan(t), '#222', true);
+      }
+    }
+    return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img">' + s + '</svg>';
+  }
+  function cfsDraw() {
+    const pg = document.querySelector('#cfpRoot .bj-page'); if (!pg || !window.__cfs) return; const z = Number(pg.style.zoom) || 1;
+    pg.querySelectorAll('.cfs-plot[data-cfs]').forEach((el) => { const W = el.clientWidth; const H = el.clientHeight; if (W > 50 && H > 50) el.innerHTML = cfsSvg(el.dataset.cfs, window.__cfs, W, H, Math.max(12.5, 12 / z)); });
+  }
+  function cfsZoom(i) {
+    const D = window.__cfs; if (!D) return; const old = document.getElementById('cfsZoom'); if (old) old.remove();
+    const o = document.createElement('div'); o.id = 'cfsZoom'; o.setAttribute('role', 'dialog');
+    const src = document.querySelectorAll('#cfpRoot .cfs-box')[i]; if (!src) return;
+    o.innerHTML = '<div class="cfs-pop"><button type="button">닫기 ✕</button>' + src.innerHTML + '</div>';
+    document.body.appendChild(o);
+    const el = o.querySelector('.cfs-plot[data-cfs]'); if (el) el.innerHTML = cfsSvg(el.dataset.cfs, D, el.clientWidth, el.clientHeight, 16);
+    const close = () => { o.remove(); document.removeEventListener('keydown', key); }; const key = (e) => { if (e.key === 'Escape') close(); };
+    o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('button')) close(); }); document.addEventListener('keydown', key);
+  }
+  if (!window.__cfsBound) {
+    window.__cfsBound = true;
+    const st = document.createElement('style'); st.id = 'cfsCss';
+    st.textContent = '#cfpRoot .cfs-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);gap:10px}' +
+      '#cfpRoot .cfs-box{margin:0;padding:10px 12px;min-width:0;cursor:zoom-in}.cfs-box h3,.cfs-pop h3{margin:0 0 6px;font-size:14px;white-space:nowrap;overflow:hidden}.cfs-box h3 small,.cfs-pop h3 small{font-weight:500;color:#777;font-size:12px}.cfs-box h3 em,.cfs-pop h3 em{font-style:normal}' +
+      '.cfs-plot{height:215px;width:100%;overflow:hidden}.cfs-plot svg{display:block}.cfs-share{display:flex;flex-direction:column;justify-content:space-around;font-size:13px}' +
+      '.cfs-sh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center}.cfs-sh span{white-space:nowrap;min-width:6.4em}.cfs-sh b{text-align:right;white-space:nowrap;min-width:7.4em}.cfs-bars i{display:block;height:11px;border-radius:3px;margin:2px 0}' +
+      '#cfsZoom{position:fixed;inset:0;z-index:10001;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center}.cfs-pop{background:#fff;border-radius:16px;padding:20px 24px;width:min(1000px,94vw)}.cfs-pop h3{font-size:19px}.cfs-pop button{float:right;border:0;border-radius:8px;background:#172033;color:#fff;padding:6px 12px;cursor:pointer}.cfs-pop .cfs-plot{height:min(520px,65vh)}.cfs-pop .cfs-share{font-size:17px}.cfs-pop .cfs-sh{grid-template-columns:150px minmax(0,1fr) 150px}.cfs-pop .cfs-bars i{height:20px}';
+    document.head.appendChild(st);
+    document.addEventListener('click', (e) => { const h = e.target.closest && e.target.closest('#cfpRoot [data-cfs-zoom]'); if (h) cfsZoom(Number(h.dataset.cfsZoom)); });
+    document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('#cfpRoot [data-cfs-zoom]')) { e.preventDefault(); cfsZoom(Number(e.target.dataset.cfsZoom)); } });
+  }
+
   let rendering = false;
   /* CFP_MONTHLY_POP_V1 (2026-12-08): 「결론」 도넛을 누르면 팝업에서 보여 줄 월별 충당률(자산 소득 ÷ 지출) — 각 월의 RAW DATA 거래만 사용. */
   window.cfpMonthly = () => {
@@ -24290,6 +24434,8 @@ render();
         card('📒', '기록·학습', '부자 아빠 1·4 · 기록, 공부', '#7fb26d', '#e8f3df', miniRing(b15), parts[4], ''),
       ].map((h, i) => h.replace('<div class="bj-card"', '<div class="bj-card' + (i < 2 ? ' cfp-wide' : '') + '" data-bjm-open="bjc:' + ['6,5', '2,3', '1,4'][i] + '" role="button" tabindex="0" title="누르면 채점 근거 팝업"')).join('');
 
+      let SC = null; try { SC = bsfSelectedSources() ? null : cfsPocket(); } catch (e) { console.error('CFP_SCORE', e); }
+      window.__cfs = SC;
       const sel = bsfSelectedSources();
       root.innerHTML = '<div class="bj-page cfp-v2">' +
         '<div class="bj-top-row"><h2>💸 현금 흐름 분석</h2><div class="bj-topright"><button type="button" class="bj-rulebtn" data-cfp-vrview>💛 가치 가계부</button><button type="button" class="bj-rulebtn" data-cfp-bjview>🧾 6가지 실천 점수 상세</button><button type="button" class="bj-rulebtn" data-cfp-rule>📘 패턴·분류 기준</button><div class="bj-period">' + esc(vrPeriodLabel(M.keys) + (sel ? ' · 선택 파일' : ' · 전체 파일')) + '</div></div></div>' +
@@ -24300,16 +24446,11 @@ render();
             '<div class="cfp-cap">손익계산서</div><div class="cfp-two">' + q('소득', incRows, won(M.totalIncome), 'inc') + q('지출', expRows, won(xv(M.spend)), 'exp') + '</div>' +
             '<div class="cfp-cap">대차대조표 <small>(현재 잔액)</small></div><div class="cfp-two">' + q('자산', sheet(AST, M.astLines, 'ast'), won(totalAst), 'ast') + q('부채', sheet(LIA, M.liaLines, 'lia'), won(totalLia), 'lia') + '</div></div></div></section>' +
           '<section class="bj-box cfp-board"><h3>🌰 도토리 자산 여행</h3><img data-cfp-board tabindex="0" role="button" src="' + CFP_BOARD + '" width="2000" height="1433" alt="도토리 자산 여행 보드게임판(누르면 크게 보기)" title="누르면 크게 보기"></section>' +
-          '<section class="bj-box bj-total cfp-sum"><h3>🧾 결론</h3><div class="bj-totalrow" data-bjm-open="cfp" role="button" tabindex="0" title="누르면 월별 결론 추이를 팝업으로 확인">' + ring(ringV, vColor, 88).replace(/비중 %/, '충당 %').replace(/비중 /, '충당 ') + '<div><div class="bj-grade" style="background:' + vColor + '">' + vName + '</div><p>' + esc(vSub) + '</p></div></div>' +
-            '<p>① 소득: 자산 <b>' + share(M.assetIncome, M.totalIncome) + '</b> · 급여 <b>' + share(L.inc_job, M.totalIncome) + '</b></p>' +
-            '<p>② ' + (M.cover < 0 ? '자산 소득이 <b>손실</b>이라 지출 충당 불가' : '자산 소득이 지출의 <b>' + pct(M.cover, 0) + '</b> 충당') + '</p>' +
-            '<p>③ 중산층 추가 지출 <b>' + won(xv(midExp)) + '</b></p>' +
-            (flips ? '<p class="cfp-warn">⚠ 잠정 판정: 보증금 의심 입금 ' + won(M.bigRent) + '을 빼면 「' + altName + '」</p>' : '') +
-            '<p class="cfp-note">가족 간 이동 수입 ' + won(M.famIncome) + ' · 지출 ' + won(xv(M.expParts[3])) + ' 제외</p>' + wm +
+          '<section class="bj-box bj-total cfp-sum"><h3>🧾 결론</h3>' + cfsSummary(SC) + wm +
             '<h3 class="cfp-h3">🏆 먼저 바꿀 것 TOP 3</h3>' + medals + '</section>' +
-        '</div><div class="bj-cards cfp-cards cfp-3">' + cards + '</div></div>';
+        '</div>' + cfsCharts(SC) + '</div>';
     } finally { rendering = false; }
-    cfpFaceApply(); fit(); drawFlow(); setTimeout(() => { cfpScaleMine(); fit(); drawFlow(); }, 200);
+    cfpFaceApply(); fit(); drawFlow(); cfsDraw(); setTimeout(() => { cfpScaleMine(); fit(); drawFlow(); cfsDraw(); }, 200);
   }
 
   let fitting = false; let obs = null;
