@@ -40,6 +40,8 @@ def main():
             assert not errors, errors
             html, n = re.subn(r'<base href="[^"]*">', '<base href="__P22_BASE__">', html, count=1)
             assert n == 1 and '127.0.0.1' not in html, 'local address left in screen'
+            # 저화질 그림(용량 큼)은 화면 저장본에 중복해 넣지 않고 표시할 때 다시 끼워 넣는다
+            html = re.sub(r'<style id="p22-board-lq">.*?</style>', '__P22_LQ__', html, count=1, flags=re.S)
             out[key] = {'w': w, 'html': html}
             fp.add(page.evaluate('window.__p22Fp'))
             page.close()
