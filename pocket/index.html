@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <!-- P22_BOOT_COVER_V1 (2026-12-29): 화면이 완성되기 전의 중간 상태(월 버튼·꾸밈 전 연도 버튼)가 보이지 않게 가린다 -->
   <style id="p22-boot-css">html.p22-boot{overflow:hidden}html.p22-boot::before{content:"";position:fixed;inset:0;z-index:2147483646;background:#f6f5fb}html.p22-boot::after{content:"2-2. 주머니 가계부를 불러오는 중…";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;font:700 17px/1.4 "Pretendard","Malgun Gothic",sans-serif;color:#6d5bd0;white-space:nowrap}</style>
-  <script id="p22-boot-js">(function(){var h=document.documentElement;h.classList.add('p22-boot');var done=function(){requestAnimationFrame(function(){requestAnimationFrame(function(){h.classList.remove('p22-boot')})})};window.addEventListener('load',done);document.addEventListener('DOMContentLoaded',function(){setTimeout(done,2500)});setTimeout(done,60000)})();</script>
+  <script id="p22-boot-js">(function(){var h=document.documentElement;h.classList.add('p22-boot');var done=function(){requestAnimationFrame(function(){requestAnimationFrame(function(){h.classList.remove('p22-boot')})})};window.__p22BootDone=done;window.addEventListener('load',done);document.addEventListener('DOMContentLoaded',function(){setTimeout(done,2500)});setTimeout(done,60000)})();</script>
   <script>/* POCKET_SEED_V1: 2-2 주머니 가계부는 저장 공간을 2번과 분리한다. 최초 1회만 2번의 설정을 복사 */
   (function(){try{var L=localStorage;if(L.getItem('p22.seeded'))return;var cp=function(a,b){try{var v=L.getItem(a);if(v!==null&&L.getItem(b)===null)L.setItem(b,v)}catch(e){}};['householdDashboard.profilePhoto', 'householdDashboard.familyPhoto', 'householdDashboard.numberFormatMode', 'householdDashboard.expenseSignMode', 'householdDashboard.expenseSignModeV2', 'householdDashboard.yearBoundaryLineColor', 'householdDashboard.investmentChartMode', 'bsf.gold.v1', 'bsf.accbase.v1', 'bsf.settings.v1', 'bsf.dict.v1'].forEach(function(k){cp(k,'p22.'+k)});['vr.v1:','bj.v1:'].forEach(function(p){['','index.html','sample.html'].forEach(function(n){cp(p+'/household-dashboard-a42/'+n,p+'/household-dashboard-a42/pocket/'+n)})});L.setItem('p22.seeded','1')}catch(e){}})();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20963,11 +20963,12 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
   transactionMonthKeySelection = new Set();
   transactionSelectionMayBeEmpty = false;
   apply(dashboardData);
-  renderDashboard(dashboardData);
+  /* P22_PERF_V4: 첫 화면이 전체 기간이면 아래 bootFull 이 다시 그리므로 여기서는 그리지 않는다(이중 렌더 제거) */
+  if (!(document.readyState === 'loading' && fullActive())) renderDashboard(dashboardData);
   Object.values(typeDrillState).forEach((st) => { st.major = null; st.sub = null; st.subChartMajor = null; });
-  setView(activeView);
+  if (!(document.readyState === 'loading' && fullActive())) setView(activeView);
   /* CFP_FULL_DEFAULT_V1: 첫 화면(부자 아빠)도 8개년 전체 선택. 뒤에 있는 엑셀 데이터까지 읽힌 다음에 적용한다 */
-  const bootFull = () => { if (!fullActive()) return; apply(dashboardData); /* P22_PERF_V2 */ window.__p22Booting = true; try { renderDashboard(dashboardData); setView(activeView); } finally { window.__p22Booting = false; } pickYears([...YEARS]); };
+  const bootFull = () => { if (!fullActive()) return; apply(dashboardData); /* P22_PERF_V2 */ window.__p22Booting = true; try { renderDashboard(dashboardData); setView(activeView); } finally { window.__p22Booting = false; } pickYears([...YEARS]); window.__p22BootDone?.(); /* 화면이 완성되면 글꼴·이미지를 기다리지 않고 가림막 해제 */ };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootFull); else bootFull();
 })();
 </script>
