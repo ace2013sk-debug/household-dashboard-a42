@@ -24259,6 +24259,44 @@ render();
       '<p class="cfp-note">순자산 = ' + D.nwName + ' · 지출 = ' + D.expNote + ' · 수익률 8% 가정</p>';
   }
 
+  /* CFS_ADJ_V1 (2026-12-30): 「보정」 = 기요사키 기준. 최근 12개월에 실제 현금을 넣어 준 자산만 수동 소득, 현금이 빠져나간 항목은 부채 비용으로 지출에 더함. 시세상승은 현금이 아니므로 제외 */
+  let cfsAdj = false; let cfsData = null;
+  function cfsAdjCalc(D) {
+    const a = document.getElementById('p22-xlreview'); const b = document.getElementById('p22-excel'); if (!a || !b) return null;
+    const R = JSON.parse(a.textContent).rows; const months = JSON.parse(b.textContent).months; const n = months.length; if (n < 12) return null;
+    const num = (v) => (typeof v === 'number' ? v : 0);
+    const last12 = (r) => { let t = 0; for (let p = n - 12; p < n; p += 1) t += num(r.v[13 * Math.floor(p / 12) + 1 + (p % 12)]); return t; };
+    const head = (m) => R.find((r) => r.l === 0 && String(r.t[0]).startsWith(m));
+    const row = (label) => R.find((r) => r.t.includes(label));
+    const biz = head('②'); const stock = head('③'); const real = head('④'); const share = row('쉐어(SH) 손익'); const rise = row('시세상승');
+    if (!biz || !stock || !real || !share || !rise) return null;
+    const units = [['쉐어하우스', last12(share)], ['기타 사업·사업 이자', last12(biz) - last12(share)], ['주식·이자·세금', last12(stock)], ['부동산', last12(real) - last12(rise)]];
+    const income = units.filter((u) => u[1] > 0); const debt = units.filter((u) => u[1] < 0);
+    const inc = income.reduce((x, u) => x + u[1], 0) / 12; const cost = -debt.reduce((x, u) => x + u[1], 0) / 12;
+    const living = D.expense[D.expense.length - 1]; const spend = living + cost;
+    return { inc, cost, living, spend, score: spend > 0 ? inc / spend * 100 : null, income, debt, from: months[n - 12], to: months[n - 1] };
+  }
+  function cfsAdjSummary(D) {
+    const A = cfsAdjCalc(D); if (!A || A.score === null) return '<p>보정 계산에 필요한 자료가 부족합니다. [확인 필요]</p>';
+    const before = Math.round(D.score[D.score.length - 1]); const s = Math.round(A.score); const ok = s >= 100; const color = ok ? C.invest : C.consume;
+    const svg = ring(Math.min(100, s), color, 88).replace(/(<text[^>]*>)[^<]*(<\/text>)/, '$1' + s + '$2').replace(/충당 %|비중 %/, '점').replace(/aria-label="[^"]*"/, 'aria-label="보정 탈출 점수 ' + s + '점"');
+    const names = (list) => list.map((u) => u[0]).join(', ') || '없음';
+    return '<div class="bj-totalrow">' + svg + '<div><div class="bj-grade" style="background:' + color + '">' + (ok ? '쥐 경주 탈출' : '쥐 경주 중') + ' · 보정</div><p>현금을 넣어 주는 것만 자산</p></div></div>' +
+      '<p>① 월 수동 소득 <b>' + cfsMan(A.inc) + '만원</b> (' + names(A.income) + ')</p>' +
+      '<p>② 월 총 지출 <b>' + cfsMan(A.spend) + '만원</b> (생활 ' + cfsMan(A.living) + ' + 부채 ' + cfsMan(A.cost) + ')</p>' +
+      '<p>③ ' + (ok ? '월 여유 <b>' + cfsMan(A.inc - A.spend) + '만원</b>' : '월 부족 <b>' + cfsMan(A.spend - A.inc) + '만원</b>') + '</p>' +
+      '<p>④ 보정 전 ' + before + '점 → 보정 후 <b>' + s + '점</b></p>' +
+      '<p class="cfp-note">' + A.from + '~' + A.to + ' 월평균 실제 현금 · 시세상승 제외 · 부채 = ' + names(A.debt) + '</p>';
+  }
+  const cfsSumBody = (D) => (cfsAdj && D && D.kind === 'pocket' ? cfsAdjSummary(D) : cfsSummary(D));
+  const cfsAdjBtn = (D) => (D && D.kind === 'pocket' ? '<button type="button" class="cfs-adj" data-cfs-adj aria-pressed="' + cfsAdj + '">' + (cfsAdj ? '보정 해제' : '보정') + '</button>' : '');
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest && e.target.closest('#cfpRoot [data-cfs-adj]'); if (!t) return;
+    e.preventDefault(); e.stopPropagation(); cfsAdj = !cfsAdj;
+    const box = document.querySelector('#cfpRoot .cfs-sumbody'); if (box) box.innerHTML = cfsSumBody(cfsData);
+    t.textContent = cfsAdj ? '보정 해제' : '보정'; t.setAttribute('aria-pressed', String(cfsAdj)); fit(); drawFlow(); cfsDraw();
+  }, true);
+
   function cfsCharts(D) {
     if (!D) return '<section class="bj-box cfs-box"><h3>🌰 쥐 경주 탈출 분석</h3><div class="cfs-plot"><p>' + cfsWhy() + '</p></div></section>';
     const box = (i, title, sub, body) => '<section class="bj-box cfs-box" data-cfs-zoom="' + i + '" role="button" tabindex="0" title="누르면 크게 보기"><h3>' + title + ' <small>' + sub + '</small></h3>' + body + '</section>';
@@ -24446,7 +24484,7 @@ render();
             '<div class="cfp-cap">손익계산서</div><div class="cfp-two">' + q('소득', incRows, won(M.totalIncome), 'inc') + q('지출', expRows, won(xv(M.spend)), 'exp') + '</div>' +
             '<div class="cfp-cap">대차대조표 <small>(현재 잔액)</small></div><div class="cfp-two">' + q('자산', sheet(AST, M.astLines, 'ast'), won(totalAst), 'ast') + q('부채', sheet(LIA, M.liaLines, 'lia'), won(totalLia), 'lia') + '</div></div></div></section>' +
           '<section class="bj-box cfp-board"><h3>🌰 도토리 자산 여행</h3><img data-cfp-board tabindex="0" role="button" src="' + CFP_BOARD + '" width="2000" height="1433" alt="도토리 자산 여행 보드게임판(누르면 크게 보기)" title="누르면 크게 보기"></section>' +
-          '<section class="bj-box bj-total cfp-sum"><h3>🧾 결론</h3>' + cfsSummary(SC) + wm +
+          '<section class="bj-box bj-total cfp-sum"><h3>🧾 결론' + cfsAdjBtn(SC) + '</h3><div class="cfs-sumbody">' + cfsSumBody(cfsData = SC) + '</div>' + wm +
             '<h3 class="cfp-h3">🏆 먼저 바꿀 것 TOP 3</h3>' + medals + '</section>' +
         '</div>' + cfsCharts(SC) + '</div>';
     } finally { rendering = false; }
@@ -24820,7 +24858,7 @@ render();
       P + '.cfp-cards svg{height:46px!important;width:46px!important}' +
       '#cfpRoot .cfp-cards{grid-template-columns:repeat(5,minmax(0,1fr))}#cfpRoot .cfp-cards .bj-tip:empty{display:none}#cfpRoot .cfp-cards .bj-ring{flex:0 0 auto}#cfpRoot .cfp-cards .bj-card[data-bjm-open]{cursor:pointer}#cfpRoot .cfp-cards .bj-card[data-bjm-open]:hover{box-shadow:0 0 0 2px #f0c35a inset}.cfp-rulebody{column-count:3;column-gap:30px;font-size:15px;line-height:1.55}.cfp-rulebody h4{margin:12px 0 4px;font-size:16px;break-after:avoid}.cfp-rulebody p,.cfp-rulebody li{font-size:15px;margin:4px 0}.cfp-rulebody ul{padding-left:20px;margin:4px 0}.cfp-rulebody .cfp-tbl{width:100%;border-collapse:collapse;font-size:14px;break-inside:avoid}.cfp-rulebody .cfp-tbl th,.cfp-rulebody .cfp-tbl td{border:1px solid #e6e0d0;padding:3px 6px;text-align:left}.cfp-rulebody .cfp-tbl th{background:#f4f1e8}.cfp-rulebody .cfp-note{font-size:13px;color:#777}/* CFP_MERGED_V1 */#cfpRoot.cfp-t1 .cfp-src,#cfpRoot .cfp-t1 .cfp-src,#cfpRoot .cfp-t1 .cfp-cards .bj-head small,#cfpRoot .cfp-t1 .cfp-note,#cfpRoot .cfp-t1 .bj-top-row h2 small{display:none!important}#cfpRoot .cfp-t2 .cfp-sum .bj-top small,#cfpRoot .cfp-t2 .cfp-imgbox h3 small,#cfpRoot .cfp-t2 .cfp-cap small{display:none!important}#cfpRoot .cfp-t3 .cfp-cards .bj-in:nth-child(3){display:none!important}#cfpRoot .cfp-cards .bj-head{padding:4px 6px}#cfpImg.cfp-dg{width:100%;max-width:490px;cursor:zoom-in;background:#fff;border-radius:8px;margin:auto 0}#cfpImg.cfp-dg svg{width:100%;height:auto;display:block}.cfp-dgbar{display:flex;gap:6px;margin:2px 0 6px}.cfp-dgbar button{font:inherit;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid #cfc7b2;background:#fff;color:#555;cursor:pointer}.cfp-dgbar button.on{background:#2F7D5B;border-color:#2F7D5B;color:#fff}.cfp-dgbody{display:flex;flex-direction:column;align-items:center;width:100%}#cfpImgPop .cfp-pop-body svg{height:92vh;width:auto;max-width:94vw;background:#fff;border-radius:10px;display:block}#cfpImgPop{position:fixed;inset:0;z-index:4000;background:rgba(20,18,30,.72);display:flex;align-items:center;justify-content:center}#cfpImgPop[hidden]{display:none}#cfpImgPop img{max-width:94vw;max-height:92vh;height:92vh;width:auto;background:#fff;border-radius:10px}#cfpImgPop button{position:absolute;top:16px;right:20px;border:0;border-radius:8px;background:#fff;font-size:16px;padding:6px 12px;cursor:pointer}';
     css += P + '.cfp-hero{grid-template-columns:minmax(0,415fr) minmax(0,806fr) minmax(0,367fr)}' +
-      P + '.cfp-facebar{align-self:stretch;display:flex;justify-content:flex-end;margin-bottom:4px}' +
+      P + '.cfp-sum h3{display:flex;justify-content:space-between;align-items:center}' + P + '.cfs-adj{border:2px solid #7c3aed;background:#f5f0ff;color:#5b21b6;border-radius:999px;padding:2px 14px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap}' + P + '.cfs-adj[aria-pressed="true"]{background:#7c3aed;color:#fff}' + P + '.cfp-facebar{align-self:stretch;display:flex;justify-content:flex-end;margin-bottom:4px}' +
       P + '.cfp-facebar button{border:2px solid #7c3aed;background:#f5f0ff;color:#5b21b6;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap}' +
       P + '.cfp-facebar button[aria-pressed="true"]{background:#7c3aed;color:#fff}' +
       P + '.cfp-face-dg{align-self:stretch;flex:1;display:flex;flex-direction:column;align-items:center}' + P + '.cfp-face-dg .cfp-dgbody{flex:1;justify-content:center}' + P + '.cfp-face-mine{align-self:stretch;min-width:0;flex:1;min-height:0;position:relative;overflow:hidden}' + P + '.cfp-hero.cfp-hero-mine{grid-template-columns:minmax(0,520fr) minmax(0,701fr) minmax(0,367fr)}' + P + '.cfp-hero-mine .cfp-board{min-height:0;overflow:hidden}' + P + '.cfp-hero-mine>.bj-box{min-height:0}' +
