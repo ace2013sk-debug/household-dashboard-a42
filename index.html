@@ -4435,7 +4435,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
             <span class="slicer-action-divider" aria-hidden="true">I</span>
             <div class="global-raw-source-buttons" id="globalRawSourceButtons" role="group" aria-label="RAW DATA 파일 선택"></div>
             <span class="slicer-action-divider" aria-hidden="true">I</span>
-            <button class="slicer-reset" type="button" id="p12Toggle" aria-pressed="false" title="모든 차트를 최근 12개월로 보기">최근 1년</button>
+            <button class="slicer-reset" type="button" id="p12Toggle" aria-pressed="false" title="모든 차트를 최근 13개월로 보기 (다시 누르면 12개월)">13개월</button>
           </div>
         </div>
         <div class="slicer-actions">
@@ -10411,11 +10411,11 @@ function makeChart(id, config) {
       return { year, month };
     }
 
-    /* P12_RECENT_YEAR_V1: 상단바 <최근 1년> — 켜면 모든 화면의 월 목록을 최근 12개월로 제한(저장하지 않음) */
-    var p12On = false;
+    /* P12_RECENT_YEAR_V2: 기본은 최근 12개월, 상단바 <13개월>을 누르면 최근 13개월(저장하지 않음) */
+    var p12On = true; window.p12On = true;
     function p12Sync() {
       const b = document.getElementById('p12Toggle'); if (!b) return;
-      b.classList.toggle('active', p12On); b.setAttribute('aria-pressed', p12On ? 'true' : 'false');
+      b.classList.toggle('active', !p12On); b.setAttribute('aria-pressed', p12On ? 'false' : 'true');
     }
     document.addEventListener('click', (event) => {
       if (!event.target.closest?.('#p12Toggle')) return;
@@ -10432,7 +10432,7 @@ function makeChart(id, config) {
 
     function analysisMonthKeys(monthKeys = [], sourceCashflowMonthCount = 0) {
       const unique = Array.from(new Set(monthKeys.filter(Boolean))).sort();
-      return p12On ? unique.slice(-12) : unique;
+      return unique.slice(p12On ? -12 : -13);
     }
 
     function availableTransactionMonthKeys(data = dashboardData) {
@@ -22343,8 +22343,8 @@ VIEWS.overview=()=>{
   // 집중도(종목명 단위, 소유자별 합산)
   const top=[hs[0].o+' '+hs[0].name,hs[0].value];
   const cf=cfAgg(),unc=pct(sum(cf.unclass),sum(cf.expense));
-  const p12=!!(window.parent.p12On),ser=p12?nwSeries()[st.owner].slice(-12):nwSeries()[st.owner];
-  const labs=p12?D.months.slice(-12):D.months;
+  const span=window.parent.p12On===false?-13:-12,ser=nwSeries()[st.owner].slice(span);
+  const labs=D.months.slice(span);
   return `<h1>핵심 요약</h1><p class="sub">${st.owner} 기준 · 성현 ${B['성현'].date} · 지혜 ${B['지혜'].date} 스냅샷</p>
   <div class="grid g4">
     <div class="card kpi"><div class="lb">순자산</div><div class="vl">${fE(t.net)}</div><div class="sb">총자산 ${fE(t.asset)} − 총부채 ${fE(t.debt)}</div></div>
@@ -22364,7 +22364,7 @@ VIEWS.overview=()=>{
       </ul></div>
   </div>`};
 VIEWS.nw=()=>{
-  const S0=nwSeries(),p12=!!(window.parent.p12On),labs=p12?D.months.slice(-12):D.months,S=p12?Object.fromEntries(Object.entries(S0).map(([k,v])=>[k,v.slice(-12)])):S0;
+  const span=window.parent.p12On===false?-13:-12,labs=D.months.slice(span),S=Object.fromEntries(Object.entries(nwSeries()).map(([k,v])=>[k,v.slice(span)]));
   const sel=st.owner==='합산'?['성현','지혜','합산']:[st.owner];
   const series=sel.map(o=>({name:o,color:COL[o],vals:S[o]}));
   const rows=labs.map((m,i)=>{
@@ -23023,7 +23023,7 @@ render();
 
   function cfsLedger(modelFn, M) {
     const d = new Date(); const cur = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-    const list = M.keys.filter((k) => k < cur || (p12On && k === cur)).map((k) => [k, modelFn([k])]).filter((r) => r[1].spend > 0).slice(p12On ? -12 : -13); /* 25.12부터 13개월 · <최근 1년>이면 12개월 */
+    const list = M.keys.filter((k) => k <= cur).map((k) => [k, modelFn([k])]).filter((r) => r[1].spend > 0).slice(p12On ? -12 : -13); /* 25.12부터 13개월 · 기본 12개월, <13개월>이면 13개월 */
     if (!list.length) return null;
     const total = (o) => Object.values(o).reduce((x, y) => x + y, 0);
     const nwNow = total(M.astLines) - total(M.liaLines);
