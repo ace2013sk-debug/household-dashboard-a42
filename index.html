@@ -22997,21 +22997,21 @@ render();
 
   function cfsLedger(modelFn, M) {
     const d = new Date(); const cur = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-    const list = M.keys.filter((k) => k < cur).map((k) => [k, modelFn([k])]).filter((r) => r[1].spend > 0).slice(-12);
+    const list = M.keys.filter((k) => k < cur).map((k) => [k, modelFn([k])]).filter((r) => r[1].spend > 0).slice(-13); /* 25.12부터 13개월 */
     if (!list.length) return null;
     const total = (o) => Object.values(o).reduce((x, y) => x + y, 0);
     const nwNow = total(M.astLines) - total(M.liaLines);
     const avg = list.reduce((x, r) => x + r[1].spend, 0) / list.length;
     let s = 0; const flow = list.map((r) => { s += r[1].totalIncome - r[1].spend; return s; });
     const x = list.map((r) => String(Number(r[0].slice(5))) + '월');
-    const expense = list.map((r) => r[1].spend).concat(avg);
+    let acc = 0; const expense = list.map((r, i) => { acc += r[1].spend; return acc / (i + 1); }).concat(avg); /* CFS_CUM_V1: 총지출 = 첫 달부터 해당 월까지 누적 평균 */
     const passive = Math.max(0, nwNow) * CFS_RATE / 12;
     const AN = { home: '부동산', stock: '주식·ETF', bond: '채권', note: '어음', ip: '지식재산권', recv: '미수금·보증금', cash: '예금·연금·기타' };
     const at = total(M.astLines) || 1;
     const share = Object.keys(AN).map((k) => ({ name: AN[k], b: (M.astLines[k] || 0) / at })).filter((r) => r.b > 0).sort((p, q) => q.b - p.b).slice(0, 4);
     return { kind: 'ledger', x: x.concat('평균'), nw: expense.map(() => nwNow), expense, passive: expense.map(() => passive), score: expense.map((e) => cfsScore(nwNow, e)),
       stack: [{ name: '누적 손익', color: CFS_C[0], v: flow }], stackX: x, nwName: '대차대조표', per: '월', share, shareTitle: '④ 자산 구성 비중', shareSub: '현재 잔액 기준',
-      t1: '① 월별 탈출 점수', t2: '② 월 수동 소득 vs 총 지출', t3: '③ 누적 손익 흐름', expNote: list[0][0] + '~' + list[list.length - 1][0] + ' 평균' };
+      t1: '① 월별 탈출 점수', t2: '② 월 수동 소득 vs 총 지출(누적 평균)', t3: '③ 누적 손익 흐름', expNote: list[0][0] + '~' + list[list.length - 1][0] + ' 누적 평균' };
   }
 
   const cfsWhy = () => (bsfSelectedSources() ? '모든 사람을 선택하면 계산' : '점수를 계산할 자료가 부족합니다. [확인 필요]');
