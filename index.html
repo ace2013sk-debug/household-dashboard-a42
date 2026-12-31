@@ -22970,7 +22970,13 @@ render();
   const CFS_C = ['#4C78A8', '#F2A65A', '#B279A2', '#59A14F', '#8fb2dd', '#d98880', '#a99bd6'];
   const cfsMan = (v) => Math.round(v / 1e4).toLocaleString('ko-KR');
   const cfsEok = (v) => (v / 1e8).toFixed(1);
-  const cfsScore = (nw, exp) => (exp > 0 ? Math.max(0, nw * CFS_RATE / 12) / exp * 100 : null);
+  /* CFS_HOME_V1 (2026-12-31): 거주 지출 최소 소비 기준. 순자산에서 거주 보증금 1억 차감, 월세는 원자료 금액 대신 월 300만원 */
+  const CFS_DEP = 1e8; const CFS_RENT = 3e6;
+  const cfsPassive = (nw) => Math.max(0, nw - CFS_DEP) * CFS_RATE / 12;
+  const cfsScore = (nw, exp) => (exp > 0 ? cfsPassive(nw) / exp * 100 : null);
+  const cfsIsRent = (t) => /월세(?!종)|임차료/.test(t);
+  /* 한 달 분류 결과에서 원자료의 거주 월세 합계(임대 사업 비용 제외) */
+  const cfsRentOf = (m) => m.list.consume.concat(m.list.repay).filter((x) => !/쉐하|임대|사업/.test(String(x.r.mainCat || '')) && cfsIsRent(String(x.r.desc || '') + ' ' + String(x.r.subCat || ''))).reduce((a, x) => a + x.a, 0);
 
   function cfsPocket() {
     const a = document.getElementById('p22-xlreview'); const b = document.getElementById('p22-excel');
@@ -23001,11 +23007,11 @@ render();
     if (!list.length) return null;
     const total = (o) => Object.values(o).reduce((x, y) => x + y, 0);
     const nwNow = total(M.astLines) - total(M.liaLines);
-    const avg = list.reduce((x, r) => x + r[1].spend, 0) / list.length;
+    const spends = list.map((r) => r[1].spend - cfsRentOf(r[1]) + CFS_RENT); const avg = spends.reduce((x, v) => x + v, 0) / spends.length;
     let s = 0; const flow = list.map((r) => { s += r[1].totalIncome - r[1].spend; return s; });
     const x = list.map((r) => String(Number(r[0].slice(5))) + '월');
-    let acc = 0; const expense = list.map((r, i) => { acc += r[1].spend; return acc / (i + 1); }).concat(avg); /* CFS_CUM_V1: 총지출 = 첫 달부터 해당 월까지 누적 평균 */
-    const passive = Math.max(0, nwNow) * CFS_RATE / 12;
+    let acc = 0; const expense = spends.map((v, i) => { acc += v; return acc / (i + 1); }).concat(avg); /* CFS_CUM_V1: 총지출 = 첫 달부터 해당 월까지 누적 평균 */
+    const passive = cfsPassive(nwNow);
     const AN = { home: '부동산', stock: '주식·ETF', bond: '채권', note: '어음', ip: '지식재산권', recv: '미수금·보증금', cash: '예금·연금·기타' };
     const at = total(M.astLines) || 1;
     const share = Object.keys(AN).map((k) => ({ name: AN[k], b: (M.astLines[k] || 0) / at })).filter((r) => r.b > 0).sort((p, q) => q.b - p.b).slice(0, 4);
@@ -23026,10 +23032,10 @@ render();
       why = '<p>④ ' + D.prevName + ' ' + Math.round(prev) + '점 → 지출 영향 <b>' + Math.round(onlyExp - prev) + '점</b> · 순자산 영향 <b>' + Math.round(s - onlyExp) + '점</b></p>';
     }
     return '<div class="bj-totalrow" data-cfs-zoom="0" role="button" tabindex="0" title="누르면 점수 차트 크게 보기">' + svg + '<div><div class="bj-grade" style="background:' + color + '">' + (ok ? '쥐 경주 탈출' : '쥐 경주 중') + '</div><p>수동 소득이 총지출을 넘으면 100점</p></div></div>' +
-      '<p>① 월 수동 소득 <b>' + cfsMan(inc) + '만원</b> (순자산 ' + cfsEok(D.nw[n]) + '억 × 8% ÷ 12)</p>' +
+      '<p>① 월 수동 소득 <b>' + cfsMan(inc) + '만원</b> ((순자산 ' + cfsEok(D.nw[n]) + '억 − 1억) × 8% ÷ 12)</p>' +
       '<p>② 월 총 지출 <b>' + cfsMan(ex) + '만원</b></p>' +
-      '<p>③ ' + (ok ? '월 여유 <b>' + cfsMan(inc - ex) + '만원</b>' : '월 부족 <b>' + cfsMan(ex - inc) + '만원</b> · 100점 순자산 <b>' + cfsEok(ex * 12 / CFS_RATE) + '억</b>') + '</p>' + why +
-      '<p class="cfp-note">순자산 = ' + D.nwName + ' · 지출 = ' + D.expNote + ' · 수익률 8% 가정</p>';
+      '<p>③ ' + (ok ? '월 여유 <b>' + cfsMan(inc - ex) + '만원</b>' : '월 부족 <b>' + cfsMan(ex - inc) + '만원</b> · 100점 순자산 <b>' + cfsEok(ex * 12 / CFS_RATE + CFS_DEP) + '억</b>') + '</p>' + why +
+      '<p class="cfp-note">순자산 = ' + D.nwName + ' · 지출 = ' + D.expNote + ' · 수익률 8% 가정</p>' + '<p class="cfp-note cfs-home">거주 지출 최소 기준: 거주 보증금 1억 순자산 차감 · 월세 월 300만원 반영</p>';
   }
 
   function cfsCharts(D) {
@@ -23143,7 +23149,12 @@ render();
       const acts = [];
       if (M.bigRent) acts.push(['임대 수입 속 보증금 여부 확인', '200만원 이상 ' + M.bigRentN + '건 ' + won(M.bigRent) + (flips ? ' · 빼면 판정이 바뀜' : '') + ' [확인 필요]']);
       if (M.assetIncome < 0) acts.push(['임대 손실 원인 확인', '임대 순액 ' + won(L.inc_rent) + ' · 일시 비용·분류 확인 [확인 필요]']);
-      else if (M.cover < 1 && need > 0) acts.push(['자산 소득을 월 ' + won(need) + ' 늘려야 지출 충당', '지금은 지출의 ' + pct(M.cover, 0) + '만 자산 소득으로 충당']);
+      else {
+        /* 「결론」 탈출 점수와 같은 기준(거주 지출 최소 기준 포함) */
+        let T = null; try { T = bsfSelectedSources() ? null : cfsLedger(model, M); } catch (e) { console.error('CFS_TOP', e); }
+        const k = T ? T.expense.length - 1 : 0;
+        if (T && T.passive[k] < T.expense[k]) acts.push(['수동 소득을 월 ' + cfsMan(T.expense[k] - T.passive[k]) + '만원 늘려야 탈출', '지금은 총지출의 ' + Math.round(T.score[k]) + '%만 수동 소득으로 충당']);
+      }
       if (L.exp_card > 0) acts.push(['카드 대금 중복 여부 확인', won(L.exp_card) + ' · 카드 사용분과 겹치면 지출 과대 [확인 필요]']);
       if (M.unclassified > 0 && M.consume > 0 && M.unclassified / M.consume > 0.2) acts.push(['대분류 미분류 지출 분류', won(M.unclassified) + ' · 생활·기타의 ' + share(M.unclassified, L.exp_life)]);
       if (M.twice > 0) acts.push(['마이너스 통장 이중 반영 확인', '자산(−)과 부채에 ' + won(M.twice) + ' 동시 반영 [확인 필요]']);
