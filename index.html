@@ -26599,6 +26599,125 @@ render();
       card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } finally { p26Busy = false; }
   }
+  /* ═════ P29_WHY_V1: 「왜 ○월에 급등/급락하나」 원인 분석 — 달·지표·방향을 해석해 월별 값과 기여 항목을 직접 계산 ═════ */
+  const WHY_CAUSE = /왜|이유|원인|때문|까닭|배경/;
+  const WHY_SPIKE = /급\s*(?:격|등|상승|증|락|감|하락)|치솟|솟(?:아|는|구|았)|튀(?:는|어|었)|갑자기|(?:확|크게|유독|유난히)\s*(?:많|높|낮|적|오|올|뛰|늘|줄|떨|내려|상승|증가|감소|하락)|뛰(?:어|는|었|네)|폭(?:등|증|락)/;
+  const WHY_TREND = /상승|증가|늘|오르|오름|올라|올랐|뛰|하락|감소|줄|떨어|내려|내림|많|높|낮|적자|마이너스|크/;
+  const WHY_DOWN = /급\s*(?:락|감|하락)|폭락|하락|감소|줄|떨어|내려|내림|낮|적자|마이너스/;
+  function whyMatch(q, D, p) {
+    if (/쉐어|쉐하|셰어|호점|지점|월급|급여|상여|성과급|보너스/.test(q)) return false;
+    if (D.mode !== 'xl' && /자산|부채|빚/.test(q)) return false;
+    const spike = WHY_SPIKE.test(q);
+    if (!(spike || (WHY_CAUSE.test(q) && WHY_TREND.test(q)))) return false;
+    return p.ms.length === 1 || /연초|연말|차트|그래프|누적|매\s*[해년]|해마다/.test(q) || (spike && /소득|손익|수입|지출|소비|순자산/.test(q));
+  }
+  function whySeries(q, D) {
+    const years = []; for (let y = D.Y0; y <= D.Y1; y++) years.push(y);
+    const months = []; years.forEach((y) => monthsOf(D, y).forEach((m) => months.push({ y, m, k: key(y, m) })));
+    /* 연 소계에만 있는 금액(월 칸이 비어 있음): 화면의 월별 누적 선은 이 금액을 1월에 반영한다 */
+    const annual = (it, y) => {
+      if (D.mode !== 'xl' || !it.row) return 0;
+      const c = (m) => Number(it.row.v[1 + (y - 2019) * 13 + m - 1]) || 0;
+      let s = 0; for (let m = 1; m <= 12; m++) s += c(m);
+      const d = c(13) - s; return c(13) && Math.abs(d) >= 1000 ? d * (it.kind === '지출' ? -1 : 1) : 0;
+    };
+    const wantSpend = /지출|소비|씀씀이|썼|쓴|비용/.test(q), wantIncome = /수입|매출/.test(q) && !wantSpend;
+    const pockets = [[/근로/, 0, '근로'], [/사업/, 1, '사업'], [/주식|투자/, 2, '투자'], [/부동산|시세/, 3, '부동산']];
+    const pk = !wantSpend && !wantIncome ? pockets.find((x) => x[0].test(q)) : null;
+    const F = findItems(q.replace(/총\s*소득|누적|상승|하락/g, ' '), D);
+    const core = new Set(D.income.concat(D.spend));
+    const byName = F && !pk ? [...core].filter((x) => F.hits.some((h) => (D.mode === 'xl' ? h.r === x.r : h === x))) : [];
+    let name, rows, list, sign = () => 1, good = true;
+    if (byName.length) { name = `${F.name}`; rows = byName; list = byName; good = byName[0].kind !== '지출'; }
+    else if (wantSpend) { name = '지출'; rows = D.spend; list = D.spend; good = false; }
+    else if (wantIncome) { name = '수입'; rows = D.income; list = D.income; }
+    else if (D.mode === 'ledger' && pk && D.income.concat(D.spend).some((x) => pk[0].test(`${x.g} ${x.n}`))) {
+      list = D.income.concat(D.spend).filter((x) => pk[0].test(`${x.g} ${x.n}`));
+      name = `${pk[2]} 손익`; rows = list; sign = (x) => (x.kind === '지출' ? -1 : 1);
+    }
+    else if (D.mode === 'ledger' && pk) return null;
+    else if (D.mode === 'xl') {
+      name = pk ? `${pk[2]} 손익` : /순자산/.test(q) ? '누적 순자산(총 손익)' : '총 소득(손익)';
+      rows = [pk ? D.net[pk[1]] : D.total].map((x) => Object.assign({}, x, { kind: '손익' }));
+      list = D.income.concat(D.spend).filter((x) => !pk || (x.kind === '수입' && x.g === pk[2]));
+      sign = (x) => (x.kind === '지출' ? -1 : 1);
+    } else {
+      name = '총 손익(수입 − 지출)'; rows = D.income.concat(D.spend); list = rows; sign = (x) => (x.kind === '지출' ? -1 : 1);
+    }
+    const rowSign = D.mode === 'ledger' || byName.length || wantSpend || wantIncome ? sign : () => 1;
+    const series = months.map((o) => {
+      const real = rows.reduce((s, it) => s + rowSign(it) * (it.v.get(o.k) || 0), 0);
+      const yearly = o.m === 1 ? rows.reduce((s, it) => s + rowSign(it) * annual(it, o.y), 0) : 0;
+      return { ...o, real, yearly, v: real + yearly };
+    });
+    return { name, list, sign, annual, series, good, isItem: byName.length > 0 };
+  }
+  function whyAnswer(q, D, p) {
+    const S = whySeries(q, D);
+    if (!S) return out('원인 분석', ['결론: 이 화면의 거래에는 해당 주머니(근로·사업·투자·부동산) 구분이 없어 원인을 알 수 없습니다. 항목 이름(예: 급여, 외식비)으로 질문해 주세요.']);
+    const all = S.series;
+    if (!all.length) return out('원인 분석', ['해당 데이터가 없습니다.']);
+    const avg = (a, f) => (a.length ? a.reduce((s, x) => s + f(x), 0) / a.length : 0);
+    const down = WHY_DOWN.test(q) && !/급\s*상승|급등|급증|치솟/.test(q), dir = down ? -1 : 1;
+    const range = `${D.Y0}년${D.mode === 'ledger' ? ` ${D.M0}월` : ''}부터 ${D.Y1}년 ${D.M1}월까지`;
+    const asked = (q.match(/(?:20)?\d{2}(?=년)/g) || []).map((x) => (x.length === 2 ? 2000 + Number(x) : Number(x))).filter((y) => y < D.Y0 || y > D.Y1);
+    if (asked.length) return out('원인 분석', [`결론: ${asked.join('·')}년 데이터가 이 화면에 없어 원인을 알 수 없습니다. 데이터는 ${range}입니다.`]);
+    let month = p.ms.length === 1 ? p.ms[0] : /연초/.test(q) ? 1 : /연말/.test(q) ? 12 : 0;
+    /* 「지난달·이번 달」은 매해가 아니라 올해의 그 달 한 번 */
+    const rel = /지난\s*달|저번\s*달|전월|이번\s*달|이달|당월/.test(q);
+    const ys = p.ys.length ? p.ys : rel && month ? [month > D.M1 ? D.Y1 - 1 : D.Y1] : [];
+    const one = ys.length === 1 && month;
+    if (!month) {
+      const pool = p.ys.length ? all.filter((x) => p.ys.includes(x.y)) : all;
+      month = [...new Set(pool.map((x) => x.m))].sort((a, b) => dir * (avg(pool.filter((x) => x.m === b), (x) => x.v) - avg(pool.filter((x) => x.m === a), (x) => x.v)))[0];
+    }
+    const hit = one ? all.filter((x) => x.y === ys[0] && x.m === month) : all.filter((x) => x.m === month && (!ys.length || ys.includes(x.y)));
+    if (!hit.length) return out('원인 분석', [`결론: ${month}월 데이터가 없습니다.`]);
+    const hk = new Set(hit.map((x) => x.k));
+    const rest = all.filter((x) => !hk.has(x.k) && (one ? true : x.m !== month) && (!one || Math.abs(x.y * 12 + x.m - (hit[0].y * 12 + hit[0].m)) <= 12));
+    const mine = avg(hit, (x) => x.v), base = avg(rest, (x) => x.v), real = avg(hit, (x) => x.real), yearly = avg(hit, (x) => x.yearly), gap = mine - base;
+    const when = one ? `${ys[0]}년 ${month}월` : `${hit.length > 1 ? '매해 ' : `${hit[0].y}년 `}${month}월`;
+    /* 항목별: 해당 월 평균 − 비교 월 평균 */
+    const items = new Map(), yearlyItems = new Map();
+    S.list.forEach((it) => {
+      const sg = S.sign(it), nm = it.g && it.g !== it.n ? `${it.n} [${it.g}]` : it.n;
+      const d = sg * (avg(hit, (x) => it.v.get(x.k) || 0) - avg(rest, (x) => it.v.get(x.k) || 0));
+      if (d) add(items, nm, d);
+      if (month === 1) { const a = sg * avg(hit, (x) => S.annual(it, x.y)); if (a) add(yearlyItems, nm, a); }
+    });
+    const top = (m) => [...m].filter(([, v]) => v * dir > 0 && Math.abs(v) >= Math.max(10000, Math.abs(gap) * 0.03)).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4);
+    const moved = gap * dir > 0 && Math.abs(gap) > Math.max(Math.abs(base) * 0.3, 1000000);
+    const fromYearly = month === 1 && yearly * dir > 0 && Math.abs(yearly) >= Math.abs(gap) * 0.5;
+    const prev = one ? all.find((x) => x.y * 12 + x.m === hit[0].y * 12 + hit[0].m - 1) : null;
+    const L = [];
+    const tail = S.name.replace(/[)\s]+$/, ''), jong = (tail.charCodeAt(tail.length - 1) - 0xac00) % 28 > 0;
+    const eun = jong ? '은' : '는', iga = jong ? '이' : '가';
+    if (fromYearly && moved) L.push(`결론: ${when}에 ${S.name}${iga} 크게 ${down ? '떨어지는' : '뛰는'} 주원인은 「연 소계에만 있는 금액」이 1월에 한꺼번에 반영되기 때문입니다. 1월 한 달에 발생한 금액이 아닙니다.`);
+    else if (moved) { const t = top(items)[0]; L.push(`결론: ${when} ${S.name}${eun} ${man(mine)}으로 비교 월 평균 ${man(base)}보다 ${man(Math.abs(gap))} ${down ? '적습니다' : '많습니다'}.${t ? ` 가장 큰 원인은 ${t[0]}(${delta(t[1])})입니다.` : ''}`); }
+    else if (prev && (mine - prev.v) * dir > 0 && Math.abs(mine - prev.v) >= 1000000) {
+      const pi = new Map();
+      S.list.forEach((it) => { const d = S.sign(it) * ((it.v.get(hit[0].k) || 0) - (it.v.get(prev.k) || 0)); if (d * dir > 0) add(pi, it.g && it.g !== it.n ? `${it.n} [${it.g}]` : it.n, d); });
+      const t = [...pi].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3);
+      L.push(`결론: ${when} ${S.name}${eun} 전월보다 ${man(Math.abs(mine - prev.v))} ${down ? '줄었습니다' : '늘었습니다'}.${t.length ? ` 가장 큰 원인은 ${t[0][0]}(${delta(t[0][1])})입니다.` : ''}`, '', `전월 대비 ${down ? '감소' : '증가'} 항목`, ...t.map(([n, v], i) => `${i + 1}. ${n}  ${delta(v)}`));
+    }
+    else L.push(`결론: 데이터상 ${when}의 ${S.name}${eun} 급격히 ${down ? '줄지' : '늘지'} 않았습니다. ${when} ${man(mine)}, 비교 월 평균 ${man(base)}(차이 ${delta(gap)})입니다.`);
+    if (D.mode === 'ledger' && /\d\s*개년|매\s*[해년]|해마다/.test(q)) L.push('', `이 화면의 데이터는 ${range}라 여러 해의 ${month}월을 비교할 수 없습니다. ${when}만 분석했습니다.`);
+    L.push('', `· ${when} ${hit.length > 1 ? '평균' : '값'}: ${man(mine)} / 비교 월 평균: ${man(base)}`);
+    if (yearly) L.push(`· 구성: 연 소계 전용 금액 ${man(yearly)} + ${month}월 월 칸의 실제 금액 ${man(real)}`);
+    if (hit.length > 1) L.push('', `연도별 ${month}월`, ...hit.map((x) => `· ${x.y}년: ${man(x.v)}${x.yearly ? ` (연 소계 전용 ${man(x.yearly)}, 월 금액 ${man(x.real)})` : ''}`));
+    const ya = [...yearlyItems].filter(([, v]) => Math.abs(v) >= 1000000).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4), it = top(items);
+    const calm = hit.filter((x) => Math.abs(x.yearly) < 1000000);
+    if (fromYearly && hit.length > 1 && calm.length) L.push('', `근거: 연 소계 전용 금액이 거의 없는 ${calm.map((x) => x.y).join('·')}년의 1월 평균은 ${man(avg(calm, (x) => x.v))}입니다.`);
+    if (ya.length) L.push('', `1월에 몰아 반영된 항목 (연 소계 전용, ${hit.length > 1 ? '연평균' : '금액'})`, ...ya.map(([n, v], i) => `${i + 1}. ${n}  ${delta(v)}`));
+    if (it.length) L.push('', `${month}월 실제 금액이 비교 월보다 ${down ? '낮게' : '크게'} 만든 항목`, ...it.map(([n, v], i) => `${i + 1}. ${n}  ${delta(v)}`));
+    L.push('', one ? '비교 월 = 앞뒤 12개월 이내의 다른 달' : `비교 월 = ${month}월이 아닌 모든 달`);
+    if (yearly) L.push('연말 누적 금액은 엑셀과 같고, 발생 시점만 1월로 보입니다. 실제 발생 월은 [확인 필요]입니다.');
+    if (D.mode === 'ledger' && hit.length === 1 && !p.ys.length) L.push(`이 화면의 거래는 ${D.Y0}년 ${D.M0}월부터라 ${month}월이 한 번뿐입니다. 매해 반복되는지는 확인할 수 없습니다.`);
+    if (/누적|차트|그래프/.test(q)) L.push('누적 선의 한 달 상승폭 = 그 달의 금액입니다.');
+    const bars = hit.length > 1 ? hit.map((x) => [`${x.y}년 ${month}월`, x.v]) : [[when, mine], ['비교 월 평균', base]];
+    return out(`${when} · ${S.name} ${down ? '하락' : '상승'} 원인`, L, bars);
+  }
+
   function answer(q0) {
     if (!q0) return null;
     const D = xlEl ? loadXl() : loadLedger();
@@ -26610,6 +26729,7 @@ render();
     let q = c.q;
     if (/^\s*(?:그럼\s*)?그\s*달/.test(q) && CTX.month) q = q.replace(/그\s*달(?:의)?/, CTX.month);
     const p = parsePeriod(q, D);
+    if (whyMatch(q, D, p)) { const w = whyAnswer(q, D, p); w.keep = true; if (q !== q0) w.interp = `${w.interp} ← 「${q}」`; CTX.q = q; CTX.last = w; CTX.top = ''; CTX.period = p.ys.length ? `${p.ys[p.ys.length - 1]}년` : ''; if (p.ms.length === 1) CTX.month = `${p.ys[0] || D.Y1}년 ${p.ms[0]}월`; return w; }
     const pay = payeeAnswer(q, D);
     if (pay) { if (q !== q0) pay.interp = `${pay.interp} ← 「${q}」`; if (!pay.needPocket) { CTX.q = q; CTX.last = pay; CTX.top = ''; CTX.period = p.ys.length ? `${p.ys[p.ys.length - 1]}년` : ''; } return pay; }
     let r = extra(q, D, p);
