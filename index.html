@@ -23015,7 +23015,7 @@ render();
     const AN = { home: '부동산', stock: '주식·ETF', bond: '채권', note: '어음', ip: '지식재산권', recv: '미수금·보증금', cash: '예금·연금·기타' };
     const at = total(M.astLines) || 1;
     const share = Object.keys(AN).map((k) => ({ name: AN[k], b: (M.astLines[k] || 0) / at })).filter((r) => r.b > 0).sort((p, q) => q.b - p.b).slice(0, 4);
-    return { kind: 'ledger', x: x.concat('평균'), nw: expense.map(() => nwNow), expense, passive: expense.map(() => passive), score: expense.map((e) => cfsScore(nwNow, e)),
+    return { kind: 'ledger', first: String(list[0][0]), spends, raw: list.map((r) => r[1].spend), x: x.concat('평균'), nw: expense.map(() => nwNow), expense, passive: expense.map(() => passive), score: expense.map((e) => cfsScore(nwNow, e)),
       stack: [{ name: '누적 손익', color: CFS_C[0], v: flow }], stackX: x, nwName: '대차대조표', per: '월', share, shareTitle: '④ 자산 구성 비중', shareSub: '현재 잔액 기준',
       t1: '① 월별 탈출 점수', t2: '② 월 수동 소득 vs 총 지출(누적 평균)', t3: '③ 누적 손익 흐름', expNote: list[0][0] + '~' + list[list.length - 1][0] + ' 누적 평균' };
   }
@@ -23091,12 +23091,36 @@ render();
     const pg = document.querySelector('#cfpRoot .bj-page'); if (!pg || !window.__cfs) return; const z = Number(pg.style.zoom) || 1;
     pg.querySelectorAll('.cfs-plot[data-cfs]').forEach((el) => { const W = el.clientWidth; const H = el.clientHeight; if (W > 50 && H > 50) el.innerHTML = cfsSvg(el.dataset.cfs, window.__cfs, W, H, Math.max(12.5, 12 / z)); });
   }
+  /* CFS_WHY_V1 (2026-12-31): 월별 점수 팝업의 산정 로직 — 산식과 월별 계산표 */
+  function cfsLogic(cols, netWorth, from) {
+    const last = cols.filter((c) => c.exp !== null).pop(); if (!last) return '';
+    const row = (name, f, bold) => '<tr' + (bold ? ' class="b"' : '') + '><th>' + name + '</th>' + cols.map((c) => '<td>' + (c.exp === null ? '-' : f(c)) + '</td>').join('') + '</tr>';
+    const adj = (v) => (Math.round(v / 1e4) > 0 ? '+' : '') + cfsMan(v);
+    return '<div class="cfs-logic"><h4>산정 로직</h4><ul>' +
+      '<li><b>탈출 점수</b> = ① 월 수동 소득 ÷ ② 월 총 지출 × 100 (100점 이상 = 탈출)</li>' +
+      '<li><b>① 월 수동 소득</b> = (순자산 ' + cfsEok(netWorth) + '억 − 거주 보증금 1억) × 8% ÷ 12 = <b>' + cfsMan(last.passive) + '만원</b></li>' +
+      '<li><b>② 월 총 지출</b> = ' + from + '부터 그 달까지의 반영 지출 합계 ÷ 개월 수</li>' +
+      '<li><b>반영 지출</b> = 원자료 지출 − 기존 거주 월세 + 월세 300만원</li>' +
+      '<li><b>계산 예</b> (' + last.name + ') : ' + cfsMan(last.passive) + ' ÷ ' + cfsMan(last.exp) + ' × 100 = <b>' + Math.round(last.score) + '점</b></li></ul>' +
+      '<div class="cfs-logic-wrap"><table><thead><tr><th>구분 (만원)</th>' + cols.map((c) => '<th>' + c.name + '</th>').join('') + '</tr></thead><tbody>' +
+      row('원자료 지출', (c) => cfsMan(c.raw)) + row('월세 조정', (c) => adj(c.spend - c.raw)) + row('반영 지출', (c) => cfsMan(c.spend)) +
+      row('누적 지출 합계', (c) => cfsMan(c.sum)) + row('개월 수', (c) => c.n) + row('② 월 총 지출', (c) => cfsMan(c.exp), true) +
+      row('① 월 수동 소득', (c) => cfsMan(c.passive)) + row('③ 부족(−)·여유', (c) => adj(c.passive - c.exp)) + row('탈출 점수', (c) => Math.round(c.score), true) +
+      '</tbody></table></div><p>금액은 만원 단위 반올림이라 합계에 1만원 차이가 날 수 있습니다.</p></div>';
+  }
+  function cfsLedgerCols(D) {
+    let sum = 0; const n = D.spends.length;
+    const cols = D.spends.map((v, i) => { sum += v; return { name: D.x[i], raw: D.raw[i], spend: v, sum, n: i + 1, exp: D.expense[i], passive: D.passive[i], score: D.score[i] }; });
+    const avg = (a) => a.reduce((x, v) => x + v, 0) / n;
+    return cols.concat({ name: D.x[n], raw: avg(D.raw), spend: avg(D.spends), sum, n, exp: D.expense[n], passive: D.passive[n], score: D.score[n] });
+  }
   function cfsZoom(i) {
     const D = window.__cfs; if (!D) return; const old = document.getElementById('cfsZoom'); if (old) old.remove();
     const o = document.createElement('div'); o.id = 'cfsZoom'; o.setAttribute('role', 'dialog');
     const src = document.querySelectorAll('#cfpRoot .cfs-box')[i]; if (!src) return;
     o.innerHTML = '<div class="cfs-pop"><button type="button">닫기 ✕</button>' + src.innerHTML + '</div>';
     document.body.appendChild(o);
+    if (i === 0 && D.kind === 'ledger') { const p = o.querySelector('.cfs-pop'); p.classList.add('why'); p.insertAdjacentHTML('beforeend', cfsLogic(cfsLedgerCols(D), D.nw[D.nw.length - 1], D.first.slice(0, 4) + '년 ' + Number(D.first.slice(5, 7)) + '월')); }
     const el = o.querySelector('.cfs-plot[data-cfs]'); if (el) el.innerHTML = cfsSvg(el.dataset.cfs, D, el.clientWidth, el.clientHeight, 16);
     const close = () => { o.remove(); document.removeEventListener('keydown', key); }; const key = (e) => { if (e.key === 'Escape') close(); };
     o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('button')) close(); }); document.addEventListener('keydown', key);
@@ -23109,6 +23133,7 @@ render();
       '.cfs-plot{height:215px;width:100%;overflow:hidden}.cfs-plot svg{display:block}.cfs-share{display:flex;flex-direction:column;justify-content:space-around;font-size:13px}' +
       '.cfs-sh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center}.cfs-sh span{white-space:nowrap;min-width:6.4em}.cfs-sh b{text-align:right;white-space:nowrap;min-width:7.4em}.cfs-bars i{display:block;height:11px;border-radius:3px;margin:2px 0}' +
       '#cfsZoom{position:fixed;inset:0;z-index:10001;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center}.cfs-pop{background:#fff;border-radius:16px;padding:20px 24px;width:min(1000px,94vw)}.cfs-pop h3{font-size:19px}.cfs-pop button{float:right;border:0;border-radius:8px;background:#172033;color:#fff;padding:6px 12px;cursor:pointer}.cfs-pop .cfs-plot{height:min(520px,65vh)}.cfs-pop .cfs-share{font-size:17px}.cfs-pop .cfs-sh{grid-template-columns:150px minmax(0,1fr) 150px}.cfs-pop .cfs-bars i{height:20px}';
+    st.textContent += '.cfs-pop.why{max-height:94vh;overflow:auto;width:min(1100px,96vw)}.cfs-pop.why .cfs-plot{height:min(250px,32vh)}.cfs-logic{font-size:13px;color:#222;margin-top:12px;border-top:1px solid #e5e7eb;padding-top:10px}.cfs-logic h4{margin:0 0 6px;font-size:15px}.cfs-logic ul{margin:0 0 10px;padding-left:18px;line-height:1.65}.cfs-logic-wrap{overflow-x:auto}.cfs-logic table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.cfs-logic th,.cfs-logic td{border:1px solid #e5e7eb;padding:3px 4px;text-align:right;white-space:nowrap;font-size:12px}.cfs-logic thead th{background:#f3f4f8;text-align:center}.cfs-logic tbody th{text-align:left;background:#fafafa}.cfs-logic tr.b td,.cfs-logic tr.b th{font-weight:700;background:#eef2ff}.cfs-logic p{margin:6px 0 0;color:#777;font-size:11px}';
     document.head.appendChild(st);
     document.addEventListener('click', (e) => { const h = e.target.closest && e.target.closest('#cfpRoot [data-cfs-zoom]'); if (h) cfsZoom(Number(h.dataset.cfsZoom)); });
     document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('#cfpRoot [data-cfs-zoom]')) { e.preventDefault(); cfsZoom(Number(e.target.dataset.cfsZoom)); } });
