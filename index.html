@@ -22545,6 +22545,31 @@ function r3chart(idx){
   const line=`<path d="${pts.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join('')}" fill="none" stroke="#182033" stroke-width="2.4"/>`+pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#fff" stroke="#182033" stroke-width="2" data-tip="${R.months[p[2]]} 엑셀 월 증감\n${sg(tot[i])}백만 원"/>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}${bars}${line}${lab}</svg>`+legend(R3PK.concat([['엑셀 월 증감(검정 수치)','#182033']]));
 }
+/* A6_RECON3_EASY_V1 (2027-01-01): 첫 카드는 쉬운 말 요약(만 원 단위). 상세 표·차트는 아래 접힌 카드에 그대로 둔다 */
+function recon3Easy(){
+  const R=D.recon3;if(!R.pk)return '';
+  const M=R.months,idx=M.map((_,i)=>i).slice(1),last=M.length-1;
+  const won=v=>{const m=Math.round(Math.abs(v)/1e4),e=Math.floor(m/1e4),r=m%1e4;return (e?e+'억 '+(r?r.toLocaleString()+'만':''):m.toLocaleString()+'만')+' 원'};
+  const col=v=>v<0?'#d62f5b':'#1f7a4d',ud=v=>v<0?'줄었습니다':'늘었습니다';
+  const amt=v=>`<b style="color:${col(v)};white-space:nowrap">${v<0?'▼':'▲'} ${won(v)}</b>`;
+  const NAME=['생활 주머니','사업 주머니','주식 주머니','집 주머니'];
+  const WHAT=['월급에서 생활비·가족비를 뺀 돈','쉐어하우스 수익에서 월세·이자·운영비를 뺀 돈','주식을 팔아 번 돈에서 세금·대출 이자를 뺀 돈','집값 변동·월세에서 대출 이자를 뺀 돈'];
+  const WHY=[['월급이 더 많았음','생활비·큰 지출'],['쉐어하우스 수익','사업 비용'],['주식 판매 이익','주식 손실'],['집값 상승','집 관련 지출']];
+  const total=R.pk.map(p=>idx.reduce((a,i)=>a+p[i],0)),sum=total.reduce((a,v)=>a+v,0);
+  const minus=total.map((v,k)=>[v,k]).filter(x=>x[0]<0).sort((a,b)=>a[0]-b[0]),plus=total.map((v,k)=>[v,k]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]);
+  const names=a=>a.map(x=>`${NAME[x[1]]}(${won(x[0])})`).join(', ');
+  const t=idx.map(i=>R.pk.reduce((a,p)=>a+p[i],0)),mx=Math.max(1,...t.map(Math.abs)),up=t.filter(v=>v>0).length;
+  const real=R.l6[last]-R.l6[0];
+  const bar=v=>{const w=Math.max(1,Math.abs(v)/mx*50);return `<div style="position:relative;height:14px"><i style="position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid #9aa3b8"></i><i style="position:absolute;top:0;height:14px;border-radius:3px;background:${col(v)};${v<0?'right:50%':'left:50%'};width:${w}%"></i></div>`};
+  const rows=idx.map((i,n)=>{const c=r3cause(i),v=t[n];return `<tr><td class="l" style="white-space:nowrap;font-weight:800">${+M[i].slice(5)}월</td><td style="text-align:right">${amt(v)}</td><td>${bar(v)}</td><td class="l">${WHY[c.k][c.tot<0?1:0]} <span style="color:#7a8399">(${c.item.replace(/_/g,' ')})</span></td></tr>`}).join('');
+  return `<div class="card scroll"><h3>한눈에 보기 (쉬운 설명)</h3>
+  <p style="font-size:20px;font-weight:900;margin:8px 0 4px">${M[last].slice(0,4)}년에 우리 돈은 <span style="color:${col(sum)}">${won(sum)}</span> ${ud(sum)}.</p>
+  <p style="font-size:14px;margin:0 0 14px;line-height:1.7">${minus.length?'줄어든 곳: <b>'+names(minus)+'</b>':''}${minus.length&&plus.length?'<br>':''}${plus.length?'늘어난 곳: <b>'+names(plus)+'</b>':''}<br>12개월 중 <b>${up}개월은 늘고, ${t.length-up}개월은 줄었습니다.</b></p>
+  <table style="width:100%"><thead><tr><th class="l">주머니</th><th class="l">무슨 돈인가요?</th><th style="text-align:right">올해 결과</th></tr></thead><tbody>${total.map((v,k)=>`<tr><td class="l" style="white-space:nowrap;font-weight:800"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${R3PK[k][1]};margin-right:6px"></span>${NAME[k]}</td><td class="l">${WHAT[k]}</td><td style="text-align:right">${amt(v)}</td></tr>`).join('')}</tbody></table>
+  <h3 style="margin:18px 0 6px">달마다 얼마나, 왜 바뀌었나</h3>
+  <table style="width:100%;table-layout:fixed"><colgroup><col style="width:52px"><col style="width:150px"><col style="width:34%"><col></colgroup><thead><tr><th class="l">달</th><th style="text-align:right">늘고 줄어든 돈</th><th>← 줄었음 · 늘었음 →</th><th class="l">가장 큰 이유</th></tr></thead><tbody>${rows}</tbody></table>
+  <p style="font-size:13px;margin:14px 0 0;line-height:1.7;background:#f3f5ff;border-radius:10px;padding:10px 12px"><b>실제 재산(뱅셀)으로 보면</b> 올해 <b style="color:${col(real)}">${won(real)}</b> ${ud(real)}. 위 금액(엑셀)과 다른 이유는, 실제 재산에는 주식·집의 현재 가격과 남은 빚이 반영되기 때문입니다.</p></div>`;
+}
 function recon3Why(){
   const R=D.recon3;if(!R.pk)return '';
   const M=R.months,idx=M.map((_,i)=>i).slice(1);
@@ -22579,6 +22604,7 @@ VIEWS.recon3=()=>{
    {l:'투자 성격 차이',v:stk3-plSum,c:'#405de6'},
    {l:'9월 성현 재분류(총변동)',v:585e6,c:'#4fb0ae'}];
   return `${D.last>M[M.length-1]?`<p class="note">⚠ ${D.last} 엑셀 값이 아직 반영되지 않았습니다 (tools/build_recon3.py 실행 필요)</p>`:''}
+  ${recon3Easy()}
   ${recon3Why()}
   <div class="card"><h3>금액 추이 (억 원)</h3><p class="note">엑셀은 누적 손익(흐름), 뱅셀은 순자산(잔액) · 개념이 달라 수준 차이는 구조적입니다 · 엑셀 값은 엑셀 가계부의 누적 순자산(①~④ 손익 누적, 재무 엑셀 ${M[M.length-1]}까지)입니다</p>${lineChart(M,[{name:'엑셀 누적 손익',color:'#405de6',vals:R.l3},{name:'뱅셀 순자산',color:'#e1306c',vals:R.l6}],{recon:1})}</div>
   <div class="card"><h3>엑셀 누적 · 뱅셀 순자산 · 차이 (백만 원)</h3><p class="note">표 수치 전체를 한 차트에 표시 · 차이 = 뱅셀 순자산 − 엑셀 누적</p>${divBars(M,[{name:'엑셀 누적',color:'#405de6',vals:R.l3.map(v=>Math.round(v/1e5)*1e5)},{name:'뱅셀 순자산',color:'#e1306c',vals:R.l6.map(v=>Math.round(v/1e5)*1e5)},{name:'차이 (뱅셀−엑셀)',color:'#833ab4',sign:true,vals:df.map(v=>Math.round(v/1e5)*1e5)}],{vl:9})}</div>
