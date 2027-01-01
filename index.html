@@ -22523,12 +22523,7 @@ VIEWS.recon3=()=>{
    {l:'4월 부동산 재분류(총변동)',v:1067e6,c:'#833ab4'},
    {l:'투자 성격 차이',v:stk3-plSum,c:'#405de6'},
    {l:'9월 성현 재분류(총변동)',v:585e6,c:'#4fb0ae'}];
-  return `<h1>3번 월별 차이</h1><p class="sub">3번 엑셀 가계부 vs 6번 자산·투자 · ${M[0]} ~ ${M[M.length-1]} · 6번 − 3번 (합산, ${M[0]} ~ ${M[M.length-1]})</p>${D.last>M[M.length-1]?`<p class="note">⚠ ${D.last} 3번 값이 아직 반영되지 않았습니다 (tools/build_recon3.py 실행 필요)</p>`:''}
-  <div class="grid g4">
-   <div class="card kpi"><div class="lb">차이 2025-12</div><div class="vl">${fk(df[0])}</div><div class="sb">6번 − 3번 · 개념 차이</div></div>
-   <div class="card kpi"><div class="lb">차이 ${M[last]}</div><div class="vl">${fk(df[last])}</div><div class="sb">최저 ${M[lo]} ${fk(df[lo])}</div></div>
-   <div class="card kpi"><div class="lb">3번 증가분(${M[0].slice(2)}→${M[last].slice(2)})</div><div class="vl">${fk(R.l3[last]-R.l3[0])}</div><div class="sb">누적 손익 기준</div></div>
-   <div class="card kpi"><div class="lb">6번 증가분(${M[0].slice(2)}→${M[last].slice(2)})</div><div class="vl">${fk(R.l6[last]-R.l6[0])}</div><div class="sb">총자산−총부채 기준</div></div></div>
+  return `${D.last>M[M.length-1]?`<p class="note">⚠ ${D.last} 3번 값이 아직 반영되지 않았습니다 (tools/build_recon3.py 실행 필요)</p>`:''}
   ${recon3Why()}
   <div class="card"><h3>금액 추이 (억 원)</h3><p class="note">3번은 누적 손익(흐름), 6번은 순자산(잔액) · 개념이 달라 수준 차이는 구조적입니다 · 3번 값은 3. 엑셀 가계부의 누적 순자산(①~④ 손익 누적, 재무 엑셀 ${M[M.length-1]}까지)입니다</p>${lineChart(M,[{name:'3번 누적 손익',color:'#405de6',vals:R.l3},{name:'6번 순자산',color:'#e1306c',vals:R.l6}],{recon:1})}</div>
   <div class="card"><h3>3번 누적 · 6번 순자산 · 차이 (백만 원)</h3><p class="note">표 수치 전체를 한 차트에 표시 · 차이 = 6번 순자산 − 3번 누적</p>${divBars(M,[{name:'3번 누적',color:'#405de6',vals:R.l3.map(v=>Math.round(v/1e5)*1e5)},{name:'6번 순자산',color:'#e1306c',vals:R.l6.map(v=>Math.round(v/1e5)*1e5)},{name:'차이 (6번−3번)',color:'#833ab4',sign:true,vals:df.map(v=>Math.round(v/1e5)*1e5)}],{vl:9})}</div>
