@@ -5576,6 +5576,7 @@ window.__assetShared=(D)=>{
         subChartIncludeUnclassified: current.subChartIncludeUnclassified !== false,
         subFilterMajors: Array.isArray(current.subFilterMajors) ? current.subFilterMajors : null,
         subFilterSubs: Array.isArray(current.subFilterSubs) ? current.subFilterSubs : null,
+        p44Picked: current.p44Picked === true,
         subFilterSignature: current.subFilterSignature || null,
       };
       typeDrillState[kind] = state;
@@ -11479,6 +11480,14 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const allMajorItems = sumRowsBy(allRows, typeMajorName, () => ({}), kind, detailAmount);
       const majorItems = sumRowsBy(rows, typeMajorName, () => ({}), kind, detailAmount);
       const state = getTypeDrillState(kind);
+      /* P44: 사용자가 직접 고르기 전에는 12개월 합계가 가장 큰 대분류를 기본 선택 */
+      if (!state.p44Picked || !allMajorItems.some((item) => item.name === state.subChartMajor)) {
+        state.p44Picked = false;
+        const p44Top = allMajorItems
+          .filter((item) => (state.includeUnclassified !== false || !isUnclassifiedCategoryName(item.name)) && !(state.hiddenMajors || []).includes(item.name))
+          .slice().sort((x, y) => Math.abs(y.amount) - Math.abs(x.amount))[0]?.name;
+        if (p44Top) { state.major = p44Top; state.subChartMajor = p44Top; state.subFilterMajors = [p44Top]; state.sub = null; }
+      }
       const selectedKeys = focusKey ? new Set([focusKey]) : selectedTransactionMonthKeys(data);
       const selectedMonthKeys = Array.from(selectedKeys.size ? selectedKeys : new Set(monthKeys)).filter((monthKey) => monthKeys.includes(monthKey)).sort();
       const majorUniverse = majorItems.length ? majorItems : allMajorItems;
@@ -11531,7 +11540,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         ? allMajorItems
         : allMajorItems.filter((item) => !isUnclassifiedCategoryName(item.name)))
         .map((item) => item.name);
-      const hasValidSharedMajor = !subFilterContextChanged && state.subChartMajor && sharedMajorNames.includes(state.subChartMajor);
+      const hasValidSharedMajor = (!subFilterContextChanged || !state.p44Picked) && state.subChartMajor && sharedMajorNames.includes(state.subChartMajor);
       const requestedSubFilterMajors = hasValidSharedMajor
         ? [state.subChartMajor]
         : selectedOrAll(
@@ -11926,7 +11935,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
     /* P22_LEGEND_SELECT: 구분_0(대분류) 범례를 누르면 막대를 숨기지 않고 그 분류를 선택(분류 버튼과 같은 동작). 「총금액」만 표시·숨김 */
     function selectTypeDetailLegendMajor(kind, chart, dataset) {
       if (!dataset?.label) return;
-      if (dataset.isTotal) { toggleTypeDetailLegendSeries(kind, dataset); return; }
+      if (dataset.isTotal) return; /* P44 */
       const name = dataset.label;
       const others = (chart.data.datasets || []).filter((d) => !d.isTotal && d.label !== name).map((d) => d.label);
       window.setTimeout(() => {
@@ -11939,7 +11948,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           renderTypeDetailCharts(kind);
           state = getTypeDrillState(kind);
         }
-        state.subChartMajor = name; state.subFilterMajors = [name]; state.subFilterSubs = null; state.major = name; state.sub = null;
+        state.p44Picked = true; state.subChartMajor = name; state.subFilterMajors = [name]; state.subFilterSubs = null; state.major = name; state.sub = null;
         typeDrillState[kind] = state;
         renderTypeDetailCharts(kind);
       }, 0);
@@ -12086,7 +12095,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           const b = legend.legendHitBoxes[i]; if (!b) return;
           const raw = Array.isArray(item.fillStyle) ? item.fillStyle[0] : item.fillStyle;
           const color = typeof raw === 'string' ? raw : '#405de6';
-          const on = !item.hidden && opts?.selected && chart.data.datasets[item.datasetIndex]?.label === opts.selected;
+          const p44Set = chart.data.datasets[item.datasetIndex]; const on = !item.hidden && (!!p44Set?.isTotal || p44Set?.label === '총금액' || (opts?.selected && p44Set?.label === opts.selected)); /* P44 */
           const x = b.left - 5, w = b.width + 10, h = 22, cy = b.top + b.height / 2;
           ctx.globalAlpha = item.hidden ? 0.4 : 1;
           ctx.beginPath(); ctx.roundRect(x + 0.5, cy - h / 2, w - 1, h, h / 2);
@@ -12148,7 +12157,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       // Empty-selection contract: an aggregate is not a selection.
       const hasVisibleMajorSeries = detail.showOnlyTotal !== true
         && majorMonthSeries.some((series) => !hiddenMajorSet.has(series.name));
-      const totalVisible = detail.hideTotal !== true && hasVisibleMajorSeries;
+      const totalVisible = true; /* P44: 총금액은 항상 선택·표시 */
       const hasTotalSeries = totalMonthSeries.data.some((value) => Math.abs(Number(value) || 0) > 0);
       const majorChartSeries = [
         ...(hasTotalSeries ? [totalMonthSeries] : []),
@@ -17059,7 +17068,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
         const value = subChartMajorButton.dataset.typeValue;
         const available = detail.subChartMajorNames || [];
         if (available.includes(value)) {
-          state.subChartMajor = value; state.major = value; state.sub = null; /* 오른쪽 목록·상단 카드도 같은 분류로 */
+          state.p44Picked = true; state.subChartMajor = value; state.major = value; state.sub = null; /* 오른쪽 목록·상단 카드도 같은 분류로 */
           state.subFilterMajors = [value];
           state.subFilterSubs = null;
         }
@@ -17077,7 +17086,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
         if (level === 'major') {
           const value = filterButton.dataset.typeValue;
           const allMajors = detail.subFilterMajorNames || detail.visibleDetailMajorNames || (detail.majorItems || []).map((item) => item.name);
-          state.subFilterMajors = allMajors.includes(value) ? [value] : allMajors.slice(0, 1);
+          state.p44Picked = true; state.subFilterMajors = allMajors.includes(value) ? [value] : allMajors.slice(0, 1);
           state.subChartMajor = state.subFilterMajors[0] || null;
           state.subFilterSubs = null;
         } else if (level === 'sub') {
@@ -17102,7 +17111,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
       if (!typeDetailConfigs[kind]) return;
       const state = getTypeDrillState(kind);
       if (chip.dataset.typeLevel === 'major') {
-        state.major = chip.dataset.typeValue;
+        state.p44Picked = true; state.major = chip.dataset.typeValue;
         state.sub = null;
         state.subFilterMajors = [chip.dataset.typeValue];
         state.subFilterSubs = null;
