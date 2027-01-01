@@ -24006,8 +24006,8 @@ render();
     const v = D.k[k]; const o = v ? { t2: T2[v[0]], pk: v[1], h: v[2], mc: D.cats[v[3]], sc: D.cats[v[4]], ratio: v[5] } : null;
     cache.set(k, o); return o;
   }
-  /* P45: 2번의 ② 사업은 지출 「5. 쉐어하우스」, 수입 「3-1. 쉐어」 대분류만. 나머지는 ① 근로 (공유 거래의 ③ 몫은 유지) */
-  const BIZ_CAT = { '지출': /^5\.\s*쉐어하우스$/, '수입': /^3-1\.\s*쉐어$/ };
+  /* P45: 2번의 ② 사업은 지출 「5. 쉐어하우스」·「5. 사업」, 수입 「3-1. 쉐어」 대분류만. 나머지는 ① 근로 (공유 거래의 ③ 몫은 유지) */
+  const BIZ_CAT = { '지출': /^5\.\s*(쉐어하우스|사업)$/, '수입': /^3-1\.\s*쉐어$/ };
   const bizKey = (type, cat) => (BIZ_CAT[type] && BIZ_CAT[type].test(String(cat || '').trim()) ? '②' : '①');
   /* 거래의 주머니 코드: ①~⑤ 또는 'S'(②③ 공유) */
   function pkOf(r) {
