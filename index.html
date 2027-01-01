@@ -23170,7 +23170,7 @@ render();
   /* CFP_SCORE_V1 (2026-12-30): 「부자 아빠」 하단 = 쥐 경주 탈출 분석 차트 4개, 결론 카드 = 탈출 점수.
      점수 = 월 수동 소득(순자산 × 8% ÷ 12) ÷ 월 총 지출 × 100. 모든 수치는 이 페이지의 데이터로만 계산 */
   const CFS_RATE = 0.08;
-  const CFS_C = ['#4C78A8', '#F2A65A', '#B279A2', '#59A14F', '#8fb2dd', '#d98880', '#a99bd6'];
+  const CFS_C = ['#405DE6', '#833AB4', '#E1306C', '#FCAF45', '#F77737', '#FD1D1D', '#833AB4']; /* P39: 지정 6색만 사용 */
   const cfsMan = (v) => Math.round(v / 1e4).toLocaleString('ko-KR');
   const cfsEok = (v) => (v / 1e8).toFixed(1);
   /* CFS_HOME_V1 (2026-12-31): 거주 지출 최소 소비 기준. 순자산에서 거주 보증금 1억 차감, 월세는 원자료 금액 대신 월 300만원 */
@@ -23244,10 +23244,10 @@ render();
   function cfsCharts(D) {
     if (!D) return '<section class="bj-box cfs-box"><h3>🌰 쥐 경주 탈출 분석</h3><div class="cfs-plot"><p>' + cfsWhy() + '</p></div></section>';
     const box = (i, title, sub, body) => '<section class="bj-box cfs-box" data-cfs-zoom="' + i + '" role="button" tabindex="0" title="누르면 크게 보기"><h3>' + title + ' <small>' + sub + '</small></h3>' + body + '</section>';
-    const share = D.share.map((r, i) => '<div class="cfs-sh"><span>' + r.name + '</span><div class="cfs-bars">' + (r.a === undefined ? '' : '<i style="width:' + Math.max(0, r.a * 100) + '%;background:#b9cbe0"></i>') + '<i style="width:' + Math.max(0, r.b * 100) + '%;background:' + CFS_C[i] + '"></i></div><b>' + (r.a === undefined ? '' : (r.a * 100).toFixed(1) + ' → ') + (r.b * 100).toFixed(1) + '%</b></div>').join('');
+    const share = D.share.map((r, i) => '<div class="cfs-sh"><span>' + r.name + '</span><div class="cfs-bars">' + (r.a === undefined ? '' : '<i style="width:' + Math.max(0, r.a * 100) + '%;background:' + CFS_C[i] + ';opacity:.35"></i>') + '<i style="width:' + Math.max(0, r.b * 100) + '%;background:' + CFS_C[i] + '"></i></div><b>' + (r.a === undefined ? '' : (r.a * 100).toFixed(1) + ' → ') + (r.b * 100).toFixed(1) + '%</b></div>').join('');
     return '<div class="cfs-row">' +
       box(0, D.t1, '점', '<div class="cfs-plot" data-cfs="score"></div>') +
-      box(1, D.t2, '만원 · <em style="color:#2E8B57">● 소득</em> <em style="color:#E08A2E">● 지출</em>', '<div class="cfs-plot" data-cfs="money"></div>') +
+      box(1, D.t2, '만원 · <em style="color:#405DE6">● 소득</em> <em style="color:#F77737">● 지출</em>', '<div class="cfs-plot" data-cfs="money"></div>') +
       box(2, D.t3, (D.kind === 'pocket' ? '억원' : '만원') + (D.kind === 'pocket' ? ' · ' + D.stack.map((s) => '<em style="color:' + s.color + '">■' + s.name.slice(0, 1) + '</em>').join(' ') : ''), '<div class="cfs-plot" data-cfs="flow"></div>') +
       box(3, D.shareTitle, D.shareSub, '<div class="cfs-plot cfs-share">' + share + '</div>') + '</div>';
   }
@@ -23260,20 +23260,20 @@ render();
     X.forEach((t, i) => { if (step >= fs * 2.6 || i % 2 === (N - 1) % 2) s += txt(cx(i), H - fs * 0.25, t, '#666'); });
     if (kind === 'score') {
       const max = Math.max(110, ...D.score.map((v) => v || 0)); const y = (v) => bot - (bot - top) * v / max;
-      s += '<line x1="0" x2="' + W + '" y1="' + y(100) + '" y2="' + y(100) + '" stroke="#2E8B57" stroke-width="1.5" stroke-dasharray="5 4"/>';
+      s += '<line x1="0" x2="' + W + '" y1="' + y(100) + '" y2="' + y(100) + '" stroke="#833AB4" stroke-width="1.5" stroke-dasharray="5 4"/>';
       D.score.forEach((v, i) => {
         if (v === null) return; const h = bot - y(v); const inside = y(v) - fs * 1.2 < y(100) + 3 && y(v) >= y(100) && h > fs * 1.6;
-        s += '<rect x="' + (cx(i) - step * 0.31) + '" y="' + y(v) + '" width="' + step * 0.62 + '" height="' + Math.max(1, h) + '" rx="3" fill="' + (i === N - 1 ? '#d9603f' : '#6f98c4') + '"/>';
+        s += '<rect x="' + (cx(i) - step * 0.31) + '" y="' + y(v) + '" width="' + step * 0.62 + '" height="' + Math.max(1, h) + '" rx="3" fill="' + (i === N - 1 ? '#FD1D1D' : '#405DE6') + '"/>';
         if (step >= fs * 2 || i % 2 === (N - 1) % 2) s += txt(cx(i), inside ? y(v) + fs * 1.1 : y(v) - 4, Math.round(v), inside ? '#fff' : '#222', true);
       });
     } else if (kind === 'money') {
       const max = Math.max(1, ...D.expense, ...D.passive); const lo = bot - fs * 1.2; const y = (v) => lo - (lo - top) * v / max;
-      [[D.passive, '#2E8B57'], [D.expense, '#E08A2E']].forEach(([a, c]) => { s += '<polyline fill="none" stroke="' + c + '" stroke-width="2.2" points="' + a.map((v, i) => cx(i) + ',' + y(v)).join(' ') + '"/>' + a.map((v, i) => '<circle cx="' + cx(i) + '" cy="' + y(v) + '" r="3" fill="' + c + '"/>').join(''); });
+      [[D.passive, '#405DE6'], [D.expense, '#F77737']].forEach(([a, c]) => { s += '<polyline fill="none" stroke="' + c + '" stroke-width="2.2" points="' + a.map((v, i) => cx(i) + ',' + y(v)).join(' ') + '"/>' + a.map((v, i) => '<circle cx="' + cx(i) + '" cy="' + y(v) + '" r="3" fill="' + c + '"/>').join(''); });
       const skip = step < fs * 2.7;
       D.expense.forEach((e, i) => {
         if (skip && i % 2 !== (N - 1) % 2) return; const p = D.passive[i]; const eUp = e >= p;
-        s += txt(cx(i), eUp ? y(e) - 6 : y(e) + fs + 3, cfsMan(e), '#a85f10', true);
-        if (D.kind === 'pocket' || i === N - 1) s += txt(cx(i), eUp ? y(p) + fs + 3 : y(p) - 6, cfsMan(p), '#1f6b42', true);
+        s += txt(cx(i), eUp ? y(e) - 6 : y(e) + fs + 3, cfsMan(e), '#F77737', true);
+        if (D.kind === 'pocket' || i === N - 1) s += txt(cx(i), eUp ? y(p) + fs + 3 : y(p) - 6, cfsMan(p), '#405DE6', true);
       });
     } else {
       const M = N; const pos = []; const neg = [];
@@ -23283,7 +23283,7 @@ render();
       for (let i = 0; i < N; i += 1) {
         let up = 0; let dn = 0;
         D.stack.forEach((st) => { const v = st.v[i]; const from = v >= 0 ? up : dn; const to = from + v; if (v >= 0) up = to; else dn = to;
-          s += '<rect x="' + (cx(i) - step * 0.31) + '" y="' + y(Math.max(from, to)) + '" width="' + step * 0.62 + '" height="' + Math.abs(y(from) - y(to)) + '" fill="' + (D.kind === 'pocket' ? st.color : v >= 0 ? '#6f98c4' : '#d98880') + '"/>'; });
+          s += '<rect x="' + (cx(i) - step * 0.31) + '" y="' + y(Math.max(from, to)) + '" width="' + step * 0.62 + '" height="' + Math.abs(y(from) - y(to)) + '" fill="' + (D.kind === 'pocket' ? st.color : v >= 0 ? '#405DE6' : '#E1306C') + '"/>'; });
         const t = D.stack.reduce((a, st) => a + st.v[i], 0);
         if (step >= fs * (D.kind === 'pocket' ? 2.4 : 3.2) || i % 2 === (N - 1) % 2) s += txt(cx(i), pos[i] > 0 ? y(pos[i]) - 4 : y(neg[i]) + fs + 1, D.kind === 'pocket' ? cfsEok(t) : cfsMan(t), '#222', true);
       }
@@ -23335,8 +23335,8 @@ render();
       '#cfpRoot .cfs-box{margin:0;padding:10px 12px;min-width:0;cursor:zoom-in}.cfs-box h3,.cfs-pop h3{margin:0 0 6px;font-size:14px;white-space:nowrap;overflow:hidden}.cfs-box h3 small,.cfs-pop h3 small{font-weight:500;color:#777;font-size:12px}.cfs-box h3 em,.cfs-pop h3 em{font-style:normal}' +
       '.cfs-plot{height:215px;width:100%;overflow:hidden}.cfs-plot svg{display:block}.cfs-share{display:flex;flex-direction:column;justify-content:space-around;font-size:13px}' +
       '.cfs-sh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center}.cfs-sh span{white-space:nowrap;min-width:6.4em}.cfs-sh b{text-align:right;white-space:nowrap;min-width:7.4em}.cfs-bars i{display:block;height:11px;border-radius:3px;margin:2px 0}' +
-      '#cfsZoom{position:fixed;inset:0;z-index:10001;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center}.cfs-pop{background:#fff;border-radius:16px;padding:20px 24px;width:min(1000px,94vw)}.cfs-pop h3{font-size:19px}.cfs-pop button{float:right;border:0;border-radius:8px;background:#172033;color:#fff;padding:6px 12px;cursor:pointer}.cfs-pop .cfs-plot{height:min(520px,65vh)}.cfs-pop .cfs-share{font-size:17px}.cfs-pop .cfs-sh{grid-template-columns:150px minmax(0,1fr) 150px}.cfs-pop .cfs-bars i{height:20px}';
-    st.textContent += '.cfs-pop.why{max-height:94vh;overflow:auto;width:min(1100px,96vw)}.cfs-pop.why .cfs-plot{height:min(250px,32vh)}.cfs-logic{font-size:13px;color:#222;margin-top:12px;border-top:1px solid #e5e7eb;padding-top:10px}.cfs-logic h4{margin:0 0 6px;font-size:15px}.cfs-logic ul{margin:0 0 10px;padding-left:18px;line-height:1.65}.cfs-logic-wrap{overflow-x:auto}.cfs-logic table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.cfs-logic th,.cfs-logic td{border:1px solid #e5e7eb;padding:3px 4px;text-align:right;white-space:nowrap;font-size:12px}.cfs-logic thead th{background:#f3f4f8;text-align:center}.cfs-logic tbody th{text-align:left;background:#fafafa}.cfs-logic tr.b td,.cfs-logic tr.b th{font-weight:700;background:#eef2ff}.cfs-logic p{margin:6px 0 0;color:#777;font-size:11px}';
+      '#cfsZoom{position:fixed;inset:0;z-index:10001;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center}.cfs-pop{background:#fff;border-radius:16px;padding:20px 24px;width:min(1000px,94vw)}.cfs-pop h3{font-size:19px}.cfs-pop button{float:right;border:0;border-radius:8px;background:#405DE6;color:#fff;padding:6px 12px;cursor:pointer}.cfs-pop .cfs-plot{height:min(520px,65vh)}.cfs-pop .cfs-share{font-size:17px}.cfs-pop .cfs-sh{grid-template-columns:150px minmax(0,1fr) 150px}.cfs-pop .cfs-bars i{height:20px}';
+    st.textContent += '.cfs-pop.why{max-height:94vh;overflow:auto;width:min(1100px,96vw)}.cfs-pop.why .cfs-plot{height:min(250px,32vh)}.cfs-logic{font-size:13px;color:#222;margin-top:12px;border-top:1px solid #e5e7eb;padding-top:10px}.cfs-logic h4{margin:0 0 6px;font-size:15px}.cfs-logic ul{margin:0 0 10px;padding-left:18px;line-height:1.65}.cfs-logic-wrap{overflow-x:auto}.cfs-logic table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.cfs-logic th,.cfs-logic td{border:1px solid #e5e7eb;padding:3px 4px;text-align:right;white-space:nowrap;font-size:12px}.cfs-logic thead th{background:#f3f4f8;text-align:center}.cfs-logic tbody th{text-align:left;background:#fafafa}.cfs-logic tr.b td,.cfs-logic tr.b th{font-weight:700;background:rgba(64,93,230,.08)}.cfs-logic p{margin:6px 0 0;color:#777;font-size:11px}';
     document.head.appendChild(st);
     document.addEventListener('click', (e) => { const h = e.target.closest && e.target.closest('#cfpRoot [data-cfs-zoom]'); if (h) cfsZoom(Number(h.dataset.cfsZoom)); });
     document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('#cfpRoot [data-cfs-zoom]')) { e.preventDefault(); cfsZoom(Number(e.target.dataset.cfsZoom)); } });
