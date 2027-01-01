@@ -5664,6 +5664,28 @@ window.__assetShared=(D)=>{
       'rgba(252, 175, 69, .78)',
       'rgba(247, 119, 55, .76)',
       'rgba(253, 29, 29, .72)',
+      '#00A6A6',
+      '#8B5E3C',
+      '#7CB342',
+      '#0288D1',
+      '#283593',
+      '#C0A000',
+      '#6D8299',
+      '#FF8FB1',
+      '#B39DDB',
+      '#A1887F',
+      '#880E4F',
+      '#558B2F',
+      '#FFE066',
+      '#90CAF9',
+      '#CE93D8',
+      '#004D40',
+      '#D4E157',
+      '#5D4037',
+      '#80CBC4',
+      '#B71C1C',
+      '#9E9D24',
+      '#00838F',
     ];
     const doughnutRgbPalette = [
       [64, 93, 230],
@@ -5672,6 +5694,28 @@ window.__assetShared=(D)=>{
       [253, 29, 29],
       [247, 119, 55],
       [252, 175, 69],
+      [0, 166, 166],
+      [139, 94, 60],
+      [124, 179, 66],
+      [2, 136, 209],
+      [40, 53, 147],
+      [192, 160, 0],
+      [109, 130, 153],
+      [255, 143, 177],
+      [179, 157, 219],
+      [161, 136, 127],
+      [136, 14, 79],
+      [85, 139, 47],
+      [255, 224, 102],
+      [144, 202, 249],
+      [206, 147, 216],
+      [0, 77, 64],
+      [212, 225, 87],
+      [93, 64, 55],
+      [128, 203, 196],
+      [183, 28, 28],
+      [158, 157, 36],
+      [0, 131, 143],
     ];
     const doughnutAlphaByCycle = [1, .72, .48, .28];
     function doughnutColorAt(index) {
@@ -12064,7 +12108,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const expenseLabelFontSize = kind === 'expense' && expenseSignMode === 'raw' ? 9 : 10;
       const lockExpenseLabelX = kind === 'expense';
       const lockDetailLabelX = true;
-      const totalSeriesColor = detail.config.color;
+      const totalSeriesColor = '#374151'; /* P40: 총금액 고정색 */
       const majorItems = detail.majorItems;
       const subItems = p22AmountOrder(detail.doughnutSubItems || [], detail.subChartMonthSeries);
       const majorMonthSeries = detail.majorMonthSeries || [];
@@ -12206,7 +12250,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         false,
         subChartTotalSeries.data.some((value) => Math.abs(Number(value) || 0) > 0)
       );
-      renderTypeDetailAverageButtons(kind, totalMonthSeries.data, subChartTotalSeries.data, totalSeriesColor, selectedSubChartMajorColor);
+      renderTypeDetailAverageButtons(kind, totalMonthSeries.data, subChartTotalSeries.data, totalSeriesColor, totalSeriesColor);
       const rawExpenseNegativeOnly = kind === 'expense' && expenseSignMode === 'raw';
       const majorPositiveMax = Math.max(0, ...majorChartSeries.flatMap((series) => (series.data || []).map((value) => Number(value) || 0)).filter((value) => value > 0));
       const subPositiveMax = Math.max(0, ...subChartSeries.flatMap((series) => (series.data || []).map((value) => Number(value) || 0)).filter((value) => value > 0));
@@ -12329,10 +12373,10 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             data: withAvg(series.data),
             counts: withAvg(series.counts).map((n) => Math.round(Number(n) || 0)),
             backgroundColor: series.isTotal
-              ? selectedSubChartMajorColor
+              ? totalSeriesColor
               : subCategoryColor(series.name, Math.max(0, index - 1)),
             borderColor: series.isTotal
-              ? selectedSubChartMajorColor
+              ? totalSeriesColor
               : subCategoryColor(series.name, Math.max(0, index - 1)),
             borderWidth: series.isTotal ? 2 : 1,
             isTotal: !!series.isTotal,
@@ -12361,7 +12405,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
               value: kind === 'expense'
                 ? expenseDisplayAmount(subChartTotalSeries.data.reduce((sum, value) => sum + (Number(value) || 0), 0) / Math.max(1, monthLabels.length))
                 : subChartTotalSeries.data.reduce((sum, value) => sum + (Number(value) || 0), 0) / Math.max(1, monthLabels.length),
-              color: selectedSubChartMajorColor,
+              color: totalSeriesColor,
               lineWidth: 0.7,
               dash: [3, 4],
             },
@@ -17499,6 +17543,72 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
     };
 
     Chart.register(zoomSafeLegendClickPlugin);
+
+    /* P40_DISTINCT_LEGEND: 한 차트 안에서 같은 범례 색이 생기지 않게 함 (총금액은 항상 진회색) */
+    const P40_TOTAL_COLOR = '#374151';
+    const p40Pool = ['#405DE6', '#833AB4', '#E1306C', '#FCAF45', '#F77737', '#FD1D1D', '#00A6A6', '#8B5E3C', '#7CB342', '#0288D1', '#283593', '#C0A000', '#6D8299', '#FF8FB1', '#B39DDB', '#A1887F', '#880E4F', '#558B2F', '#FFE066', '#90CAF9', '#CE93D8', '#004D40', '#D4E157', '#5D4037', '#80CBC4', '#B71C1C', '#9E9D24', '#00838F'];
+    const p40Rgb = (color) => {
+      if (typeof color !== 'string') return null;
+      if (/^hsla?\(/i.test(color)) {
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.fillStyle = color;
+        color = ctx.fillStyle;
+      }
+      const hex = color.match(/^#([0-9a-f]{6})$/i);
+      if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)).concat(1);
+      const fn = color.match(/^rgba?\(([^)]*)\)$/i);
+      if (!fn) return null;
+      const v = fn[1].split(',').map(Number);
+      return [v[0], v[1], v[2], v.length > 3 ? v[3] : 1];
+    };
+    const p40Near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 40;
+    const p40Paint = (dataset, from, to) => {
+      const target = p40Rgb(to);
+      const swap = (value) => {
+        const c = p40Rgb(value);
+        if (!c || !p40Near(c, from)) return value;
+        return c[3] === 1 ? to : `rgba(${target[0]}, ${target[1]}, ${target[2]}, ${c[3]})`;
+      };
+      ['backgroundColor', 'borderColor', 'pointBackgroundColor', 'pointBorderColor', 'hoverBackgroundColor', 'hoverBorderColor'].forEach((key) => {
+        const value = dataset[key];
+        if (Array.isArray(value)) dataset[key] = value.map(swap);
+        else if (typeof value === 'string') dataset[key] = swap(value);
+      });
+    };
+    Chart.register({
+      id: 'p40DistinctLegendColors',
+      beforeUpdate(chart) {
+        if (['doughnut', 'pie', 'polarArea'].includes(chart.config.type)) return;
+        const datasets = chart.data?.datasets || [];
+        if (datasets.length < 2) return;
+        const isTotal = (d) => !!d.isTotal || d.label === '총금액' || d.label === '총 합계';
+        const colorOf = (d) => {
+          const line = (d.type || chart.config.type) === 'line';
+          const value = line ? (d.borderColor ?? d.backgroundColor) : (d.backgroundColor ?? d.borderColor);
+          return p40Rgb(Array.isArray(value) ? value.find((v) => typeof v === 'string') : value);
+        };
+        const used = [];
+        [...datasets.filter(isTotal), ...datasets.filter((d) => !isTotal(d))].forEach((dataset) => {
+          if (dataset.type === 'line' && chart.config.type !== 'line' && /평균|기준|목표/.test(String(dataset.label || ''))) return;
+          const current = colorOf(dataset);
+          if (!current) return;
+          const taken = (c) => used.some((u) => p40Near(u, c));
+          let next = isTotal(dataset) && !taken(p40Rgb(P40_TOTAL_COLOR)) ? P40_TOTAL_COLOR : null;
+          if (!next && taken(current)) {
+            next = p40Pool.find((c) => !taken(p40Rgb(c)));
+            for (let i = 1; !next && i <= 900; i += 1) {
+              const h = (i * 137.5) % 360, l = [45, 65, 30, 55, 75, 37][i % 6] / 100, a = [0.65, 0.9, 0.4][Math.floor(i / 6) % 3] * Math.min(l, 1 - l);
+              const ch = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
+              const c = `#${ch(0)}${ch(8)}${ch(4)}`;
+              if (!taken(p40Rgb(c))) next = c;
+            }
+          }
+          if (next) p40Paint(dataset, current, next);
+          used.push(next ? p40Rgb(next) : current);
+        });
+      },
+    });
+
 
 Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-serif';
     Chart.defaults.font.weight = '500';
@@ -22679,11 +22789,7 @@ VIEWS.recon3=()=>{
   ${recon3Easy()}
   ${recon3Why()}
   <div class="card"><h3>금액 추이 (억 원)</h3><p class="note">엑셀은 누적 손익(흐름), 뱅셀은 순자산(잔액) · 개념이 달라 수준 차이는 구조적입니다 · 엑셀 값은 엑셀 가계부의 누적 순자산(①~④ 손익 누적, 재무 엑셀 ${M[M.length-1]}까지)입니다</p>${lineChart(M,[{name:'엑셀 누적 손익',color:'#405de6',vals:R.l3},{name:'뱅셀 순자산',color:'#e1306c',vals:R.l6}],{recon:1})}</div>
-  <div class="card"><h3>엑셀 누적 · 뱅셀 순자산 · 차이 (백만 원)</h3><p class="note">표 수치 전체를 한 차트에 표시 · 차이 = 뱅셀 순자산 − 엑셀 누적</p>${divBars(M,[{name:'엑셀 누적',color:'#405de6',vals:R.l3.map(v=>Math.round(v/1e5)*1e5)},{name:'뱅셀 순자산',color:'#e1306c',vals:R.l6.map(v=>Math.round(v/1e5)*1e5)},{name:'차이 (뱅셀−엑셀)',color:'#833ab4',sign:true,vals:df.map(v=>Math.round(v/1e5)*1e5)}],{vl:9})}</div>
-  <div class="card"><h3>월별 차이 (뱅셀 − 엑셀, 백만 원)</h3>${divBars(M,[{name:'보고값',color:'#833ab4',vals:df}])}</div>
-  <div class="card"><h3>월 증감 비교 (백만 원)</h3><p class="note">엑셀 월 손익(총계) vs 뱅셀 순자산 월 증감</p>${divBars(mm,[{name:'엑셀 월 증감',color:'#405de6',vals:d3.slice(1)},{name:'뱅셀 월 증감',color:'#e1306c',vals:d6.slice(1)}],{line:{name:'증감 차이(뱅셀−엑셀)',color:'#182033',vals:d6.slice(1).map((v,i)=>v-d3[i+1])}})}</div>
-  <div class="card"><h3>뱅셀 월 증감 구성 (백만 원)</h3><p class="note">자산 구분별 증감 · 부채는 감소를 + 로 표기 · 선은 엑셀 월 손익 · 4월 부동산 −899와 부채 +830, 9월 부동산·실물 −165와 부채 +225가 서로 상쇄됩니다</p>${divBars(mm,[{name:'투자성 자산',color:'#405de6',vals:dlt('투자')},{name:'자유입출금',color:'#4fb0ae',vals:dlt('현금')},{name:'부동산·실물',color:'#833ab4',vals:dlt('부동산·실물')},{name:'부채 감소',color:'#fcaf45',vals:dlt('부채').map(v=>-v)},{name:'연금·동산·저축 등',color:'#a0a7b5',vals:d6.slice(1).map((v,i)=>v-(dlt('투자')[i]+dlt('현금')[i]+dlt('부동산·실물')[i]-dlt('부채')[i]))}],{stack:true,line:{name:'엑셀 월 손익',color:'#182033',vals:d3.slice(1)}})}</div>
-  <div class="card"><h3>차이 원인별 규모 (백만 원)</h3><p class="note">참고 규모이며 항목 간 중복이 있어 합산하지 않습니다 · 4·9월 재분류는 원본 확인 필요, 투자는 참고 수치</p>${hbars(items,v=>fp(v))}<p style="margin:8px 0 0;font-size:12px;color:#7a8399">그 외: 기준일 차이(엑셀 월 합계 vs 뱅셀 월중 스냅샷), 엑셀 ④ 투자·부동산 손익(01월 ${fm(R.re3[0])}, 02월 ${fm(R.re3[1])})과 뱅셀 부동산 잔액 변동의 시점 차이 [확인 필요]</p></div>`};
+`};
 /* A6_RECON3_POP_V1 (2026-12-16): 「엑셀 월별 차이」 금액 추이 차트의 점(엑셀·뱅셀 중 하나)을 누르면, 상위 화면의 RAW DATA 팝업과 같은 형태로 그 달의 금액 차이 원인을 보여 줌. 숫자는 화면에 이미 있는 recon3 데이터만 사용. */
 function recon3Pop(i){
   /* A6_RECON3_EASY_V1 (2026-12-16): 팝업을 「결론 → 주요 원인 3개 → 참고」 순서의 요점 중심으로 단순화. 숫자는 기존 recon3 데이터 그대로. */
