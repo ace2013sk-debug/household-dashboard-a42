@@ -9078,12 +9078,12 @@ function makeChart(id, config) {
           chart.canvas.addEventListener('click', chart.canvas.$overviewBarClickHandler, true);
         }
         syncOverviewAllSeriesToggle(chart);
-        /* P22_LEGEND_FRAME: 범례를 검은 둥근 테두리로 감싼다(안쪽은 투명) */
+        /* P22_LEGEND_FRAME: 범례를 회색 둥근 테두리로 감싼다(안쪽은 투명) */
         const boxes = (chart.legend?.legendHitBoxes || []).filter((b) => b.width > 0);
         if (!boxes.length) return;
         const x = Math.min(...boxes.map((b) => b.left)) - 9; const rows = Math.max(...boxes.map((b) => b.top + b.height)) - Math.min(...boxes.map((b) => b.top)); const h = rows + 10; const y = chart.legend.top + chart.legend.height / 2 - h / 2; /* 글자 위치(legend 영역 중앙) 기준 */
         const w = Math.max(...boxes.map((b) => b.left + b.width)) + 9 - x; 
-        const c = chart.ctx; c.save(); c.strokeStyle = '#000'; c.lineWidth = 1.5; c.setLineDash([]);
+        const c = chart.ctx; c.save(); c.strokeStyle = '#9CA3AF'; c.lineWidth = 1.5; c.setLineDash([]);
         c.beginPath(); c.roundRect(x, y, w, h, 8); c.stroke(); c.restore();
       },
       beforeDestroy(chart) {
@@ -24451,8 +24451,8 @@ render();
     try { if (activeView === 'overview') renderUnifiedPeriodKpis(dashboardData); } catch (e) { /* 카드 갱신 실패는 차트에 영향 없음 */ }
     el.hidden = false; box.classList.add('p22-pkg-on'); cv.style.visibility = 'hidden'; const lg = document.getElementById('p22PkLegend'); if (lg) lg.style.display = 'none';
     const chip = (key, inner, lb, col) => { const off = pkHidden.has(key); return `<button type="button" data-pkl="${key}" aria-pressed="${!off}" title="${lb} ${off ? '켜기' : '끄기'}" style="display:inline-flex;align-items:center;gap:6px;font:700 13px/1 Pretendard,sans-serif;color:${off ? '#aaa' : col};background:none;border:0;padding:3px 4px;cursor:pointer;opacity:${off ? '.45' : '1'};text-decoration:${off ? 'line-through' : 'none'}">${inner}${lb}</button>`; };
-    /* P22_LEGEND_FRAME: 범례를 검은 둥근 테두리로 묶고 글자색은 표식색과 같게 */
-    const legend = '<span data-pklframe style="display:inline-flex;align-items:center;gap:10px;border:1.5px solid #000;border-radius:10px;background:transparent;padding:1px 10px">'
+    /* P22_LEGEND_FRAME: 범례를 회색 둥근 테두리로 묶고 글자색은 표식색과 같게 */
+    const legend = '<span data-pklframe style="display:inline-flex;align-items:center;gap:10px;border:1.5px solid #9CA3AF;border-radius:10px;background:transparent;padding:1px 10px">'
       + pkgList().map(([k, , lb, col]) => chip(k, `<i style="width:15px;height:15px;border-radius:50%;background:${col};display:inline-block"></i>`, lb, col)).join('')
       + chip('cum', '<svg width="26" height="12" viewBox="0 0 26 12"><path d="M1 8 C7 0 13 12 19 4 L25 6" fill="none" stroke="#0A6B4E" stroke-width="2.6" stroke-linecap="round"></path><circle cx="19" cy="4" r="3" fill="#0A6B4E"></circle></svg>', '누적 총 소득', '#0A6B4E') + '</span>'
       + `<button type="button" id="p22PkSglBtn" aria-pressed="${pkSingle}" style="margin-left:2px;padding:5px 12px;border-radius:999px;border:1px solid #F59E0B;font:700 12px/1 Pretendard,sans-serif;cursor:pointer;background:${pkSingle ? '#F59E0B' : '#fff'};color:${pkSingle ? '#fff' : '#B45309'}">단수</button>`
