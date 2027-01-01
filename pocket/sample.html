@@ -8643,7 +8643,7 @@ function makeChart(id, config) {
       button.style.display = 'inline-flex';
       button.style.alignItems = 'center';
       button.style.justifyContent = 'center';
-      const left = Math.max(2, chart.canvas.offsetLeft + firstHitBox.left - button.offsetWidth - 8);
+      const left = Math.max(2, chart.canvas.offsetLeft + firstHitBox.left - button.offsetWidth - 16);
       const legendCenterY = legend.top + (legend.height / 2);
       const top = chart.canvas.offsetTop + legendCenterY - (button.offsetHeight / 2);
       button.style.left = `${Math.round(left)}px`;
@@ -8658,6 +8658,13 @@ function makeChart(id, config) {
           chart.canvas.addEventListener('click', chart.canvas.$overviewBarClickHandler, true);
         }
         syncOverviewAllSeriesToggle(chart);
+        /* P22_LEGEND_FRAME: 범례를 검은 둥근 테두리로 감싼다(안쪽은 투명) */
+        const boxes = (chart.legend?.legendHitBoxes || []).filter((b) => b.width > 0);
+        if (!boxes.length) return;
+        const x = Math.min(...boxes.map((b) => b.left)) - 9; const rows = Math.max(...boxes.map((b) => b.top + b.height)) - Math.min(...boxes.map((b) => b.top)); const h = rows + 10; const y = chart.legend.top + chart.legend.height / 2 - h / 2; /* 글자 위치(legend 영역 중앙) 기준 */
+        const w = Math.max(...boxes.map((b) => b.left + b.width)) + 9 - x; 
+        const c = chart.ctx; c.save(); c.strokeStyle = '#000'; c.lineWidth = 1.5; c.setLineDash([]);
+        c.beginPath(); c.roundRect(x, y, w, h, 8); c.stroke(); c.restore();
       },
       beforeDestroy(chart) {
         const handler = chart.canvas?.$overviewBarClickHandler;
