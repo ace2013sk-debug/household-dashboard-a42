@@ -11773,6 +11773,26 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       setAverage(`${prefix}SubTotalAverage`, subSeries);
     }
 
+    /* P49_BARRATIO: 세부 막대 너비 = 총금액 막대의 30%. 너무 가늘어지면(2.5px 미만) 총금액 막대를 칸 안에서 넓힘 */
+    const p22BarRatioPlugin = {
+      id: 'p22BarRatio',
+      afterDatasetsUpdate(chart) {
+        const datasets = chart.data.datasets || [];
+        const t = datasets.findIndex((d) => d.isTotal);
+        if (t < 0 || !chart.isDatasetVisible(t)) return;
+        const parts = datasets.map((d, i) => i).filter((i) => i !== t && chart.isDatasetVisible(i));
+        if (!parts.length) return;
+        const slot = (chart.chartArea.right - chart.chartArea.left) / Math.max(1, (chart.data.labels || []).length);
+        chart.getDatasetMeta(t).data.forEach((total, k) => {
+          let width = Number(total.width);
+          if (!(width > 0)) return;
+          if (width * 0.3 < 2.5) width = Math.max(width, Math.min(2.5 / 0.3, (slot * 0.86) / (1 + 0.3 * parts.length)));
+          total.width = width;
+          parts.forEach((i) => { const el = chart.getDatasetMeta(i).data[k]; if (el) el.width = width * 0.3; });
+        });
+      },
+    };
+
     function renderTypeDetailCharts(kind, data = activeRenderData || dashboardData) {
       const detail = buildTypeDetailData(kind, data);
       const prefix = detail.config.prefix;
@@ -11958,7 +11978,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             barPercentage: series.isTotal ? 1 : typeDetailCategoryBarWidthRatio,
           })),
         },
-        plugins: [monthlyGroupedBarSortPlugin, detailYearBoundaryPlugin, yearBoundaryLineTogglePlugin, overviewHighlightPlugin, negativeBarHeightScalePlugin, typeDetailAverageReferenceLinesPlugin, barValueLabelPlugin],
+        plugins: [monthlyGroupedBarSortPlugin, detailYearBoundaryPlugin, yearBoundaryLineTogglePlugin, overviewHighlightPlugin, negativeBarHeightScalePlugin, typeDetailAverageReferenceLinesPlugin, barValueLabelPlugin, p22BarRatioPlugin],
         options: chartBase({
           animation: false,
           transitions: { active: { animation: { duration: 0 } } },
@@ -12046,7 +12066,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             barPercentage: series.isTotal ? 1 : typeDetailCategoryBarWidthRatio,
           })),
         },
-        plugins: [monthlyGroupedBarSortPlugin, detailYearBoundaryPlugin, yearBoundaryLineTogglePlugin, overviewHighlightPlugin, negativeBarHeightScalePlugin, typeDetailAverageReferenceLinesPlugin, barValueLabelPlugin],
+        plugins: [monthlyGroupedBarSortPlugin, detailYearBoundaryPlugin, yearBoundaryLineTogglePlugin, overviewHighlightPlugin, negativeBarHeightScalePlugin, typeDetailAverageReferenceLinesPlugin, barValueLabelPlugin, p22BarRatioPlugin],
         options: chartBase({
           animation: false,
           transitions: { active: { animation: { duration: 0 } } },
@@ -12133,7 +12153,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             barPercentage: series.isTotal ? 1 : typeDetailCategoryBarWidthRatio,
           })),
         },
-        plugins: [overviewHighlightPlugin, barValueLabelPlugin],
+        plugins: [overviewHighlightPlugin, barValueLabelPlugin, p22BarRatioPlugin],
         options: chartBase({
           animation: false,
           transitions: { active: { animation: { duration: 0 } } },
