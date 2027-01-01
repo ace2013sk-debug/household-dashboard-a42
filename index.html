@@ -12042,7 +12042,10 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(left, zero); ctx.lineTo(left + width, zero); ctx.stroke();
         const max = Math.max(1, ...items.map((t) => Math.abs(t.sum)));
         const totals = items.filter((t) => t.total); const parts = items.filter((t) => !t.total);
-        const tw = totals.length ? 17 : 0; const pw = totals.length ? Math.max(3, Math.min((tw - 1) * 0.3 + 1, (width - 14 - tw) / Math.max(1, parts.length))) : Math.max(3, Math.min(10, (width - 14) / Math.max(1, parts.length)));
+        /* P50_SUMWIDTH: 합계 막대 너비 = 평균 열(일반 막대) 너비, 세부 30%, 틈 없음. 여백을 넘으면 비율을 유지하며 함께 줄임 */
+        const ti = chart.data.datasets.findIndex((d) => d.isTotal); const avgW = ti >= 0 ? Number(chart.getDatasetMeta(ti).data[0]?.width) || 0 : 0;
+        const fit = avgW > 0 ? Math.min(1, (width - 2) / (avgW * (1 + 0.3 * parts.length))) : 1;
+        const tw = totals.length ? (avgW > 0 ? avgW * fit : 16) : 0; const pw = totals.length ? tw * 0.3 : Math.max(3, Math.min(10, (width - 14) / Math.max(1, parts.length)));
         let px = center - (tw + pw * parts.length) / 2;
         let tip = null;
         /* 합계 말풍선이 막대와 겹치지 않도록 막대 높이를 말풍선 자리만큼 남김 */
@@ -12052,8 +12055,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         sumH = Math.max(8, sumH);
         totals.concat(parts).forEach((t) => {
           const w = t.total ? tw : pw; const h = Math.max(1, (Math.abs(t.sum) / max) * sumH); const down = t.sum < 0;
-          ctx.fillStyle = t.color; const bar = Math.max(2, w - 1); const r = Math.min(12, bar / 2, h); /* P49_SUMROUND */
-          ctx.beginPath(); ctx.roundRect(px + 0.5, down ? zero : zero - h, bar, h, down ? [0, 0, r, r] : [r, r, 0, 0]); ctx.fill();
+          ctx.fillStyle = t.color; const bar = totals.length ? w : Math.max(2, w - 1); const bx0 = totals.length ? px : px + 0.5; const r = Math.min(12, bar / 2, h); /* P49_SUMROUND */
+          ctx.beginPath(); ctx.roundRect(bx0, down ? zero : zero - h, bar, h, down ? [0, 0, r, r] : [r, r, 0, 0]); ctx.fill();
           if (t.total) tip = { t, y: down ? zero + h : zero - h, down };
           px += w;
         });
