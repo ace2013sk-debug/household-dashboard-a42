@@ -52,6 +52,70 @@ def cell(values, year, month):
     return float(v) if isinstance(v, (int, float)) else 0.0
 
 
+POCKETS = ('근로', '사업', '주식', '부동산')
+
+
+def cell0(values, n):
+    v = values[n] if n < len(values) else 0
+    return float(v) if isinstance(v, (int, float)) else 0.0
+
+
+def pocket_parts(rows, months):
+    """①~④ 주머니별 월 손익과, 주머니마다 금액이 큰 항목 3개. 지출 금액은 음수로 저장돼 있다."""
+    heads = [i for i, x in enumerate(rows) if x['l'] == 0]
+    pk, tops = [], [[] for _ in months]
+    for mark, name in zip('①②③④', POCKETS):
+        h = next((i for i in heads if rows[i]['t'][0].startswith(mark)), None)
+        if h is None:
+            raise SystemExit(f'재무 리뷰에 {mark} 주머니가 없습니다.')
+        end = next((i for i in heads if i > h), len(rows))
+        def clean(x):
+            label = next((t for t in x['t'] if t), '')
+            return re.sub(r'^[A-Z]-[\d-]+\.\s*', '', re.sub(r'\s*(\[.*?\]|\(\+\))', '', label)).strip()
+
+        def children(i):
+            out = []
+            for k in range(i + 1, end):
+                if rows[k]['l'] <= rows[i]['l']:
+                    break
+                if rows[k]['l'] == rows[i]['l'] + 1 and '차이 조정' not in ''.join(rows[k]['t']):
+                    out.append(k)
+            return out
+
+        leaves = []
+
+        def walk(i):
+            kids = children(i)
+            if not kids:
+                leaves.append((clean(rows[i]), rows[i]['v']))
+                return
+            for k in kids:
+                walk(k)
+            size = len(rows[i]['v'])
+            rest = [cell0(rows[i]['v'], n) - sum(cell0(rows[k]['v'], n) for k in kids) for n in range(size)]
+            if any(abs(v) >= 10000 for v in rest):
+                leaves.append((clean(rows[i]), rest))
+
+        for i in range(h + 1, end):
+            if rows[i]['l'] == 1 and rows[i]['t'][1] in ('수입', '지출', '사업 지출') and children(i):
+                walk(i)
+        values = []
+        for j, k in enumerate(months):
+            year, mon = int(k[:4]), int(k[5:])
+            net = cell(rows[h]['v'], year, mon)
+            values.append(round(net))
+            items = {}
+            for label, v in leaves:
+                items[label] = items.get(label, 0) + cell(v, year, mon)
+            rest = net - sum(items.values())
+            if abs(rest) >= 10000:
+                items['기타'] = items.get('기타', 0) + rest
+            top = sorted(((n, round(v)) for n, v in items.items() if abs(v) >= 10000), key=lambda t: -abs(t[1]))[:3]
+            tops[j].append(top)
+        pk.append(values)
+    return pk, tops
+
+
 def asset_snapshot(data):
     asset = data['asset']
     out = {}
@@ -108,6 +172,12 @@ def main():
     r['l3'] = l3
     r['st3'] = [round(cell(stock_in, int(k[:4]), int(k[5:]))) for k in months[1:]]
     r['re3'] = [cell(estate, 2026, 1), cell(estate, 2026, 2)]
+
+    rows = review_rows()
+    r['pk'], r['top'] = pocket_parts(rows, months)
+    for j in range(1, len(months)):
+        if abs(sum(p[j] for p in r['pk']) - (l3[j] - l3[j - 1])) > 10:
+            raise SystemExit(f'{months[j]} 주머니 4개의 합이 3번 월 증감과 다릅니다.')
 
     i = months.index(month)
     both = lambda f: sum(f(s) for s in snap.values())
