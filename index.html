@@ -24006,24 +24006,28 @@ render();
     const v = D.k[k]; const o = v ? { t2: T2[v[0]], pk: v[1], h: v[2], mc: D.cats[v[3]], sc: D.cats[v[4]], ratio: v[5] } : null;
     cache.set(k, o); return o;
   }
+  /* P45: 2번의 ② 사업은 지출 「5. 쉐어하우스」, 수입 「3-1. 쉐어」 대분류만. 나머지는 ① 근로 (공유 거래의 ③ 몫은 유지) */
+  const BIZ_CAT = { '지출': /^5\.\s*쉐어하우스$/, '수입': /^3-1\.\s*쉐어$/ };
+  const bizKey = (type, cat) => (BIZ_CAT[type] && BIZ_CAT[type].test(String(cat || '').trim()) ? '②' : '①');
   /* 거래의 주머니 코드: ①~⑤ 또는 'S'(②③ 공유) */
   function pkOf(r) {
     if (!r) return '';
     if (r.type === '이체') return '⑤';
     const i = info(r);
-    return !i || i.pk === '-' ? '①' : i.pk;
+    const p = !i || i.pk === '-' ? '①' : i.pk;
+    return p === '②' ? bizKey(r.type, r.mainCat) : p;
   }
   /* 차트·범례 묶음: 수입·지출은 ①~④(S), 이체는 ⑤. 2-2에서 이체인 수입·지출 거래는 첫 화면 합계를 지키려고 ①에 넣는다 */
   function bucket(r) { if (r.type === '이체') return '⑤'; const p = pkOf(r); return p === '⑤' ? '①' : p; }
-  const bucketMain = (r) => { const b = bucket(r); return b === 'S' ? '②' : b; };
-  const shareText = (q) => (Math.abs(q - 42 / 72) < 0.002 ? '② 42/72 · ③ 30/72' : `② ${Math.round(q * 100)}% · ③ ${100 - Math.round(q * 100)}%`);
+  const bucketMain = (r) => { const b = bucket(r); return b === 'S' ? bizKey(r.type, r.mainCat) : b; };
+  const shareText = (q, k = '②') => (Math.abs(q - 42 / 72) < 0.002 ? `${k} 42/72 · ③ 30/72` : `${k} ${Math.round(q * 100)}% · ③ ${100 - Math.round(q * 100)}%`);
   function label(r) {
     if (!r || !TYPES.includes(r.type)) return '-';
     const i = info(r); const p = pkOf(r);
-    const base = p === 'S' ? shareText(i && i.ratio != null ? i.ratio : 0.5) : NAME[p];
+    const base = p === 'S' ? shareText(i && i.ratio != null ? i.ratio : 0.5, bizKey(r.type, r.mainCat)) : NAME[p];
     let s = base;
     if (!i || i.h === 2) s += ' (미확정)'; else if (i.h === 1) s += ' (추정)';
-    if (i && i.t2 !== r.type && i.h !== 2) { s = (r.type === '이체' ? (i.pk === 'S' ? shareText(i.ratio != null ? i.ratio : 0.5) : NAME[i.pk] || base) : base) + (i.h === 1 ? ' (추정)' : '') + ` · ${i.t2} 이동 예정`; }
+    if (i && i.t2 !== r.type && i.h !== 2) { s = (r.type === '이체' ? (i.pk === 'S' ? shareText(i.ratio != null ? i.ratio : 0.5, bizKey(i.t2, i.mc)) : NAME[i.pk === '②' ? bizKey(i.t2, i.mc) : i.pk] || base) : base) + (i.h === 1 ? ' (추정)' : '') + ` · ${i.t2} 이동 예정`; }
     return s;
   }
   /* ───── 「뱅셀 수정」 연동 ───── */
@@ -24066,7 +24070,7 @@ render();
         const row = b.sheet.rows[i]; const c = b.cols[i]; if (!row || !c || cover.has(si + ':' + i)) continue;
         const inf = rowInfo(b, row); if (!inf || inf.t2 === c[0] || inf.h === 2) continue;
         const g = GRP[c[0] + '>' + inf.t2]; if (!g) continue;
-        const pk = inf.pk === 'S' ? '②' : inf.pk;
+        const pk = inf.pk === 'S' || inf.pk === '②' ? bizKey(inf.t2, inf.mc) : inf.pk;
         const key = [si, c[0], inf.t2, pk, inf.mc, inf.sc, inf.h === 0 ? 0 : 1].join('|');
         if (!groups.has(key)) groups.set(key, { si, src, short, from: c[0], to: inf.t2, pk, mc: inf.mc, sc: inf.sc, h: inf.h === 0 ? 0 : 1, g, merch: new Map() });
         const gg = groups.get(key); const d = String(row[5] ?? '');
@@ -24096,7 +24100,7 @@ render();
   const st = document.createElement('style'); st.id = 'p22BsfCss';
   st.textContent = '.bsf-table tr.bsf-sr-A-6 td { background: #d9f0e4; } .bsf-table tr.bsf-sr-A-6 td:first-child { border-left: 8px solid #2f9e6b; } .bsf-g-A-6 .bsf-table th { background: #d9f0e4; } .bsf-g-A-6 .bsf-grouphead h3 { border-left: 8px solid #2f9e6b; background: #d9f0e4; } .bsf-g-A-6 .bsf-item { border-left: 5px solid #2f9e6b; }';
   document.head.appendChild(st);
-  window.p22Map = { info, pkOf, bucket, bucketMain, label, rowInfo, ready: !!D, stats: () => stats };
+  window.p22Map = { info, pkOf, bizKey, bucket, bucketMain, label, rowInfo, ready: !!D, stats: () => stats };
   window.p22Bsf = { inject, notes };
 })();
 </script>
@@ -24120,7 +24124,7 @@ render();
     base.forEach((r) => {
       if (r.type !== '수입' && r.type !== '지출') return;
       const b = P.bucket(r);
-      if (b === 'S') { const i = P.info(r); const q = i && i.ratio != null ? i.ratio : 0.5; list.push({ ...r, pk: '②', amount: r.amount * q, inflow: r.inflow * q, outflow: r.outflow * q }); list.push({ ...r, pk: '③', amount: r.amount * (1 - q), inflow: r.inflow * (1 - q), outflow: r.outflow * (1 - q) }); } else list.push({ ...r, pk: b });
+      if (b === 'S') { const i = P.info(r); const q = i && i.ratio != null ? i.ratio : 0.5; list.push({ ...r, pk: P.bizKey(r.type, r.mainCat), amount: r.amount * q, inflow: r.inflow * q, outflow: r.outflow * q }); list.push({ ...r, pk: '③', amount: r.amount * (1 - q), inflow: r.inflow * (1 - q), outflow: r.outflow * (1 - q) }); } else list.push({ ...r, pk: b });
     });
     crCache = { base, list };
     return list;
