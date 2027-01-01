@@ -8357,6 +8357,23 @@ function makeChart(id, config) {
                   preferredVerticalLevel = sign < 0 ? rank : -(peers.length - 1 - rank);
                 }
               }
+              /* P22_CLEARBARS: 말풍선을 같은 자리의 모든 막대 바깥(음수는 아래, 양수는 위)에 두어 겹치지 않게 함 */
+              let clear = null;
+              if (pluginOptions.clearBars === true) {
+                const bars = [];
+                chartDatasets.forEach((other, i) => {
+                  if (!chart.isDatasetVisible(i) || (other.type || chart.config.type) !== 'bar') return;
+                  chart.getDatasetMeta(i).data.forEach((el, k) => {
+                    if (!Number(other.data?.[k])) return;
+                    bars.push({ left: el.x - el.width / 2, right: el.x + el.width / 2, top: Math.min(el.y, el.base), bottom: Math.max(el.y, el.base) });
+                  });
+                });
+                const down = Number(value) < 0;
+                const near = bars.filter((b) => b.right > element.x - boxWidth / 2 - 3 && b.left < element.x + boxWidth / 2 + 3);
+                const edge = down ? Math.max(element.y, element.base, ...near.map((b) => b.bottom)) : Math.min(element.y, element.base, ...near.map((b) => b.top));
+                clear = { x: element.x, y: down ? edge + boxHeight / 2 + 4 : edge - boxHeight / 2 - 4, lockX: true, verticalDirection: down ? 1 : -1,
+                  maxBottom: undefined, minTop: undefined, preferredVerticalLevel: 0, preferHorizontalProximity: false, avoidBoxes: bars };
+              }
               const placement = placeValueLabelBox(chart, area, {
                 x: pluginOptions.lockX === true && Number.isFinite(element.x) ? element.x : position.x,
                 y: useAbsoluteMagnitudeStack && absoluteMagnitudeStackY.has(`${datasetIndex}:${index}`)
@@ -8388,6 +8405,7 @@ function makeChart(id, config) {
                   : undefined,
                 avoidBoxes: useAbsoluteMagnitudeStack || isTotalDataset(dataset) ? [] : graphicBoxes,
                 collisionFree,
+                ...(clear || {}),
               });
               if (!placement) {
                 if (collisionFree) auditRecord.placementFailure = true;
@@ -11849,6 +11867,28 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       window.setTimeout(() => renderTypeDetailCharts(kind), 0);
     }
 
+    /* P22_LEGEND_SELECT: 구분_0(대분류) 범례를 누르면 막대를 숨기지 않고 그 분류를 선택(분류 버튼과 같은 동작). 「총금액」만 표시·숨김 */
+    function selectTypeDetailLegendMajor(kind, chart, dataset) {
+      if (!dataset?.label) return;
+      if (dataset.isTotal) { toggleTypeDetailLegendSeries(kind, dataset); return; }
+      const name = dataset.label;
+      const others = (chart.data.datasets || []).filter((d) => !d.isTotal && d.label !== name).map((d) => d.label);
+      window.setTimeout(() => {
+        let state = getTypeDrillState(kind);
+        const hidden = state.hiddenMajors || [];
+        if (state.showOnlyTotal || hidden.includes(name)) { /* 숨긴 분류를 고르면 먼저 다시 표시 */
+          state.hiddenMajors = state.showOnlyTotal ? others : hidden.filter((n) => n !== name);
+          state.showOnlyTotal = false;
+          typeDrillState[kind] = state;
+          renderTypeDetailCharts(kind);
+          state = getTypeDrillState(kind);
+        }
+        state.subChartMajor = name; state.subFilterMajors = [name]; state.subFilterSubs = null;
+        typeDrillState[kind] = state;
+        renderTypeDetailCharts(kind);
+      }, 0);
+    }
+
     function renderTypeDetailAverageButtons(kind, majorSeries, subSeries, majorColor, subColor) {
       const prefix = typeDetailConfigs[kind].prefix;
       const setAverage = (id, series) => {
@@ -11933,8 +11973,13 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         const tw = totals.length ? 16 : 0; const pw = Math.max(3, Math.min(10, (width - 14 - tw) / Math.max(1, parts.length)));
         let px = center - (tw + pw * parts.length) / 2;
         let tip = null;
+        /* 합계 말풍선이 막대와 겹치지 않도록 막대 높이를 말풍선 자리만큼 남김 */
+        const room = 26; let sumH = maxH || (chartArea.bottom - chartArea.top) * 0.6;
+        if (items.some((t) => t.sum < 0)) sumH = Math.min(sumH, chart.scales.x.top - zero - room);
+        if (items.some((t) => t.sum > 0)) sumH = Math.min(sumH, zero - room);
+        sumH = Math.max(8, sumH);
         totals.concat(parts).forEach((t) => {
-          const w = t.total ? tw : pw; const h = Math.max(1, (Math.abs(t.sum) / max) * (maxH || (chartArea.bottom - chartArea.top) * 0.6)); const down = t.sum < 0;
+          const w = t.total ? tw : pw; const h = Math.max(1, (Math.abs(t.sum) / max) * sumH); const down = t.sum < 0;
           ctx.fillStyle = t.color; ctx.fillRect(px + 0.5, down ? zero : zero - h, Math.max(2, w - 1), h);
           if (t.total) tip = { t, y: down ? zero + h : zero - h, down };
           px += w;
@@ -11947,7 +11992,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           const style = chart.options.plugins?.barValueLabelPlugin || {};
           const fs = (chart.$barValueLabelAudit || []).find((r) => r.drawn && r.fontSize && !r.filled)?.fontSize || style.fontSize || 10;
           ctx.font = `${style.fontWeight || 500} ${fs}px "Pretendard", sans-serif`; const bw = ctx.measureText(text).width + 10; const bh = fs + 8;
-          const by = Math.max(2, Math.min(chart.scales.x.top - 22, show.down ? show.y - 4 : show.y - 18));
+          const reach = Math.max(1, ...items.filter((t) => (t.sum < 0) === show.down).map((t) => (Math.abs(t.sum) / max) * sumH));
+          const by = show.down ? zero + reach + 4 : Math.max(2, zero - reach - bh - 4);
           const bx = Math.min(chart.width - bw - 1, center - bw / 2);
           ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.strokeStyle = show.t.color; ctx.lineWidth = style.boxBorderWidth || 1.5;
           ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
@@ -11992,6 +12038,9 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         ctx.restore();
       },
     };
+
+    /* 음수 막대 아래에 수치 말풍선이 들어갈 자리를 확보 */
+    const p22LabelRoom = (scale) => { if (scale.min < 0) scale.min -= (scale.max - scale.min) * 0.2; };
 
     function renderTypeDetailCharts(kind, data = activeRenderData || dashboardData) {
       const detail = buildTypeDetailData(kind, data);
@@ -12192,7 +12241,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
               labels: { usePointStyle: true, boxWidth: 9, font: { family: "Pretendard", size: 11, weight: '500' } },
               onClick: (event, legendItem, legend) => {
                 const dataset = legend.chart.data.datasets?.[legendItem.datasetIndex];
-                toggleTypeDetailLegendSeries(kind, dataset);
+                selectTypeDetailLegendMajor(kind, legend.chart, dataset);
               },
             },
             overviewHighlightPlugin: { selectedLabels: detail.selectedMonthLabels || [] },
@@ -12203,7 +12252,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
               lineWidth: 0.7,
               dash: [3, 4],
             },
-            barValueLabelPlugin: {
+            barValueLabelPlugin: { clearBars: true,
               avoidXAxisTickLabels: kind === 'transfer',
               forceAboveZero: kind === 'transfer',
               xAxisLabelGap: 6,
@@ -12234,7 +12283,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           },
           scales: {
             x: { ticks: { font: { family: "Pretendard", size: 13, weight: '500' }, autoSkip: false, maxRotation: 0, minRotation: 0 } },
-            y: { max: majorAxisTopMax },
+            y: { max: majorAxisTopMax, afterDataLimits: p22LabelRoom },
           },
           onClick: (event, elements, chart) => {
             if (p22LabelKey(chart, event)) return; /* 연월 글자는 단독 보기 전용 */
@@ -12291,7 +12340,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
               lineWidth: 0.7,
               dash: [3, 4],
             },
-            barValueLabelPlugin: {
+            barValueLabelPlugin: { clearBars: true,
               avoidXAxisTickLabels: kind === 'transfer',
               forceAboveZero: kind === 'transfer',
               xAxisLabelGap: 6,
@@ -12323,7 +12372,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           },
           scales: {
             x: { ticks: { font: { family: "Pretendard", size: 13, weight: '500' }, autoSkip: false, maxRotation: 0, minRotation: 0 } },
-            y: { max: subAxisTopMax },
+            y: { max: subAxisTopMax, afterDataLimits: p22LabelRoom },
           },
           onClick: (event, elements, chart) => {
             if (p22LabelKey(chart, event)) return; /* 연월 글자는 단독 보기 전용 */
@@ -12415,11 +12464,12 @@ function selectedTransactionMonthKeys(data = dashboardData) {
               },
               onClick: (event, legendItem, legend) => {
                 const dataset = legend.chart.data.datasets?.[legendItem.datasetIndex];
-                toggleTypeDetailLegendSeries(kind, dataset);
+                selectTypeDetailLegendMajor(kind, legend.chart, dataset);
               },
             },
             overviewHighlightPlugin: { selectedLabels: detail.focusHighlightLabels || detail.selectedMonthLabels || [] },
             barValueLabelPlugin: {
+              clearBars: kind === 'transfer', /* 이체: 말풍선이 작은 막대를 덮지 않게 막대 바깥에 배치 */
               // DETAIL_FOCUS_LABEL_POSITION_CONTRACT_V1
               lockX: true,
               priorityByMagnitude: true,
@@ -12461,7 +12511,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           },
           scales: {
             x: { ticks: { font: { family: "Pretendard", size: 12, weight: '500' }, autoSkip: false, maxRotation: 0, minRotation: 0 } },
-            y: { max: focusAxisMax > 0 ? focusAxisMax * 1.55 : focusAxisMax },
+            y: { max: focusAxisMax > 0 ? focusAxisMax * 1.55 : focusAxisMax, ...(kind === 'transfer' ? { afterDataLimits: p22LabelRoom } : {}) },
           },
           onClick: (event, elements) => {
             const datasetIndex = elements?.[0]?.datasetIndex;
