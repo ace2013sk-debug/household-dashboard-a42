@@ -5314,8 +5314,8 @@ html body main.content>#globalPeriodBar.global-period-bar{grid-template-columns:
         <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
           <div class="settings-head"><h2 id="settingsTitle">설정</h2><button type="button" class="settings-close" id="settingsClose">닫기</button></div>
           <div class="settings-row"><b>화면 표시</b><div class="settings-tools"><button class="ghost-link period-format-btn" type="button" id="periodNumberFormatToggle"><i data-lucide="repeat-2"></i>숫자 표기 변경</button><div class="expense-sign-mode" role="group" aria-label="지출 금액 부호 표시 방식">
-            <button class="expense-sign-mode-btn" type="button" id="expenseSignRaw" data-expense-sign-mode="raw" aria-pressed="false">지출(-)</button>
-            <button class="expense-sign-mode-btn" type="button" id="expenseSignPositive" data-expense-sign-mode="positive" aria-pressed="true">지출(+)</button>
+            <button class="expense-sign-mode-btn" type="button" id="expenseSignRaw" data-expense-sign-mode="raw" aria-pressed="true">지출(-)</button>
+            <button class="expense-sign-mode-btn" type="button" id="expenseSignPositive" data-expense-sign-mode="positive" aria-pressed="false">지출(+)</button>
           </div><button class="ghost-link number-mask-toggle" type="button" id="periodNumberMaskToggle" aria-pressed="false" title="대시보드의 숫자 텍스트를 숨깁니다">숫자 가림</button></div></div>
           <div class="settings-row"><b>RAW DATA</b><div class="settings-tools"><label class="file-label" for="rawFile"><span id="fileName">아빠_26.10.31.xlsx 외 1개</span></label><input id="rawFile" type="file" accept=".xlsx,.xls" multiple><button class="action-btn" id="analyzeBtn">분석</button><span id="uploadStatus" aria-live="polite"></span></div></div>
           <div class="settings-row"><b>사진</b><div class="settings-tools"><img class="settings-photo" id="overviewFamilyPhoto" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgNDAwIDMwMCI+PHJlY3Qgd2lkdGg9IjQwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9IiNlZWYyZjciLz48Y2lyY2xlIGN4PSIyMDAuMCIgY3k9IjEzMC4wIiByPSI2MC4wIiBmaWxsPSIjYzlkM2U2Ii8+PHJlY3QgeD0iMTAwLjAiIHk9IjE4Ny41IiB3aWR0aD0iMjAwLjAiIGhlaWdodD0iNzUuMCIgcng9IjM3LjUiIGZpbGw9IiNjOWQzZTYiLz48dGV4dCB4PSIyMDAuMCIgeT0iMjgyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNiIgZmlsbD0iIzdhODM5OSIgZm9udC13ZWlnaHQ9IjcwMCI+7IOY7ZSMIOuMgO2RnCDsgqzsp4Q8L3RleHQ+PC9zdmc+" alt="사용자 대표 사진"><label class="photo-upload-btn" for="profilePhotoInput">새 사진 업로드</label><input id="profilePhotoInput" type="file" accept="image/*"></div></div>
@@ -5515,7 +5515,7 @@ window.__assetShared=(D)=>{
     const PROFILE_PHOTO_STORAGE_KEY = 'householdDashboard.profilePhoto';
     const FAMILY_PHOTO_STORAGE_KEY = 'householdDashboard.familyPhoto';
     const NUMBER_FORMAT_STORAGE_KEY = 'householdDashboard.numberFormatMode';
-    const EXPENSE_SIGN_STORAGE_KEY = 'householdDashboard.expenseSignMode';
+    const EXPENSE_SIGN_STORAGE_KEY = 'householdDashboard.expenseSignMode.v2';
     const YEAR_BOUNDARY_COLOR_STORAGE_KEY = 'householdDashboard.yearBoundaryLineColor';
     const YEAR_BOUNDARY_COLORS = Object.freeze(['#BDBDBD', '#FCAF45']);
     const DEFAULT_PROFILE_PHOTO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiB2aWV3Qm94PSIwIDAgNDAwIDMwMCI+PHJlY3Qgd2lkdGg9IjQwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9IiNlZWYyZjciLz48Y2lyY2xlIGN4PSIyMDAuMCIgY3k9IjEzMC4wIiByPSI2MC4wIiBmaWxsPSIjYzlkM2U2Ii8+PHJlY3QgeD0iMTAwLjAiIHk9IjE4Ny41IiB3aWR0aD0iMjAwLjAiIGhlaWdodD0iNzUuMCIgcng9IjM3LjUiIGZpbGw9IiNjOWQzZTYiLz48dGV4dCB4PSIyMDAuMCIgeT0iMjgyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNiIgZmlsbD0iIzdhODM5OSIgZm9udC13ZWlnaHQ9IjcwMCI+7IOY7ZSMIOuMgO2RnCDsgqzsp4Q8L3RleHQ+PC9zdmc+';
@@ -5523,8 +5523,8 @@ window.__assetShared=(D)=>{
     const MAX_ANALYSIS_MONTHS = 12;
     let numberFormatMode = localStorage.getItem(NUMBER_FORMAT_STORAGE_KEY) || 'compact';
     if (!['compact', 'full'].includes(numberFormatMode)) numberFormatMode = 'compact';
-    let expenseSignMode = localStorage.getItem(EXPENSE_SIGN_STORAGE_KEY) || 'positive';
-    if (!['raw', 'positive'].includes(expenseSignMode)) expenseSignMode = 'positive';
+    let expenseSignMode = localStorage.getItem(EXPENSE_SIGN_STORAGE_KEY) || 'raw';
+    if (!['raw', 'positive'].includes(expenseSignMode)) expenseSignMode = 'raw';
     let yearBoundaryLineColor = YEAR_BOUNDARY_COLORS.includes(localStorage.getItem(YEAR_BOUNDARY_COLOR_STORAGE_KEY))
       ? localStorage.getItem(YEAR_BOUNDARY_COLOR_STORAGE_KEY)
       : '#FCAF45';
