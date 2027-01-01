@@ -12108,7 +12108,9 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const expenseLabelFontSize = kind === 'expense' && expenseSignMode === 'raw' ? 9 : 10;
       const lockExpenseLabelX = kind === 'expense';
       const lockDetailLabelX = true;
-      const totalSeriesColor = '#374151'; /* P40: 총금액 고정색 */
+      const totalSeriesColor = detail.config.color; /* P43: 총금액 = 상단 카드 금액 색(수입 파랑·지출 빨강·이체 보라) */
+      const p43Key = (c) => { const h = String(c).match(/^#([0-9a-f]{6})$/i); return (h ? [0, 2, 4].map((i) => parseInt(h[1].slice(i, i + 2), 16)) : (String(c).match(/[\d.]+/g) || []).slice(0, 3).map(Number)).join(','); };
+      const seriesPalette = chartSoftColors.filter((c) => p43Key(c) !== p43Key(totalSeriesColor)); /* P43: 분류는 총금액 색을 쓰지 않음 */
       const majorItems = detail.majorItems;
       const subItems = p22AmountOrder(detail.doughnutSubItems || [], detail.subChartMonthSeries);
       const majorMonthSeries = detail.majorMonthSeries || [];
@@ -12117,12 +12119,12 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const typeDetailSeriesColorByName = new Map(
         majorMonthSeries.map((series, index) => [
           series.name,
-          chartSoftColors[index % chartSoftColors.length],
+          seriesPalette[index % seriesPalette.length],
         ])
       );
       const typeDetailSeriesColor = (name, fallbackIndex = 0) => (
         typeDetailSeriesColorByName.get(name)
-        || chartSoftColors[(fallbackIndex + chartSoftColors.length) % chartSoftColors.length]
+        || seriesPalette[(fallbackIndex + seriesPalette.length) % seriesPalette.length]
       );
       const typeDetailMajorLegendColor = (name, fallbackIndex = 0) => (
         isUnclassifiedCategoryName(name)
@@ -12207,7 +12209,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           series.name,
           isUnclassifiedCategoryName(series.name)
             ? UNCLASSIFIED_COLOR
-            : chartSoftColors[index % chartSoftColors.length]
+            : seriesPalette[index % seriesPalette.length]
         );
       });
       (detail.doughnutSubAllItems || []).forEach((item) => {
@@ -12217,14 +12219,14 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           item.name,
           isUnclassifiedCategoryName(item.name)
             ? UNCLASSIFIED_COLOR
-            : chartSoftColors[fallbackIndex % chartSoftColors.length]
+            : seriesPalette[fallbackIndex % seriesPalette.length]
         );
       });
       const subCategoryColor = (name, fallbackIndex = 0) => (
         subCategoryColorByName.get(name)
         || (isUnclassifiedCategoryName(name)
           ? UNCLASSIFIED_COLOR
-          : chartSoftColors[fallbackIndex % chartSoftColors.length])
+          : seriesPalette[fallbackIndex % seriesPalette.length])
       );
       const selectedSubChartMajorColor = typeDetailMajorLegendColor(
         detail.selectedSubChartMajor,
@@ -17544,8 +17546,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
 
     Chart.register(zoomSafeLegendClickPlugin);
 
-    /* P40_DISTINCT_LEGEND: 한 차트 안에서 같은 범례 색이 생기지 않게 함 (총금액은 항상 진회색) */
-    const P40_TOTAL_COLOR = '#374151';
+    /* P40_DISTINCT_LEGEND: 한 차트 안에서 같은 범례 색이 생기지 않게 함 (총금액 색을 먼저 고정) */
     const p40Pool = ['#405DE6', '#833AB4', '#E1306C', '#FCAF45', '#F77737', '#FD1D1D', '#00A6A6', '#8B5E3C', '#7CB342', '#0288D1', '#283593', '#C0A000', '#6D8299', '#FF8FB1', '#B39DDB', '#A1887F', '#880E4F', '#558B2F', '#FFE066', '#90CAF9', '#CE93D8', '#004D40', '#D4E157', '#5D4037', '#80CBC4', '#B71C1C', '#9E9D24', '#00838F'];
     const p40Rgb = (color) => {
       if (typeof color !== 'string') return null;
@@ -17593,7 +17594,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
           const current = colorOf(dataset);
           if (!current) return;
           const taken = (c) => used.some((u) => p40Near(u, c));
-          let next = isTotal(dataset) && !taken(p40Rgb(P40_TOTAL_COLOR)) ? P40_TOTAL_COLOR : null;
+          let next = null; /* P43: 총금액은 페이지 색 유지 */
           if (!next && taken(current)) {
             next = p40Pool.find((c) => !taken(p40Rgb(c)));
             for (let i = 1; !next && i <= 900; i += 1) {
