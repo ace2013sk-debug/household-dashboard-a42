@@ -8298,7 +8298,7 @@ function makeChart(id, config) {
               const totalDataset = isTotalDataset(dataset);
               const chartMonthLabel = String(chart.data.labels?.[index] || '');
               const picked = pluginOptions.pickedLabel;
-              const selectedLabel = picked ? dataset.label === picked : totalDataset
+              const selectedLabel = picked ? dataset.label === picked : totalDataset && /개월 평균$/.test(chartMonthLabel) ? true : totalDataset
                 && Array.from(selectedLabelSet).some((selectedMonth) => {
                   const selectedText = String(selectedMonth || '');
                   return selectedText === chartMonthLabel
@@ -8814,7 +8814,7 @@ function makeChart(id, config) {
         for (let index = 1; index < labels.length; index += 1) {
           const previous = String(labels[index - 1] || '');
           const current = String(labels[index] || '');
-          if (!/\.12$/.test(previous) || !/\.01$/.test(current)) continue;
+          if (!/평균$/.test(previous) && (!/\.12$/.test(previous) || !/\.01$/.test(current))) continue;
           const x = (xScale.getPixelForValue(index - 1) + xScale.getPixelForValue(index)) / 2;
           ctx.beginPath();
           ctx.moveTo(x, area.top);
@@ -11992,7 +11992,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         const show = tip || (parts.length ? (() => { const t = parts.slice().sort((a, b) => Math.abs(b.sum) - Math.abs(a.sum))[0]; const h = maxH || 60; return { t, y: t.sum < 0 ? zero + h : zero - h, down: t.sum < 0 }; })() : null);
         if (show) {
           const value = show.tip ? 0 : (tip ? tip.t.sum : parts.reduce((a, t) => a + t.sum, 0));
-          const text = `${Math.round(value / 1e4).toLocaleString('ko-KR')}만원`;
+          const text = value && Math.abs(value) < 1e4 ? `${Math.round(value).toLocaleString('ko-KR')}원` : `${Math.round(value / 1e4).toLocaleString('ko-KR')}만원`;
           /* 「N개월 평균」 말풍선과 같은 모양: 흰 바탕 + 계열색 테두리·글자 */
           const style = chart.options.plugins?.barValueLabelPlugin || {};
           const fs = (chart.$barValueLabelAudit || []).find((r) => r.drawn && r.fontSize && !r.filled)?.fontSize || style.fontSize || 10;
@@ -12000,9 +12000,12 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           const reach = Math.max(1, ...items.filter((t) => (t.sum < 0) === show.down).map((t) => (Math.abs(t.sum) / max) * sumH));
           const by = show.down ? zero + reach + 4 : Math.max(2, zero - reach - bh - 4);
           const bx = Math.min(chart.width - bw - 1, center - bw / 2);
-          ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.strokeStyle = show.t.color; ctx.lineWidth = style.boxBorderWidth || 1.5;
-          ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = show.t.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+          const filled = /개월 평균$/.test(String(labels[0] || ''));
+          ctx.fillStyle = filled ? show.t.color : 'rgba(255,255,255,.96)'; ctx.strokeStyle = show.t.color; ctx.lineWidth = style.boxBorderWidth || 1.5;
+          if (!filled || !ctx.canvas?.$htmlTextCapture) { ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke(); }
+          if (filled) { ctx.$htmlChartTextRole = 'bar-value-label'; ctx.$htmlChartTextBoxFill = show.t.color; }
+          ctx.fillStyle = filled ? '#ffffff' : show.t.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+          if (filled) { ctx.$htmlChartTextRole = undefined; ctx.$htmlChartTextBoxFill = null; }
         }
         ctx.fillStyle = '#555'; ctx.font = '600 13px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
         ctx.fillText(`${idx.length}개월`, center, chart.scales.x.top + 9); ctx.fillText('합계', center, chart.scales.x.top + 25);
@@ -12215,14 +12218,23 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       renderTypeDetailMajorToolbar(kind, detail);
       renderTypeDetailSubChartMajorButtons(kind, detail, typeDetailMajorLegendColor);
       setTextById(`${prefix}FocusPeriod`, typeDetailFocusPeriodText(detail.selectedMonthKeys));
+      /* P22_AVGBAR_V1: 첫 달 왼쪽에 「N개월 평균」 막대를 둔다(N = 화면에 보이는 달 수) */
+      const avgOn = monthLabels.length > 1 && monthLabels.every((label) => /^\d{2}\.\d{2}$/.test(String(label)));
+      const barLabels = avgOn ? [`${monthLabels.length}개월 평균`, ...monthLabels] : monthLabels;
+      const withAvg = (values = []) => (avgOn
+        ? [values.reduce((sum, value) => sum + (Number(value) || 0), 0) / monthLabels.length, ...values]
+        : values);
+      const barMonthOf = (index) => (avgOn && index === 0 ? '' : (barLabels[index] || ''));
+      const barTicks = { font: { family: "Pretendard", size: 13, weight: '500' }, autoSkip: false, maxRotation: 0, minRotation: 0,
+        callback(value) { const label = String(this.getLabelForValue(value)); return label.endsWith('평균') ? label.split(' ') : label; } };
       makeChart(`${prefix}MajorChart`, {
         type: 'bar',
         data: {
-          labels: monthLabels,
+          labels: barLabels,
           datasets: majorChartSeries.map((series, index) => fixedBarDataset({
             label: series.name,
-            data: series.data,
-            counts: series.counts,
+            data: withAvg(series.data),
+            counts: withAvg(series.counts).map((n) => Math.round(Number(n) || 0)),
             backgroundColor: series.isTotal ? totalSeriesColor : typeDetailMajorLegendColor(series.name, index - 1),
             borderColor: series.isTotal ? totalSeriesColor : typeDetailMajorLegendColor(series.name, index - 1),
             borderWidth: series.isTotal ? 2 : 1,
@@ -12265,7 +12277,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
               selectedLabels: detail.selectedMonthLabels || [],
               selectedLabels: detail.selectedMonthLabels || [],
               shareMode: 'index',
-              maxLabels: monthLabels.length,
+              maxLabels: barLabels.length,
               fontSize: expenseLabelFontSize,
               lockX: lockDetailLabelX,
               fitTextToCenter: lockDetailLabelX,
@@ -12288,7 +12300,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             },
           },
           scales: {
-            x: { ticks: { font: { family: "Pretendard", size: 13, weight: '500' }, autoSkip: false, maxRotation: 0, minRotation: 0 } },
+            x: { ticks: barTicks },
             y: { max: majorAxisTopMax, afterDataLimits: p22LabelRoom },
           },
           onClick: (event, elements, chart) => {
@@ -12297,18 +12309,18 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             const series = majorChartSeries[datasetIndex];
             if (datasetIndex === undefined || !series) return;
             const index = elements?.[0]?.index;
-            openRawDataForTypeDetail(kind, { monthLabel: monthLabels[index] || '', major: series.isTotal ? '' : series.name });
+            openRawDataForTypeDetail(kind, { monthLabel: barMonthOf(index), major: series.isTotal ? '' : series.name });
           },
         }),
       });
       makeChart(`${prefix}SubMonthlyChart`, {
         type: 'bar',
         data: {
-          labels: monthLabels,
+          labels: barLabels,
           datasets: subChartSeries.map((series, index) => fixedBarDataset({
             label: series.name,
-            data: series.data,
-            counts: series.counts,
+            data: withAvg(series.data),
+            counts: withAvg(series.counts).map((n) => Math.round(Number(n) || 0)),
             backgroundColor: series.isTotal
               ? selectedSubChartMajorColor
               : subCategoryColor(series.name, Math.max(0, index - 1)),
@@ -12353,7 +12365,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
               selectedLabels: detail.selectedMonthLabels || [],
               selectedLabels: detail.selectedMonthLabels || [],
               shareMode: 'index',
-              maxLabels: monthLabels.length,
+              maxLabels: barLabels.length,
               fontSize: expenseLabelFontSize,
               lockX: lockDetailLabelX,
               fitTextToCenter: lockDetailLabelX,
@@ -12377,7 +12389,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             tooltip: { enabled: false },
           },
           scales: {
-            x: { ticks: { font: { family: "Pretendard", size: 13, weight: '500' }, autoSkip: false, maxRotation: 0, minRotation: 0 } },
+            x: { ticks: barTicks },
             y: { max: subAxisTopMax, afterDataLimits: p22LabelRoom },
           },
           onClick: (event, elements, chart) => {
@@ -12387,7 +12399,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             const series = subChartSeries[datasetIndex];
             if (datasetIndex === undefined || index === undefined || !series) return;
             openRawDataForTypeDetail(kind, {
-              monthLabel: monthLabels[index] || '',
+              monthLabel: barMonthOf(index),
               major: detail.selectedSubChartMajor || '',
               sub: series.name,
             });
