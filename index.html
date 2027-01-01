@@ -11428,7 +11428,9 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const selectedKeys = focusKey ? new Set([focusKey]) : selectedTransactionMonthKeys(data);
       const selectedMonthKeys = Array.from(selectedKeys.size ? selectedKeys : new Set(monthKeys)).filter((monthKey) => monthKeys.includes(monthKey)).sort();
       const majorUniverse = majorItems.length ? majorItems : allMajorItems;
-      if (!state.major || !majorUniverse.some((item) => item.name === state.major)) {
+      /* 직접 고른 분류는 선택한 달에 내역이 없어도 유지(다른 분류로 넘기지 않음) */
+      const keepPicked = state.major && state.major === state.subChartMajor && allMajorItems.some((item) => item.name === state.major);
+      if (!keepPicked && (!state.major || !majorUniverse.some((item) => item.name === state.major))) {
         state.major = majorUniverse[0]?.name || null;
         state.sub = null;
       }
@@ -11883,7 +11885,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           renderTypeDetailCharts(kind);
           state = getTypeDrillState(kind);
         }
-        state.subChartMajor = name; state.subFilterMajors = [name]; state.subFilterSubs = null;
+        state.subChartMajor = name; state.subFilterMajors = [name]; state.subFilterSubs = null; state.major = name; state.sub = null;
         typeDrillState[kind] = state;
         renderTypeDetailCharts(kind);
       }, 0);
@@ -16991,7 +16993,7 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
         const value = subChartMajorButton.dataset.typeValue;
         const available = detail.subChartMajorNames || [];
         if (available.includes(value)) {
-          state.subChartMajor = value;
+          state.subChartMajor = value; state.major = value; state.sub = null; /* 오른쪽 목록·상단 카드도 같은 분류로 */
           state.subFilterMajors = [value];
           state.subFilterSubs = null;
         }
