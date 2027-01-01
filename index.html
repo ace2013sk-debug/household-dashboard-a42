@@ -7934,7 +7934,8 @@ function makeChart(id, config) {
             && String(chart.canvas?.id || '').startsWith('expenseDetail');
           bars.sort((left, right) => (
             (left.isTotal ? -1 : right.isTotal ? 1 : 0)
-            || (isCategoryChart(chart.canvas) ? compareCategoryName(left.label, right.label) : 0)
+            || (/^(income|expense|transfer)Detail/.test(String(chart.canvas?.id || '')) ? left.datasetIndex - right.datasetIndex
+              : isCategoryChart(chart.canvas) ? compareCategoryName(left.label, right.label) : 0)
             || (signedExpenseOrder ? (
               ((left.value < 0 ? 0 : left.value > 0 ? 1 : 2) - (right.value < 0 ? 0 : right.value > 0 ? 1 : 2))
               || (left.value < 0 ? left.value - right.value : left.value > 0 ? right.value - left.value : 0)
@@ -9779,6 +9780,12 @@ function makeChart(id, config) {
     }
     const isCategoryChart = (canvas) => /^(income|expense|transfer)Detail/.test(String(canvas?.id || ''));
     const orderByCategory = (items, nameOf = (item) => item?.name) => (items || []).slice().sort((a, b) => compareCategoryName(nameOf(a), nameOf(b)));
+    /* P22_AVGORDER_V1: 수입·지출·이체 상세의 범례·분류 버튼·막대는 「N개월 평균」 금액이 큰 순 */
+    const p22AmountOrder = (items, basis, nameOf = (item) => item?.name) => {
+      const total = new Map((basis || []).map((series) => [series.name, Math.abs((series.data || []).reduce((sum, value) => sum + (Number(value) || 0), 0))]));
+      return (items || []).slice().sort((a, b) => (total.get(nameOf(b)) || 0) - (total.get(nameOf(a)) || 0)
+        || Math.abs(Number(b?.amount) || 0) - Math.abs(Number(a?.amount) || 0) || compareCategoryName(nameOf(a), nameOf(b)));
+    };
     function sortBarsDescending(items = [], amountKey = 'amount') {
       return (items || [])
         .slice()
@@ -11742,7 +11749,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
 
     function renderTypeDetailChips(kind, detail) {
       const prefix = detail.config.prefix;
-      const chipHtml = (items, selected, level) => orderByCategory(items.slice(0, 14)).map((item) => `
+      const chipHtml = (items, selected, level) => p22AmountOrder(items.slice(0, 14), level === 'major' ? detail.majorMonthSeries : detail.subChartMonthSeries).map((item) => `
         <button class="type-chip ${item.name === selected ? 'active' : ''}" type="button" data-type-kind="${kind}" data-type-level="${level}" data-type-value="${escapeHtml(item.name)}" title="${escapeHtml(item.name)}">
           ${escapeHtml(item.name)}
         </button>
@@ -11759,12 +11766,12 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const activeSubSet = new Set(detail.subFilterSubs || []);
       const majorFilterItems = (detail.subFilterMajorNames || detail.visibleDetailMajorNames || [])
         .map((name) => ({ name }));
-      const majorButtons = orderByCategory(majorFilterItems.slice(0, 16)).map((item, index) => `
+      const majorButtons = p22AmountOrder(majorFilterItems.slice(0, 16), detail.majorMonthSeries).map((item, index) => `
         <button class="type-sub-filter-btn ${activeMajorSet.has(item.name) ? 'active' : ''}" type="button" data-type-filter-kind="${kind}" data-type-filter-level="major" data-type-value="${escapeHtml(item.name)}" aria-pressed="${activeMajorSet.has(item.name) ? 'true' : 'false'}" style="--series-color:${escapeHtml(colorForMajor(item.name, index))}" title="${escapeHtml(item.name)}">
           ${escapeHtml(item.name)}
         </button>
       `).join('') || '<span class="hint">대분류 없음</span>';
-      const subButtons = orderByCategory((detail.doughnutSubAllItems || []).slice(0, 18)).map((item) => `
+      const subButtons = p22AmountOrder((detail.doughnutSubAllItems || []).slice(0, 18), detail.subChartMonthSeries).map((item) => `
         <button class="type-sub-filter-btn ${activeSubSet.has(item.name) ? 'active' : ''}" type="button" data-type-filter-kind="${kind}" data-type-filter-level="sub" data-type-value="${escapeHtml(item.name)}" title="${escapeHtml(item.name)}">
           ${escapeHtml(item.name)}
         </button>
@@ -11813,7 +11820,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const root = document.getElementById(`${detail.config.prefix}SubChartMajorButtons`);
       if (!root) return;
       const selected = detail.selectedSubChartMajor;
-      root.innerHTML = orderByCategory(detail.subChartMajorNames || [], (name) => name).map((name) => {
+      root.innerHTML = p22AmountOrder(detail.subChartMajorNames || [], detail.majorMonthSeries, (name) => name).map((name) => {
         const index = (detail.subChartMajorNames || []).indexOf(name);
         const active = name === selected;
         const color = colorForMajor(name, index);
@@ -12059,7 +12066,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const lockDetailLabelX = true;
       const totalSeriesColor = detail.config.color;
       const majorItems = detail.majorItems;
-      const subItems = orderByCategory(detail.doughnutSubItems || []);
+      const subItems = p22AmountOrder(detail.doughnutSubItems || [], detail.subChartMonthSeries);
       const majorMonthSeries = detail.majorMonthSeries || [];
       const hiddenMajorSet = new Set(detail.hiddenMajors || []);
       // Series-color contract: the same category name uses one color in both charts.
@@ -12099,10 +12106,10 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const hasTotalSeries = totalMonthSeries.data.some((value) => Math.abs(Number(value) || 0) > 0);
       const majorChartSeries = [
         ...(hasTotalSeries ? [totalMonthSeries] : []),
-        ...orderByCategory(majorMonthSeries),
+        ...p22AmountOrder(majorMonthSeries, majorMonthSeries),
       ];
       const focusMonthLabels = detail.focusMonthLabels || [];
-      const focusMajorMonthSeries = kind === 'transfer'
+      const focusMajorMonthSeries = p22AmountOrder(kind === 'transfer'
         ? orderTransferFocusSeriesBySelectedMonth(
             detail.focusMajorMonthSeries || [],
             detail.focusMonthLabels || [],
@@ -12118,7 +12125,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             detail.focusMajorMonthSeries || [],
             detail.focusMonthLabels || [],
             detail.selectedMonthLabels || [],
-          );
+          ), detail.majorMonthSeries);
       const focusVisibleBasisSeries = detail.showOnlyTotal === true
         ? focusMajorMonthSeries
         : focusMajorMonthSeries.filter((series) => !hiddenMajorSet.has(series.name));
@@ -12191,7 +12198,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       };
       const subChartSeries = [
         ...(subChartTotalSeries.data.some((value) => Math.abs(Number(value) || 0) > 0) ? [subChartTotalSeries] : []),
-        ...orderByCategory(subChartMonthSeries),
+        ...p22AmountOrder(subChartMonthSeries, subChartMonthSeries),
       ];
       const subChartAxisMax = typeDetailVisibleAxisMax(
         subChartSeries,
@@ -12472,14 +12479,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
                 font: { family: "Pretendard", size: 10, weight: '500' },
                 generateLabels: (chart) => {
                   const base = Chart.defaults.plugins.legend.labels.generateLabels(chart);
-                  const selectedIndex = Math.max(0, focusMonthLabels.findIndex((label) => (detail.selectedMonthLabels || []).includes(label)));
-                  return base.sort((left, right) => {
-                    const leftDataset = chart.data.datasets?.[left.datasetIndex] || {};
-                    const rightDataset = chart.data.datasets?.[right.datasetIndex] || {};
-                    return (leftDataset.isTotal ? -1 : rightDataset.isTotal ? 1 : 0)
-                      || compareCategoryName(leftDataset.label, rightDataset.label)
-                      || (Math.abs(Number(rightDataset.data?.[selectedIndex]) || 0) - Math.abs(Number(leftDataset.data?.[selectedIndex]) || 0));
-                  });
+                  /* P22_AVGORDER_V1: 총금액 다음은 「N개월 평균」 큰 순(데이터셋 순서) */
+                  return base.sort((left, right) => left.datasetIndex - right.datasetIndex);
                 },
               },
               onClick: (event, legendItem, legend) => {
