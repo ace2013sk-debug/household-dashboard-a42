@@ -23233,13 +23233,13 @@ render();
     let why = '';
     if (D.kind === 'pocket' && n > 0) {
       const prev = D.score[n - 1]; const onlyExp = cfsScore(D.nw[n - 1], ex);
-      why = '<p>④ ' + D.prevName + ' ' + Math.round(prev) + '점 → 지출 영향 <b>' + Math.round(onlyExp - prev) + '점</b> · 순자산 영향 <b>' + Math.round(s - onlyExp) + '점</b></p>';
+      why = '<p data-cfs-zoom="0" role="button" tabindex="0" title="누르면 산정 로직 팝업">④ ' + D.prevName + ' ' + Math.round(prev) + '점 → 지출 영향 <b>' + Math.round(onlyExp - prev) + '점</b> · 순자산 영향 <b>' + Math.round(s - onlyExp) + '점</b></p>';
     }
     return '<div class="bj-totalrow" data-cfs-zoom="0" role="button" tabindex="0" title="누르면 점수 차트 크게 보기">' + svg + '<div><div class="bj-grade" style="background:' + color + '">' + (ok ? '쥐 경주 탈출' : '쥐 경주 중') + '</div><p>수동 소득이 총지출을 넘으면 100점</p></div></div>' +
-      '<p>① 월 수동 소득 <b>' + cfsMan(inc) + '만원</b> ((순자산 ' + cfsEok(D.nw[n]) + '억 − 1억) × 8% ÷ 12)</p>' +
-      '<p>② 월 총 지출 <b>' + cfsMan(ex) + '만원</b></p>' +
-      '<p>③ ' + (ok ? '월 여유 <b>' + cfsMan(inc - ex) + '만원</b>' : '월 부족 <b>' + cfsMan(ex - inc) + '만원</b> · 100점 순자산 <b>' + cfsEok(ex * 12 / CFS_RATE + CFS_DEP) + '억</b>') + '</p>' + why +
-      '<p class="cfp-note">순자산 = ' + D.nwName + ' · 지출 = ' + D.expNote + ' · 수익률 8% 가정</p>' + '<p class="cfp-note cfs-home">거주 지출 최소 기준: 거주 보증금 1억 순자산 차감 · 월세 월 300만원 반영</p>';
+      '<p data-cfs-zoom="0" role="button" tabindex="0" title="누르면 산정 로직 팝업">① 월 수동 소득 <b>' + cfsMan(inc) + '만원</b> ((순자산 ' + cfsEok(D.nw[n]) + '억 − 1억) × 8% ÷ 12)</p>' +
+      '<p data-cfs-zoom="0" role="button" tabindex="0" title="누르면 산정 로직 팝업">② 월 총 지출 <b>' + cfsMan(ex) + '만원</b></p>' +
+      '<p data-cfs-zoom="0" role="button" tabindex="0" title="누르면 산정 로직 팝업">③ ' + (ok ? '월 여유 <b>' + cfsMan(inc - ex) + '만원</b>' : '월 부족 <b>' + cfsMan(ex - inc) + '만원</b> · 100점 순자산 <b>' + cfsEok(ex * 12 / CFS_RATE + CFS_DEP) + '억</b>') + '</p>' + why +
+      '<p data-cfs-zoom="0" role="button" tabindex="0" title="누르면 산정 로직 팝업" class="cfp-note">순자산 = ' + D.nwName + ' · 지출 = ' + D.expNote + ' · 수익률 8% 가정</p>' + '<p data-cfs-zoom="0" role="button" tabindex="0" title="누르면 산정 로직 팝업" class="cfp-note cfs-home">거주 지출 최소 기준: 거주 보증금 1억 순자산 차감 · 월세 월 300만원 반영</p>';
   }
 
   function cfsCharts(D) {
@@ -23338,6 +23338,7 @@ render();
       '.cfs-sh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center}.cfs-sh span{white-space:nowrap;min-width:6.4em}.cfs-sh b{text-align:right;white-space:nowrap;min-width:7.4em}.cfs-bars i{display:block;height:11px;border-radius:3px;margin:2px 0}' +
       '#cfsZoom{position:fixed;inset:0;z-index:10001;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center}.cfs-pop{background:#fff;border-radius:16px;padding:20px 24px;width:min(1000px,94vw)}.cfs-pop h3{font-size:19px}.cfs-pop button{float:right;border:0;border-radius:8px;background:#405DE6;color:#fff;padding:6px 12px;cursor:pointer}.cfs-pop .cfs-plot{height:min(520px,65vh)}.cfs-pop .cfs-share{font-size:17px}.cfs-pop .cfs-sh{grid-template-columns:150px minmax(0,1fr) 150px}.cfs-pop .cfs-bars i{height:20px}';
     st.textContent += '.cfs-pop.why{max-height:94vh;overflow:auto;width:min(1100px,96vw)}.cfs-pop.why .cfs-plot{height:min(250px,32vh)}.cfs-logic{font-size:13px;color:#222;margin-top:12px;border-top:1px solid #e5e7eb;padding-top:10px}.cfs-logic h4{margin:0 0 6px;font-size:15px}.cfs-logic ul{margin:0 0 10px;padding-left:18px;line-height:1.65}.cfs-logic-wrap{overflow-x:auto}.cfs-logic table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.cfs-logic th,.cfs-logic td{border:1px solid #e5e7eb;padding:3px 4px;text-align:right;white-space:nowrap;font-size:12px}.cfs-logic thead th{background:#f3f4f8;text-align:center}.cfs-logic tbody th{text-align:left;background:#fafafa}.cfs-logic tr.b td,.cfs-logic tr.b th{font-weight:700;background:rgba(64,93,230,.08)}.cfs-logic p{margin:6px 0 0;color:#777;font-size:11px}';
+    st.textContent += '#cfpRoot p[role="button"],#cfpRoot .bj-top[role="button"]{cursor:pointer;border-radius:6px}#cfpRoot p[role="button"]:hover,#cfpRoot .bj-top[role="button"]:hover{background:#fff6dc}';
     document.head.appendChild(st);
     document.addEventListener('click', (e) => { const h = e.target.closest && e.target.closest('#cfpRoot [data-cfs-zoom]'); if (h) cfsZoom(Number(h.dataset.cfsZoom)); });
     document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('#cfpRoot [data-cfs-zoom]')) { e.preventDefault(); cfsZoom(Number(e.target.dataset.cfsZoom)); } });
@@ -23391,7 +23392,10 @@ render();
       acts.push(['자산 구입 비율 점검', '월말에 소비·상환·자산 구입 비율 기록']);
       acts.push(['분류 기준 고정하기', '소득·지출 항목 기준을 정해 두고 바꾸지 않기']);
       acts.push(['임대 비용 누락 확인', '임대 관련 비용이 모두 반영됐는지 점검']);
-      const medals = acts.slice(0, 3).map((a, i) => '<div class="bj-top"><span class="bj-medal">' + (i + 1) + '</span><div><b>' + esc(a[0]) + '</b><small>' + esc(a[1]) + '</small></div></div>').join('');
+      /* CFS_TEXTGO_V1 (2027-01-01): 결론 글자를 누르면 항목별 근거 팝업 */
+      const ACT_GO = { '임대 수입 속 보증금 여부 확인': 'data-cfp="inc_rent"', '임대 손실 원인 확인': 'data-cfp="inc_rent"', '카드 대금 중복 여부 확인': 'data-cfp="exp_card"', '대분류 미분류 지출 분류': 'data-cfp="exp_life"', '마이너스 통장 이중 반영 확인': 'data-cfp="k_ratio"', '금리 미확인 대출 확인': 'data-cfp="k_ratio"', '자산 구입 비율 점검': 'data-cfp="k_mix"', '분류 기준 고정하기': 'data-cfp-rule=""', '임대 비용 누락 확인': 'data-cfp="inc_rent"' };
+      const actGo = (t) => ACT_GO[t] || (t.startsWith('수동 소득을') ? 'data-cfs-zoom="0"' : t.startsWith('자산 소득을') ? 'data-bjm-open="cfp"' : '');
+      const medals = acts.slice(0, 3).map((a, i) => '<div class="bj-top"' + (actGo(a[0]) ? ' ' + actGo(a[0]) + ' role="button" tabindex="0" title="누르면 근거 팝업"' : '') + '><span class="bj-medal">' + (i + 1) + '</span><div><b>' + esc(a[0]) + '</b><small>' + esc(a[1]) + '</small></div></div>').join('');
       const ringV = Math.max(0, Math.min(100, Math.round(M.cover * 100)));
 
       /* P22_WORKMULT_V1: 순자산 ÷ 근로 손익(12개월). 도넛은 WM_FULL배에서 가득 참 */
@@ -23407,7 +23411,7 @@ render();
         window.cfpWm = { nw, ast: totalAst, lia: totalLia, w, part, v, why, full: WM_FULL };
         return '<div class="bj-totalrow cfp-wm" data-bjm-open="wm" role="button" tabindex="0" title="누르면 계산 근거와 월별 근로 손익을 팝업으로 확인">' + svg + '<div><div class="bj-grade" style="background:#405DE6">우량 자산 배수</div><p>' +
           (v === null ? why : '순자산이 근로 손익의 <b>' + v.toFixed(1) + '배</b>') + '</p></div></div>' +
-          (part ? '' : '<p>순자산 <b>' + won(nw) + '</b> ÷ 근로 손익 <b>' + (w ? won(w.net) : '-') + '</b></p>');
+          (part ? '' : '<p data-bjm-open="wm" role="button" tabindex="0" title="누르면 계산 근거 팝업">순자산 <b>' + won(nw) + '</b> ÷ 근로 손익 <b>' + (w ? won(w.net) : '-') + '</b></p>');
       })();
 
       /* CFP_MERGED_V1: 「부자 아빠」 6가지 점수를 「현금 흐름」 카드에 합친 5칸. 세부 점수·근거는 「6가지 실천 점수 상세」 버튼에서 본다. */
