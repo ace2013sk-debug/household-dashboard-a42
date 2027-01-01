@@ -18812,7 +18812,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       p.ids.forEach((id) => (approve ? bsfState.approved.add(id) : bsfState.approved.delete(id)));
       if (approve && p.mode.startsWith('approve-one:')) bsfGoldFromIds(p.ids);
       bsfState.pending = null;
-      bsfCommit(`${approve ? '수정 승인' : '원복'} 완료: ${p.ids.length}개 항목 · ${bsfFmt(p.count)}건. 모든 페이지가 ${approve ? '수정 후' : '원복된'} DATA로 다시 계산되었습니다.${approve ? bsfImpactText(p.ids) : ''}`);
+      bsfCommit(approve ? '' /* P42: 승인 완료 문구 삭제 */ : `원복 완료: ${p.ids.length}개 항목 · ${bsfFmt(p.count)}건. 모든 페이지가 원복된 DATA로 다시 계산되었습니다.`);
     }
     function bsfItemTitle(it) { return `${it.group} · ${it.no}. ${it.name} → 수정 후: ${it.target}`; }
     function bsfRowsTable(it, mode) {
@@ -18994,9 +18994,9 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       const p = bsfState.pending;
       const confirm = p ? `<div class="bsf-confirm" role="alertdialog">${p.mode.startsWith('approve') ? '수정 승인' : '원복'}: ${p.ids.length}개 항목 · ${bsfFmt(p.count)}건을 ${p.mode.startsWith('approve') ? '수정 후 DATA로 변경' : '수정 전 DATA로 되돌립'}니다. 진행하시겠습니까? <button type="button" class="bsf-btn ${p.mode.startsWith('approve') ? 'primary' : 'danger fill'}" data-bsf-act="confirm">확인</button><button type="button" class="bsf-btn ghost" data-bsf-act="cancel">취소</button></div>` : '';
       const msg = bsfState.message ? `<div class="bsf-msg ${/없습니다|않아/.test(bsfState.message) ? 'warn' : ''}" role="status">${bsfEsc(bsfState.message)}</div>` : '';
-      const nodata = bsfPeriodKeys() ? `<div class="bsf-msg" role="note">선택한 기간(${bsfEsc(bsfPeriodLabel())})의 거래만 표시합니다. 승인·원복은 항목 전체(모든 월)에 적용됩니다.</div>` : '';
+      const nodata = ''; /* P42: 기간 안내 문구 삭제 */
       root.innerHTML = `<div class="bsf-wrap">
-        <div class="bsf-title"><div><h1>${bsfEsc(bsfView().title)}</h1><p>기준 파일: ${bsfEsc(bsfView().base)}${bsfPeriodKeys() ? ' · 기간: ' + bsfEsc(bsfPeriodLabel()) : ''} · 작성일 ${bsfEsc(BSF_DATA.date)}</p></div></div>
+        <div class="bsf-title"><div><h1>${bsfEsc(bsfView().title)}</h1></div></div>
         <div class="bsf-toolbar" id="bsfToolbar">
           <span class="bsf-stat" id="bsfStat">승인 ${ap.length}/${totalItems}개 항목 (거래 ${bsfFmt(txAp)}/${bsfFmt(txAll)}건) · 적용 ${bsfFmt(applied)}건 · 선택 ${sel}개</span><span class="sp"></span>
           <button type="button" class="bsf-btn primary" data-bsf-act="approve-all" ${has ? '' : 'disabled'}>전체 일괄 승인</button>
