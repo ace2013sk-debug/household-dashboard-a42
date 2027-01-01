@@ -8185,7 +8185,7 @@ function makeChart(id, config) {
             const rawCount = Number(dataset.counts?.[index]);
             const count = Number.isFinite(rawCount) ? Math.max(0, Math.round(rawCount)) : null;
             const shareRatio = shareNumerator / denominator;
-            if (!isTotalDataset(dataset) && Number.isFinite(Number(pluginOptions.minShare)) && shareRatio <= Number(pluginOptions.minShare)) {
+            if (!isTotalDataset(dataset) && dataset.label !== pluginOptions.pickedLabel && Number.isFinite(Number(pluginOptions.minShare)) && shareRatio <= Number(pluginOptions.minShare)) {
               chart.$barValueLabelAudit.push({ datasetIndex, index, datasetLabel: dataset.label, value, count, visible: false, hiddenReason: 'share' });
               return;
             }
@@ -8297,7 +8297,8 @@ function makeChart(id, config) {
                 : position.y - 10;
               const totalDataset = isTotalDataset(dataset);
               const chartMonthLabel = String(chart.data.labels?.[index] || '');
-              const selectedLabel = totalDataset
+              const picked = pluginOptions.pickedLabel;
+              const selectedLabel = picked ? dataset.label === picked : totalDataset
                 && Array.from(selectedLabelSet).some((selectedMonth) => {
                   const selectedText = String(selectedMonth || '');
                   return selectedText === chartMonthLabel
@@ -12390,6 +12391,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           },
         }),
       });
+      const p22PickedShown = focusChartSeries.some((series) => !series.isTotal && series.name === detail.selectedSubChartMajor);
+      const p22Wide = (series) => (p22PickedShown ? !series.isTotal && series.name === detail.selectedSubChartMajor : !!series.isTotal);
       makeChart(`${prefix}FocusChart`, {
         type: 'bar',
         data: {
@@ -12403,9 +12406,9 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             borderWidth: series.isTotal ? 2 : 1,
             isTotal: !!series.isTotal,
             hidden: series.isTotal ? !totalVisible : (detail.showOnlyTotal === true || hiddenMajorSet.has(series.name)),
-            maxBarThickness: series.isTotal ? 38 : 38 * typeDetailCategoryBarWidthRatio,
+            maxBarThickness: p22Wide(series) ? 38 : 38 * typeDetailCategoryBarWidthRatio, /* 선택한 분류를 굵게, 총금액은 가늘게 */
             categoryPercentage: 0.86,
-            barPercentage: series.isTotal ? 1 : typeDetailCategoryBarWidthRatio,
+            barPercentage: p22Wide(series) ? 1 : typeDetailCategoryBarWidthRatio,
           })),
         },
         plugins: [overviewHighlightPlugin, barValueLabelPlugin, p22PillLegendPlugin],
@@ -12472,6 +12475,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             overviewHighlightPlugin: { selectedLabels: detail.focusHighlightLabels || detail.selectedMonthLabels || [] },
             barValueLabelPlugin: {
               clearBars: kind === 'transfer', /* 이체: 말풍선이 작은 막대를 덮지 않게 막대 바깥에 배치 */
+              pickedLabel: detail.selectedSubChartMajor, /* 색 채움 말풍선 = 선택한 분류 */
               // DETAIL_FOCUS_LABEL_POSITION_CONTRACT_V1
               lockX: true,
               priorityByMagnitude: true,
