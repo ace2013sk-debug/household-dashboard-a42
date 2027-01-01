@@ -22065,6 +22065,24 @@ render();
   }, true);
 })();
 </script>
+<script id="p22-term">
+/* P22_TERM_V1: 화면·팝업의 분류 이름은 RAW_8개년 머리글(대구분 › 중구분 › 상세내역)을 쓴다 */
+(() => {
+  const rename = (t) => (t.trim() === '주머니' ? t.replace('주머니', '대구분') : t
+    .replace(/대분류 별/g, '대구분 › 중구분 별').replace(/주머니 › /g, '대구분 › ').replace(/대분류|구분_0/g, '중구분').replace(/소분류|구분_1/g, '상세내역')
+    .replace(/주머니(?=\s*[→·]\s*중구분)/g, '대구분')
+    .replace(/(중구분|상세내역)(를|는|가|와|로)(?![가-힣])/g, (m, w, p) => w + ({ 를: '을', 는: '은', 가: '이', 와: '과', 로: '으로' })[p]));
+  const skip = /^(SCRIPT|STYLE)$/;
+  function walk(n) {
+    if (n.nodeType === 3) { if (/[대중소]분류|구분_[01]|주머니/.test(n.nodeValue) && !skip.test(n.parentNode?.nodeName)) { const v = rename(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } return; }
+    if (n.nodeType !== 1 || skip.test(n.nodeName)) return;
+    ['title', 'aria-label', 'placeholder'].forEach((a) => { const v = n.getAttribute(a); if (v && /[대소]분류|구분_[01]/.test(v)) n.setAttribute(a, rename(v)); });
+    n.childNodes.forEach(walk);
+  }
+  new MutationObserver((list) => list.forEach((m) => (m.type === 'characterData' ? walk(m.target) : m.addedNodes.forEach(walk)))).observe(document.body, { childList: true, subtree: true, characterData: true });
+  walk(document.body);
+})();
+</script>
 </body>
 </html>
 
