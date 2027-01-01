@@ -8372,8 +8372,10 @@ function makeChart(id, config) {
                 const down = Number(value) < 0;
                 const near = bars.filter((b) => b.right > element.x - boxWidth / 2 - 3 && b.left < element.x + boxWidth / 2 + 3);
                 const edge = down ? Math.max(element.y, element.base, ...near.map((b) => b.bottom)) : Math.min(element.y, element.base, ...near.map((b) => b.top));
-                clear = { x: element.x, y: down ? edge + boxHeight / 2 + 4 : edge - boxHeight / 2 - 4, lockX: true, verticalDirection: down ? 1 : -1,
-                  maxBottom: undefined, minTop: undefined, preferredVerticalLevel: 0, preferHorizontalProximity: false, avoidBoxes: bars };
+                clear = { x: element.x, y: down ? edge + boxHeight / 2 + 4 : edge - boxHeight / 2 - 4, lockX: false, verticalDirection: down ? 1 : -1,
+                  preferredVerticalLevel: 0, preferHorizontalProximity: true, horizontalStep: 11, horizontalLevels: [0, -1, 1],
+                  /* P38: 말풍선은 연월 글자·범례 위에서 멈춘다 */
+                  maxBottom: down && Number.isFinite(chart.scales?.x?.top) ? chart.scales.x.top - 2 : undefined, minTop: down ? undefined : Math.max(2, area.top - 16), avoidBoxes: bars };
               }
               const placement = placeValueLabelBox(chart, area, {
                 x: pluginOptions.lockX === true && Number.isFinite(element.x) ? element.x : position.x,
@@ -12043,7 +12045,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
     };
 
     /* 음수 막대 아래에 수치 말풍선이 들어갈 자리를 확보 */
-    const p22LabelRoom = (scale) => { if (scale.min < 0) scale.min -= (scale.max - scale.min) * 0.2; };
+    const p22LabelRoom = (scale) => { if (!(scale.min < 0)) return; /* P38: 말풍선 두 줄이 들어갈 높이(화면 px 기준)를 막대 아래에 확보 */
+      const h = Math.max(110, (scale.chart?.height || 320) - 120); const need = Math.min(58, h * 0.42); scale.min -= (scale.max - scale.min) * need / (h - need); };
 
     function renderTypeDetailCharts(kind, data = activeRenderData || dashboardData) {
       const detail = buildTypeDetailData(kind, data);
