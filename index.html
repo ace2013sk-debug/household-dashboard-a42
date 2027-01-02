@@ -12269,8 +12269,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         /* 기준선 · 평균/합계 구분선 */
         const line = (x0, y0, x1, y1, color, width, dash) => { ctx.beginPath(); ctx.setLineDash(dash || []); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
         line(area.left, zero, area.right, zero, '#6b7280', 1.4);
-        if (opt.avgOn) line(area.left + slot, area.top - 12, area.left + slot, area.bottom, 'rgba(252,175,69,.65)', 1, [4, 4]);
-        if (opt.sumOn) line(area.right - slot, area.top - 12, area.right - slot, area.bottom, '#cbd5e1', 1, [4, 4]);
+        if (opt.avgOn) line(area.left + slot, area.top - 12, area.left + slot, area.bottom, '#9ca3af', 1, [4, 4]);
+        if (opt.sumOn) line(area.right - slot, area.top - 12, area.right - slot, area.bottom, '#9ca3af', 1, [4, 4]);
         ctx.restore();
       },
     });
