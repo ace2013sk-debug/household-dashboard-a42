@@ -10911,7 +10911,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         for (let k = 0; k < 40; k += 1) { const mid = (lo + hi) / 2; const n = need(mid); if (n.up + n.down <= avail) lo = mid; else hi = mid; }
         const unit = lo; const n = need(unit);
         const zero = area.top + 2 + n.up + Math.max(0, avail - n.up - n.down) * (n.down > n.up ? 0 : 1);
-        const bubbles = [];
+        const bubbles = []; const sideTexts = [];
         ctx.save(); ctx.textBaseline = 'middle';
         stacks.forEach((st, i) => {
           const cx = x.getPixelForValue(i) - slot * 0.18; const left = cx - barW / 2;
@@ -10940,7 +10940,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             ctx.textAlign = 'left';
             labels.forEach((l) => {
               ctx.font = font(size); ctx.fillStyle = l.color;
-              l.lines.forEach((t, k) => ctx.fillText(t, textX, l.y + lh * (k + 0.5)));
+              l.lines.forEach((t, k) => sideTexts.push([t, textX, l.y + lh * (k + 0.5), l.color]));
               hits.push({ x0: textX, x1: textX + rooms[i], y0: l.y, y1: l.y + l.h, i, name: l.name });
             });
           });
@@ -10953,6 +10953,14 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           by = Math.max(area.top - 22, Math.min(by, area.bottom - h + 4));
           bubbles.push({ x: Math.max(area.left, Math.min(cx - w / 2, area.right - w)), y: by, w, h, text, px, i });
         });
+        /* P56_AVGLINE: 평균 막대 끝(총금액) 높이의 주황색 가로 눈금선 · 합계 열은 눈금이 달라 그 앞에서 멈춤 · 말풍선 글자는 선 위에 */
+        if (opt.avgOn && stacks.length > 1 && stacks[0].net) {
+          const ay = stacks[0].net < 0 ? zero + stacks[0].neg * unit * ratio[0] : zero - stacks[0].pos * unit * ratio[0];
+          ctx.beginPath(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#f97316'; ctx.lineWidth = 1.4; ctx.moveTo(x.getPixelForValue(0) - slot * 0.18 - barW / 2, ay); ctx.lineTo(opt.sumOn ? area.right - slot : area.right, ay); ctx.stroke(); ctx.setLineDash([]);
+        }
+        /* 막대 옆 수치는 주황선보다 위에 흰 테두리로 그려 선에 가려지지 않게 한다 */
+        ctx.textAlign = 'left'; ctx.font = font(size); ctx.lineJoin = 'round';
+        sideTexts.forEach(([t, tx, ty, c]) => { ctx.lineWidth = 3; ctx.strokeStyle = '#fffefb'; ctx.strokeText(t, tx, ty); ctx.fillStyle = c; ctx.fillText(t, tx, ty); });
         bubbles.forEach((b) => {
           ctx.fillStyle = opt.totalColor; ctx.beginPath();
           if (ctx.roundRect) ctx.roundRect(b.x, b.y, b.w, b.h, 6); else ctx.rect(b.x, b.y, b.w, b.h);
