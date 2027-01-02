@@ -4376,7 +4376,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 </style>
 <style id="p51-css">
 /* P51_LAYOUT: 상세 5개 메뉴 = 차트 2개(KPI 카드 3칸) + 도넛 2개(4번째 카드 칸) */
-@media (min-width:1100px){
+@media (min-width:900px){
 .type-detail-view > .type-detail-main.type-detail-main{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .type-detail-view .type-detail-main > .type-detail-major.type-detail-major{grid-column:1 / 4;grid-row:1}
 .type-detail-view .type-detail-main > .type-detail-sub-bars.type-detail-sub-bars{grid-column:1 / 4;grid-row:2}
@@ -4393,6 +4393,7 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 .p51-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 10px;max-height:52px;overflow-y:auto;font:600 11px/1.4 Pretendard,sans-serif}
 .p51-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .p51-legend i{width:9px;height:9px;border-radius:50%;background:currentColor}
+@media (max-width:899px){.type-detail-view .type-detail-main > .p51-card{display:none}}
 </style>
 </head>
 <body>
