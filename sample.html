@@ -11771,12 +11771,12 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         if (!button) return;
         const values = (series || []).map((value) => Number(value) || 0);
         const average = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
-        button.textContent = `총금액 평균 ${fmtMoney(average)}`;
+        button.textContent = `총금액 평균 ${p53Money(average)}`;
         const buttonColor = id.endsWith('SubTotalAverage') ? subColor : majorColor;
         button.style.color = buttonColor;
         button.style.borderColor = buttonColor;
         button.hidden = numberFormatMode !== 'compact';
-        button.setAttribute('aria-label', `총금액 평균 ${fmtMoney(average)}`);
+        button.setAttribute('aria-label', `총금액 평균 ${p53Money(average)}`);
       };
       setAverage(`${prefix}MajorTotalAverage`, majorSeries);
       setAverage(`${prefix}SubTotalAverage`, subSeries);
@@ -11804,12 +11804,14 @@ function selectedTransactionMonthKeys(data = dashboardData) {
 
     /* P51_DONUT: 상세 화면 오른쪽 도넛 2개. 금액은 왼쪽 차트의 「합계」 열과 같은 기간·항목 */
     /* P53_STACK: 상세 차트 2개 = 누적 막대. 비중 큰 항목이 아래, 오른쪽에 「금액 · 비중」(5% 미만 생략), 위에 총액 말풍선 */
-    const p53Money = (v) => {
-      if (window.p22DetailMoney) return window.p22DetailMoney(v);
+    /* 금액: 백만원 단위는 소수점 1자리. 막대 옆 수치(bare)는 「백만원」 글자를 생략. 억원·원 단위 선택은 그대로 */
+    const p53Money = (v, bare) => {
       const n = Number(v) || 0; const a = Math.abs(n);
-      if (a >= 100000000) return `${(n / 100000000).toFixed(1)}억원`;
-      if (a >= 10000) return `${Math.round(n / 10000).toLocaleString('ko-KR')}만원`;
-      return `${Math.round(n).toLocaleString('ko-KR')}원`;
+      if (numberFormatMode === 'full') return fmtMoney(n);
+      if (window.p22DetailUnit?.() === 'eok') return window.p22DetailMoney(n);
+      if (a && a < 50000) return fmtMoney(n);
+      const t = (n / 1000000).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      return bare ? t : `${t}백만원`;
     };
     const p53Columns = (labels, series, avgOn, sumOn) => {
       const months = labels.length; const unit = labels.every((l) => /^\d{4}년$/.test(String(l))) ? '개년' : '개월';
@@ -11822,6 +11824,14 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       ];
     };
     const p53Plugin = (opt) => ({
+      /* 가로축의 연도·연월 글자는 차트 영역 밖이라 onClick 이 오지 않아 여기서 받는다 */
+      afterEvent(chart, args) {
+        if (!opt.onKey) return;
+        const e = args.event; const key = opt.onKey(chart, e);
+        if (e.type === 'mousemove') chart.canvas.style.cursor = key ? 'pointer' : '';
+        if (e.type === 'click' && key) window.setTimeout(() => p22SetFocus(key), 0);
+      },
+      afterDraw(chart) { if (typeof p22FocusChip === 'function') p22FocusChip(chart); },
       beforeUpdate(chart) { const o = chart.config.options.plugins?.minimalBarZeroLinePlugin; if (o) o.enabled = false; }, /* 0선은 직접 그린 한 줄만 사용 */
       id: 'p53Stack',
       afterDatasetsDraw(chart) {
@@ -11849,7 +11859,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         stacks.forEach((st, si) => [...st.up, ...st.down].forEach((p) => {
           const share = Math.abs(p.v) / (st.abs || 1); p.lines = [];
           if (share < 0.05) return;
-          const money = p53Money(p.v); const pct = `${Math.round(share * 100)}%`;
+          const money = p53Money(p.v, true); const pct = `${Math.round(share * 100)}%`;
           const fit = (t) => ctx.measureText(t).width <= rooms[si];
           p.lines = fit(`${money} · ${pct}`) ? [`${money} · ${pct}`] : fit(money) ? [money, pct] : fit(pct) ? [pct] : [];
         }));
