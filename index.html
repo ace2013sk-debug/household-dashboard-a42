@@ -4375,26 +4375,13 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 #view-rich-dad .bj-grid1{grid-template-columns:1.15fr .7fr 1.15fr}
 </style>
 <style id="p51-css">
-.type-detail-view .type-detail-main > .type-detail-major.type-detail-major,.type-detail-view .type-detail-main > .type-detail-sub-bars.type-detail-sub-bars{padding-bottom:10px} /* P53: 하단 버튼 삭제분만큼 차트 확대 */
-/* P51_LAYOUT: 상세 5개 메뉴 = 차트 2개(KPI 카드 3칸) + 도넛 2개(4번째 카드 칸) */
+/* P53_LAYOUT: 상세 5개 메뉴 = 누적 차트 2개를 전체 너비로 */
 @media (min-width:900px){
-.type-detail-view > .type-detail-main.type-detail-main{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:14px}
-.type-detail-view .type-detail-main > .type-detail-major.type-detail-major{grid-column:1 / 4;grid-row:1}
-.type-detail-view .type-detail-main > .type-detail-sub-bars.type-detail-sub-bars{grid-column:1 / 4;grid-row:2}
+.type-detail-view > .type-detail-main.type-detail-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.type-detail-view .type-detail-main > .type-detail-major.type-detail-major{grid-column:1;grid-row:1}
+.type-detail-view .type-detail-main > .type-detail-sub-bars.type-detail-sub-bars{grid-column:1;grid-row:2}
 .type-detail-view .type-detail-main > :is(.type-detail-focus,.type-detail-sub,.type-detail-side,.type-detail-monthly){display:none!important}
-.type-detail-view .type-detail-main > .p51-card{grid-column:4}
-.type-detail-view .type-detail-main > .p51-card[data-p51="major"]{grid-row:1}
-.type-detail-view .type-detail-main > .p51-card[data-p51="sub"]{grid-row:2}
 }
-.p51-card{display:flex;flex-direction:column;min-width:0;min-height:0;gap:4px}
-.p51-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.p51-head h2{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.p51-head select{padding:3px 8px;border-radius:999px;border:1px solid #6b7280;background:#fff;color:#374151;font:700 12px/1.3 Pretendard,sans-serif;cursor:pointer}
-.p51-box{position:relative;flex:1 1 0;min-height:0}
-.p51-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 10px;max-height:52px;overflow-y:auto;font:600 11px/1.4 Pretendard,sans-serif}
-.p51-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.p51-legend i{width:9px;height:9px;border-radius:50%;background:currentColor}
-@media (max-width:899px){.type-detail-view .type-detail-main > .p51-card{display:none}}
 </style>
 </head>
 <body>
@@ -7328,7 +7315,6 @@ function makeChart(id, config) {
     const doughnutValueLabelPlugin = {
       id: 'doughnutValueLabelPlugin',
       afterDatasetsDraw(chart, args, pluginOptions = {}) {
-        if (chart.data.datasets?.[0]?.p51Unit) return; /* P51: 상세 도넛은 전용 플러그인만 그림 */
         const dataset = chart.data.datasets?.[0];
         const visualValues = (dataset?.data || []).map((value) => Math.max(Number(value) || 0, 0));
         const actualValues = pluginOptions.useActualValues
@@ -7417,7 +7403,6 @@ function makeChart(id, config) {
     const doughnutOuterLabelPlugin = {
       id: 'doughnutOuterLabelPlugin',
       afterDatasetsDraw(chart, args, pluginOptions = {}) {
-        if (chart.data.datasets?.[0]?.p51Unit) return; /* P51: 상세 도넛은 전용 플러그인만 그림 */
         const dataset = chart.data.datasets?.[0];
         const visualValues = (dataset?.data || []).map((value) => Math.max(Number(value) || 0, 0));
         const actualValues = pluginOptions.useActualValues
@@ -8619,7 +8604,6 @@ function makeChart(id, config) {
     const doughnutCenterTextPlugin = {
       id: 'doughnutCenterTextPlugin',
       afterDraw(chart, args, pluginOptions = {}) {
-        if (chart.data.datasets?.[0]?.p51Unit) return; /* P51: 상세 도넛은 전용 플러그인만 그림 */
         const text = pluginOptions.text;
         const lines = Array.isArray(pluginOptions.lines) && pluginOptions.lines.length
           ? pluginOptions.lines.map((line) => String(line))
@@ -12132,99 +12116,163 @@ function selectedTransactionMonthKeys(data = dashboardData) {
     };
 
     /* P51_DONUT: 상세 화면 오른쪽 도넛 2개. 금액은 왼쪽 차트의 「합계」 열과 같은 기간·항목 */
-    const p51Unit = {};
-    const p51Money = (value, unit) => {
-      const n = Number(value) || 0;
-      if (unit === 'won') return `${Math.round(n).toLocaleString('ko-KR')}원`;
-      if (unit === 'mn' && (!n || Math.abs(n) >= 500000)) return `${(Math.round(n / 1000000) || 0).toLocaleString('ko-KR')}백만원`;
-      if (n && Math.abs(n) < 10000) return `${Math.round(n).toLocaleString('ko-KR')}원`;
-      if (n && Math.abs(n) < 5000000) return `${Math.round(n / 10000).toLocaleString('ko-KR')}만원`;
-      return `${(n / 100000000).toFixed(1)}억원`;
+    /* P53_STACK: 상세 차트 2개 = 누적 막대. 비중 큰 항목이 아래, 오른쪽에 「금액 · 비중」(5% 미만 생략), 위에 총액 말풍선 */
+    const p53Money = (v) => {
+      if (window.p22DetailMoney) return window.p22DetailMoney(v);
+      const n = Number(v) || 0; const a = Math.abs(n);
+      if (a >= 100000000) return `${(n / 100000000).toFixed(1)}억원`;
+      if (a >= 10000) return `${Math.round(n / 10000).toLocaleString('ko-KR')}만원`;
+      return `${Math.round(n).toLocaleString('ko-KR')}원`;
     };
-    /* P53_LABEL: 도넛 바깥 이름은 자르지 않습니다. 이름 길이만큼 좌우 여백을 두고, 넘치면 줄을 바꿉니다. */
-    const p51Name = (v) => String(v).replace(/^[①②③④]\s*/, '').replace(/^[A-Z](?:-\d+)+\.\s*/, '').replace(/\s*\[.*$/, '');
-    const p51Wrap = (ctx, name, room) => { const out = []; let line = ''; const fits = (t) => ctx.measureText(t.trim()).width <= room; (name.match(/[^\s_·\/,(]*[\s_·\/,(]?/g) || [name]).filter(Boolean).forEach((tok) => { if (fits(line + tok)) { line += tok; return; } if (line.trim()) out.push(line.trim()); line = ''; Array.from(tok).forEach((ch) => { if (line && !fits(line + ch)) { out.push(line.trim()); line = ''; } line += ch; }); }); if (line.trim()) out.push(line.trim()); return out; };
-    const p51DonutPlugin = {
-      id: 'p51Donut',
-      beforeLayout(chart) {
-        const ds = chart.data.datasets[0]; const sum = ds.data.reduce((a, v) => a + Number(v || 0), 0); if (!sum) return;
-        const ctx = chart.ctx; ctx.save(); ctx.font = '600 13px "Pretendard", sans-serif';
-        const longest = Math.max(0, ...chart.data.labels.map((l, i) => (Number(ds.data[i]) / sum >= 0.04 ? ctx.measureText(p51Name(l)).width : 0)));
-        ctx.restore(); const side = Math.round(Math.max(62, Math.min(longest + 10, chart.width * 0.26)));
-        chart.options.layout.padding = { top: 8, bottom: 8, left: side, right: side };
-      },
+    const p53Columns = (labels, series, avgOn, sumOn) => {
+      const months = labels.length; const unit = labels.every((l) => /^\d{4}년$/.test(String(l))) ? '개년' : '개월';
+      const pick = (label, f, month) => ({ label, month, values: series.map((s) => f(s.data || [])) });
+      const total = (d) => labels.reduce((sum, _, i) => sum + (Number(d[i]) || 0), 0);
+      return [
+        ...(avgOn ? [pick(`${months}${unit} 평균`, (d) => total(d) / months, '')] : []),
+        ...labels.map((label, i) => pick(label, (d) => Number(d[i]) || 0, label)),
+        ...(sumOn ? [pick(`${months}${unit} 합계`, total, '')] : []),
+      ];
+    };
+    const p53Plugin = (opt) => ({
+      beforeUpdate(chart) { const o = chart.config.options.plugins?.minimalBarZeroLinePlugin; if (o) o.enabled = false; }, /* 0선은 직접 그린 한 줄만 사용 */
+      id: 'p53Stack',
       afterDatasetsDraw(chart) {
-        const ds = chart.data.datasets[0]; const meta = chart.getDatasetMeta(0); const first = meta.data.find(Boolean); if (!first) return;
-        const ctx = chart.ctx; const unit = ds.p51Unit; const values = ds.data.map(Number); const sum = values.reduce((a, b) => a + b, 0); if (!sum) return;
-        const R = first.outerRadius; const r = first.innerRadius; const size = Math.max(10, Math.min(13, Math.round(R * 0.13)));
-        const font = (px, w = 600) => `${w} ${px}px "Pretendard", sans-serif`;
-        const boxes = []; const outer = [];
-        ctx.save(); ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-        meta.data.forEach((arc, i) => {
-          if (!values[i]) return;
-          const angle = (arc.startAngle + arc.endAngle) / 2; const span = arc.endAngle - arc.startAngle; const share = values[i] / sum;
-          const x = arc.x + Math.cos(angle) * (R + r) / 2; const y = arc.y + Math.sin(angle) * (R + r) / 2;
-          const lines = unit === 'won' ? [`${(share * 100).toFixed(1)}%`] : [p51Money(ds.actualValues[i], unit), `${(share * 100).toFixed(1)}%`];
-          ctx.font = font(size);
-          const w = Math.max(...lines.map((t) => ctx.measureText(t).width)); const h = lines.length * size * 1.2;
-          const box = { x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 };
-          const inside = w <= (R - r) * 1.35 && span * (R + r) / 2 >= Math.min(w, h) + 4 && !boxes.some((o) => box.x0 < o.x1 && o.x0 < box.x1 && box.y0 < o.y1 && o.y0 < box.y1);
-          if (inside) {
-            boxes.push(box); ctx.textAlign = 'center';
-            lines.forEach((t, k) => { const ly = y + (k - (lines.length - 1) / 2) * size * 1.2; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15,23,42,.6)'; ctx.strokeText(t, x, ly); ctx.fillStyle = '#fff'; ctx.fillText(t, x, ly); });
-          }
-          if (share >= 0.04) outer.push({ arc, angle, side: Math.cos(angle) >= 0 ? 1 : -1, name: p51Name(chart.data.labels[i]), color: ds.backgroundColor[i], y: arc.y + Math.sin(angle) * (R + 10) });
+        const ctx = chart.ctx; const area = chart.chartArea; const x = chart.scales.x; const cols = opt.columns;
+        const hits = []; chart.$p53Hits = hits;
+        const stacks = cols.map((col) => {
+          const parts = opt.series.map((s, i) => ({ name: s.name, v: col.values[i], color: opt.colorOf(s) })).filter((p) => p.v);
+          const abs = parts.reduce((sum, p) => sum + Math.abs(p.v), 0);
+          const up = parts.filter((p) => p.v > 0).sort((a, b) => b.v - a.v);
+          const down = parts.filter((p) => p.v < 0).sort((a, b) => b.v - a.v); /* 아래로 뻗는 막대는 큰 항목이 맨 아래 */
+          return { col, abs, up, down, net: parts.reduce((sum, p) => sum + p.v, 0), pos: up.reduce((sum, p) => sum + p.v, 0), neg: -down.reduce((sum, p) => sum + p.v, 0) };
         });
-        const lh = size * 1.2;
-        [-1, 1].forEach((side) => {
-          const list = outer.filter((o) => o.side === side).sort((a, b) => a.y - b.y); ctx.font = font(size);
-          list.forEach((o) => { const tx = o.arc.x + side * (R + 12); o.tx = tx; o.lines = p51Wrap(ctx, o.name, Math.max(size * 2, side > 0 ? chart.width - tx - 2 : tx - 2)); o.h = o.lines.length * lh; });
-          let bottom = 2; list.forEach((o) => { o.y = Math.max(o.y - o.h / 2, bottom); bottom = o.y + o.h; });
-          let top = chart.height - 2; for (let k = list.length - 1; k >= 0; k -= 1) { if (list[k].y + list[k].h > top) list[k].y = top - list[k].h; top = list[k].y; }
-          list.forEach((o) => {
-            const a = o.arc; const sx = a.x + Math.cos(o.angle) * (R + 1); const sy = a.y + Math.sin(o.angle) * (R + 1); const cy = o.y + o.h / 2;
-            const elbow = a.x + Math.cos(o.angle) * (R + 7);
-            ctx.strokeStyle = o.color; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(elbow, cy); ctx.lineTo(o.tx - side * 2, cy); ctx.stroke();
-            ctx.textAlign = side > 0 ? 'left' : 'right'; ctx.fillStyle = o.color; o.lines.forEach((t, k) => ctx.fillText(t, o.tx, o.y + lh / 2 + k * lh));
+        const slot = (area.right - area.left) / Math.max(1, cols.length);
+        const barW = Math.max(6, Math.min(38, slot * 0.26));
+        const size = Math.max(8, Math.min(11, Math.round(slot / 11))); const lh = size + 3;
+        const font = (px, w = 700) => `${w} ${px}px "Pretendard", sans-serif`;
+        const room = slot - barW - 7; const bubbleH = size + 16;
+        /* 수치 글자(5% 이상만)를 먼저 정해 두고, 막대·수치·말풍선이 모두 들어가는 최대 눈금을 찾는다 */
+        ctx.font = font(size);
+        ctx.font = font(size + 1);
+        const bubbleWs = stacks.map((st) => ctx.measureText(p53Money(st.net)).width + 12);
+        /* 옆 열의 총액 말풍선과 닿지 않는 글자 폭 */
+        const rooms = stacks.map((st, i) => (i + 1 < stacks.length ? Math.min(room, slot - barW / 2 - 6 - bubbleWs[i + 1] / 2) : room));
+        ctx.font = font(size);
+        stacks.forEach((st, si) => [...st.up, ...st.down].forEach((p) => {
+          const share = Math.abs(p.v) / (st.abs || 1); p.lines = [];
+          if (share < 0.05) return;
+          const money = p53Money(p.v); const pct = `${Math.round(share * 100)}%`;
+          const fit = (t) => ctx.measureText(t).width <= rooms[si];
+          p.lines = fit(`${money} · ${pct}`) ? [`${money} · ${pct}`] : fit(money) ? [money, pct] : fit(pct) ? [pct] : [];
+        }));
+        const textH = (parts) => parts.reduce((sum, p) => sum + p.lines.length * lh, 0);
+        /* 합계 열은 값이 커서 따로 눈금을 잡는다 (월·연도 막대가 눌리지 않게) */
+        const main = opt.sumOn ? stacks.slice(0, -1) : stacks;
+        const mainMax = Math.max(0, ...main.map((st) => Math.max(st.pos, st.neg)));
+        const ratio = stacks.map((st, i) => (opt.sumOn && i === stacks.length - 1 && mainMax ? Math.min(1, mainMax / (Math.max(st.pos, st.neg) || 1)) : 1));
+        const need = (unit) => {
+          let up = 0; let down = 0;
+          stacks.forEach((st, i) => {
+            up = Math.max(up, Math.max(st.pos * unit * ratio[i], textH(st.up)) + (st.net >= 0 ? bubbleH : 0));
+            down = Math.max(down, Math.max(st.neg * unit * ratio[i], textH(st.down)) + (st.net < 0 ? bubbleH : 0));
           });
+          return { up, down };
+        };
+        const avail = area.bottom - area.top - 4;
+        let lo = 0; let hi = avail / (Math.max(...stacks.map((st, i) => Math.max(st.pos, st.neg) * ratio[i])) || 1);
+        for (let k = 0; k < 40; k += 1) { const mid = (lo + hi) / 2; const n = need(mid); if (n.up + n.down <= avail) lo = mid; else hi = mid; }
+        const unit = lo; const n = need(unit);
+        const zero = area.top + 2 + n.up + Math.max(0, avail - n.up - n.down) * (n.down > n.up ? 0 : 1);
+        const bubbles = [];
+        ctx.save(); ctx.textBaseline = 'middle';
+        stacks.forEach((st, i) => {
+          const cx = x.getPixelForValue(i) - slot * 0.18; const left = cx - barW / 2;
+          const textX = cx + barW / 2 + 4; const scale = unit * ratio[i];
+          let labelTop = zero; let labelBottom = zero;
+          [[st.up, -1], [st.down, 1]].forEach(([parts, dir]) => {
+            let edge = zero; const labels = [];
+            parts.forEach((p) => {
+              const h = Math.abs(p.v) * scale; const y0 = dir < 0 ? edge - h : edge;
+              ctx.fillStyle = p.color; ctx.fillRect(left, y0, barW, h);
+              hits.push({ x0: left, x1: left + barW, y0, y1: y0 + Math.max(h, 3), i, name: p.name });
+              if (p.lines.length) labels.push({ lines: p.lines, color: p.color, y: y0 + h / 2 - (p.lines.length * lh) / 2, h: p.lines.length * lh, name: p.name });
+              edge += dir * h;
+            });
+            if (!labels.length) return;
+            labels.sort((a, b) => a.y - b.y);
+            if (dir < 0) { /* 위로 쌓인 막대: 기준선을 넘지 않게 아래에서부터 밀어 올린다 */
+              let floor = zero - 1;
+              for (let k = labels.length - 1; k >= 0; k -= 1) { labels[k].y = Math.min(labels[k].y, floor - labels[k].h); floor = labels[k].y; }
+              let top = area.top; labels.forEach((l) => { l.y = Math.max(l.y, top); top = l.y + l.h; });
+              labelTop = labels[0].y;
+            } else {
+              let top = zero + 1; labels.forEach((l) => { l.y = Math.max(l.y, top); top = l.y + l.h; });
+              labelBottom = top;
+            }
+            ctx.textAlign = 'left';
+            labels.forEach((l) => {
+              ctx.font = font(size); ctx.fillStyle = l.color;
+              l.lines.forEach((t, k) => ctx.fillText(t, textX, l.y + lh * (k + 0.5)));
+              hits.push({ x0: textX, x1: textX + rooms[i], y0: l.y, y1: l.y + l.h, i, name: l.name });
+            });
+          });
+          /* 총액 말풍선 */
+          const text = p53Money(st.net); const below = st.net < 0;
+          const end = below ? Math.max(zero + st.neg * scale, labelBottom) : Math.min(zero - st.pos * scale, labelTop);
+          const px = size + 1; ctx.font = font(px);
+          const w = ctx.measureText(text).width + 12; const h = px + 9;
+          let by = below ? end + 4 : end - h - 4;
+          by = Math.max(area.top - 22, Math.min(by, area.bottom - h + 4));
+          bubbles.push({ x: Math.max(area.left, Math.min(cx - w / 2, area.right - w)), y: by, w, h, text, px, i });
         });
-        const total = Number(ds.p51Total) || 0; const label = p51Money(total, unit);
-        let big = Math.max(12, Math.min(24, Math.round(R * 0.24))); ctx.font = font(big, 700);
-        while (big > 9 && ctx.measureText(label).width > r * 1.75) { big -= 1; ctx.font = font(big, 700); }
-        ctx.textAlign = 'center'; ctx.fillStyle = total < 0 ? '#dc2626' : '#0A7142'; ctx.fillText(label, first.x, first.y);
+        bubbles.forEach((b) => {
+          ctx.fillStyle = opt.totalColor; ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(b.x, b.y, b.w, b.h, 6); else ctx.rect(b.x, b.y, b.w, b.h);
+          ctx.fill();
+          ctx.font = font(b.px); ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+          ctx.$htmlChartTextBoxFill = opt.totalColor; ctx.fillText(b.text, b.x + b.w / 2, b.y + b.h / 2); ctx.$htmlChartTextBoxFill = null;
+          hits.push({ x0: b.x, x1: b.x + b.w, y0: b.y, y1: b.y + b.h, i: b.i, name: '' });
+        });
+        /* 기준선 · 평균/합계 구분선 */
+        const line = (x0, y0, x1, y1, color, width, dash) => { ctx.beginPath(); ctx.setLineDash(dash || []); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
+        line(area.left, zero, area.right, zero, '#6b7280', 1.4);
+        if (opt.avgOn) line(area.left + slot, area.top - 12, area.left + slot, area.bottom, 'rgba(252,175,69,.65)', 1, [4, 4]);
+        if (opt.sumOn) line(area.right - slot, area.top - 12, area.right - slot, area.bottom, '#cbd5e1', 1, [4, 4]);
         ctx.restore();
       },
+    });
+    const p53Render = (canvasId, opt) => {
+      const columns = p53Columns(opt.monthLabels, opt.series, opt.avgOn, opt.sumOn);
+      makeChart(canvasId, {
+        type: 'bar',
+        data: {
+          labels: columns.map((c) => c.label),
+          datasets: opt.legend.map((d) => ({ label: d.name, data: columns.map(() => 0), backgroundColor: d.color, borderColor: d.color, borderWidth: 0, isTotal: d.isTotal, hidden: d.hidden })),
+        },
+        plugins: [p53Plugin({ ...opt, columns }), ...(opt.extraPlugins || [])],
+        options: chartBase({
+          animation: false,
+          transitions: { active: { animation: { duration: 0 } } },
+          layout: { padding: { top: 24, right: 8, bottom: 10, left: 4 } },
+          plugins: {
+            ...(opt.extraOptions || {}),
+            tooltip: { enabled: false },
+            legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 9, font: { family: 'Pretendard', size: 11, weight: '500' } }, ...(opt.onLegend ? { onClick: opt.onLegend } : {}) },
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { family: 'Pretendard', size: 13, weight: '500' }, autoSkip: false, maxRotation: 0, minRotation: 0,
+              callback(value) { const label = String(this.getLabelForValue(value)); return /(평균|합계)$/.test(label) ? label.split(' ') : label; } } },
+            y: { display: false, min: 0, max: 1 },
+          },
+          onClick: (event, elements, chart) => {
+            if (opt.onKey && opt.onKey(chart, event)) return;
+            const hit = [...(chart.$p53Hits || [])].reverse().find((h) => event.x >= h.x0 && event.x <= h.x1 && event.y >= h.y0 && event.y <= h.y1);
+            if (hit) opt.onPick(hit.name, columns[hit.i].month);
+          },
+        }),
+      });
     };
-    function p51Render(prefix, pos, monthLabels, series, colorOf) {
-      const main = document.getElementById(`${prefix}MajorChart`)?.closest('.type-detail-main'); if (!main) return;
-      const yearly = monthLabels.every((l) => /^\d{4}년$/.test(String(l)));
-      const from = yearly ? 0 : Math.max(0, monthLabels.length - 12);
-      const items = series.map((s, i) => ({ name: s.name, value: (s.data || []).slice(from).reduce((a, v) => a + (Number(v) || 0), 0), color: colorOf(s, i) })).filter((o) => o.value);
-      items.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
-      let card = main.querySelector(`.p51-card[data-p51="${pos}"]`);
-      if (!card) {
-        card = document.createElement('article'); card.className = 'panel p51-card'; card.dataset.p51 = pos;
-        card.innerHTML = `<div class="p51-head"><h2></h2><select aria-label="금액 단위" title="금액 단위"><option value="eok">억원</option><option value="mn">백만원</option><option value="won">원</option></select></div><div class="p51-box"><canvas id="${prefix}P51${pos}"></canvas></div><div class="p51-legend"></div>`;
-        main.appendChild(card);
-        card.querySelector('select').addEventListener('change', (e) => { p51Unit[`${prefix}${pos}`] = e.target.value; card.p51Draw(); });
-      }
-      const source = main.querySelector(pos === 'major' ? '.type-detail-major h2' : '.type-detail-sub-bars h2');
-      card.querySelector('h2').textContent = String(source?.childNodes[0]?.textContent || '').trim().replace('›', '-').replace(' 별', '별');
-      card.p51Draw = () => {
-        const unit = p51Unit[`${prefix}${pos}`] || (yearly ? 'eok' : 'mn'); card.querySelector('select').value = unit;
-        const total = items.reduce((a, o) => a + o.value, 0);
-        makeChart(`${prefix}P51${pos}`, {
-          type: 'doughnut',
-          data: { labels: items.map((o) => o.name), datasets: [{ data: items.map((o) => Math.abs(o.value)), actualValues: items.map((o) => o.value), backgroundColor: items.map((o) => o.color), preserveColors: true, p22NoSliceLabels: true, p51Unit: unit, p51Total: total, borderWidth: 2, borderColor: '#fff' }] },
-          plugins: [p51DonutPlugin],
-          options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '56%', radius: '88%', layout: { padding: { top: 8, right: 62, bottom: 8, left: 62 } }, plugins: { doughnutValueLabelPlugin: false, doughnutOuterLabelPlugin: false, doughnutCenterTextPlugin: false, legend: { display: false, suppressFallbackLegend: true }, tooltip: { enabled: true, callbacks: { label: (c) => `${p51Money(items[c.dataIndex].value, unit)}` } } } },
-        });
-        card.querySelector('.p51-legend').innerHTML = items.length
-          ? items.map((o) => `<span style="color:${o.color}"><i></i>${escapeHtml(String(o.name).replace(/^[①②③④]\s*/, '').replace(/\s*\[.*$/, ''))}</span>`).join('')
-          : '<span style="color:#64748b">표시할 금액이 없습니다.</span>';
-      };
-      card.p51Draw();
-    }
 
     function renderTypeDetailCharts(kind, data = activeRenderData || dashboardData) {
       const detail = buildTypeDetailData(kind, data);
@@ -12405,189 +12453,29 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       const barMonthOf = (index) => (avgOn && index === 0 ? '' : (barLabels[index] || ''));
       const barTicks = { font: { family: "Pretendard", size: 13, weight: '500' }, autoSkip: false, maxRotation: 0, minRotation: 0,
         callback(value) { const label = String(this.getLabelForValue(value)); return label.endsWith('평균') ? label.split(' ') : label; } };
-      makeChart(`${prefix}MajorChart`, {
-        type: 'bar',
-        data: {
-          labels: barLabels,
-          datasets: majorChartSeries.map((series, index) => fixedBarDataset({
-            label: series.name,
-            data: withAvg(series.data),
-            counts: withAvg(series.counts).map((n) => Math.round(Number(n) || 0)),
-            backgroundColor: series.isTotal ? totalSeriesColor : typeDetailMajorLegendColor(series.name, index - 1),
-            borderColor: series.isTotal ? totalSeriesColor : typeDetailMajorLegendColor(series.name, index - 1),
-            borderWidth: series.isTotal ? 2 : 1,
-            isTotal: !!series.isTotal,
-            hidden: series.isTotal ? !totalVisible : (detail.showOnlyTotal === true || hiddenMajorSet.has(series.name)),
-            maxBarThickness: window.p22FocusMonth ? (series.isTotal ? 90 : 56) : (series.isTotal ? 30 : 30 * typeDetailCategoryBarWidthRatio),
-            categoryPercentage: 0.9,
-            barPercentage: series.isTotal ? 1 : typeDetailCategoryBarWidthRatio,
-          })),
-        },
-        plugins: [monthlyGroupedBarSortPlugin, detailYearBoundaryPlugin, yearBoundaryLineTogglePlugin, overviewHighlightPlugin, negativeBarHeightScalePlugin, typeDetailAverageReferenceLinesPlugin, barValueLabelPlugin, p22SumFocusPlugin, p22BarRatioPlugin, p22PillLegendPlugin],
-        options: chartBase({
-          animation: false,
-          transitions: { active: { animation: { duration: 0 } } },
-          interaction: { mode: 'nearest', intersect: true },
-          layout: { padding: { top: 34, right: p22SumOn(monthLabels) ? 112 : 18, bottom: 28, left: 4 } },
-          plugins: { p22PillLegend: { selected: detail.selectedSubChartMajor },
-            tooltip: { enabled: false },
-            legend: {
-              display: true,
-              position: 'bottom',
-              labels: { usePointStyle: true, boxWidth: 9, font: { family: "Pretendard", size: 11, weight: '500' } },
-              onClick: (event, legendItem, legend) => {
-                const dataset = legend.chart.data.datasets?.[legendItem.datasetIndex];
-                selectTypeDetailLegendMajor(kind, legend.chart, dataset);
-              },
-            },
-            overviewHighlightPlugin: { selectedLabels: detail.selectedMonthLabels || [] },
-            negativeBarHeightScalePlugin: { scale: kind === 'expense' && expenseSignMode === 'raw' ? 0.8 : 1 },
-            typeDetailAverageReferenceLinesPlugin: {
-              value: kind === 'expense' ? expenseDisplayAmount(typeDetailMajorTotalAverage(detail)) : typeDetailMajorTotalAverage(detail),
-              color: totalSeriesColor,
-              lineWidth: 0.7,
-              dash: [3, 4],
-            },
-            barValueLabelPlugin: { clearBars: true,
-              avoidXAxisTickLabels: kind === 'transfer',
-              forceAboveZero: kind === 'transfer',
-              xAxisLabelGap: 6,
-              selectedLabels: detail.selectedMonthLabels || [],
-              selectedLabels: detail.selectedMonthLabels || [],
-              shareMode: 'index',
-              maxLabels: barLabels.length,
-              fontSize: expenseLabelFontSize,
-              lockX: lockDetailLabelX,
-              fitTextToCenter: lockDetailLabelX,
-              priorityByMagnitude: true,
-              maxLabelWidth: lockDetailLabelX ? 36 : undefined,
-              maxLabelWidthByLabel: lockDetailLabelX ? { '26.02': 96 } : undefined,
-               totalOnly: totalVisible && !window.p22FocusMonth,
-              showAllSeriesLabels: !!window.p22FocusMonth,
-              preferHorizontalProximity: true,
-              compactLargeValues: true,
-              stripManwonUnit: false,
-              minLabelFontSize: 11,
-               showShare: false,
-               minPixelSize: 0,
-              avoidBarOverlap: true,
-              labelGap: 20,
-              showZero: true,
-              totalBoxed: true,
-              totalBoxFillColor: 'rgba(255,255,255,.96)',
-            },
-          },
-          scales: {
-            x: { ticks: barTicks },
-            y: { max: majorAxisTopMax, afterDataLimits: p22LabelRoom },
-          },
-          onClick: (event, elements, chart) => {
-            if (p22LabelKey(chart, event)) return; /* 연월 글자는 단독 보기 전용 */
-            const datasetIndex = elements?.[0]?.datasetIndex;
-            const series = majorChartSeries[datasetIndex];
-            if (datasetIndex === undefined || !series) return;
-            const index = elements?.[0]?.index;
-            openRawDataForTypeDetail(kind, { monthLabel: barMonthOf(index), major: series.isTotal ? '' : series.name });
-          },
-        }),
+      const p53Legend = (list, colorOf, hiddenOf) => list.map((series, index) => ({ name: series.name, isTotal: !!series.isTotal, color: colorOf(series, index), hidden: hiddenOf(series) }));
+      const p53MajorColor = (series) => typeDetailMajorLegendColor(series.name, Math.max(0, majorChartSeries.indexOf(series) - 1));
+      const p53SubColor = (series) => subCategoryColor(series.name, Math.max(0, subChartSeries.indexOf(series) - 1));
+      const p53MajorHidden = (series) => (series.isTotal ? !totalVisible : (detail.showOnlyTotal === true || hiddenMajorSet.has(series.name)));
+      p53Render(`${prefix}MajorChart`, {
+        monthLabels: monthLabels, avgOn: avgOn, sumOn: p22SumOn(monthLabels),
+        series: majorChartSeries.filter((s) => !s.isTotal && !p53MajorHidden(s)),
+        colorOf: p53MajorColor, totalColor: totalSeriesColor, onKey: (chart, event) => p22LabelKey(chart, event),
+        legend: p53Legend(majorChartSeries, (s) => (s.isTotal ? totalSeriesColor : p53MajorColor(s)), p53MajorHidden),
+        onLegend: (event, legendItem, legend) => selectTypeDetailLegendMajor(kind, legend.chart, legend.chart.data.datasets?.[legendItem.datasetIndex]),
+        extraPlugins: typeof p22PillLegendPlugin === 'undefined' ? [] : [p22PillLegendPlugin],
+        extraOptions: { p22PillLegend: { selected: detail.selectedSubChartMajor } },
+        onPick: (name, monthLabel) => openRawDataForTypeDetail(kind, { monthLabel, major: name }),
       });
-      makeChart(`${prefix}SubMonthlyChart`, {
-        type: 'bar',
-        data: {
-          labels: barLabels,
-          datasets: subChartSeries.map((series, index) => fixedBarDataset({
-            label: series.name,
-            data: withAvg(series.data),
-            counts: withAvg(series.counts).map((n) => Math.round(Number(n) || 0)),
-            backgroundColor: series.isTotal
-              ? subTotalColor
-              : subCategoryColor(series.name, Math.max(0, index - 1)),
-            borderColor: series.isTotal
-              ? subTotalColor
-              : subCategoryColor(series.name, Math.max(0, index - 1)),
-            borderWidth: series.isTotal ? 2 : 1,
-            isTotal: !!series.isTotal,
-            hidden: detail.subChartAllExcluded === true,
-            maxBarThickness: window.p22FocusMonth ? (series.isTotal ? 90 : 56) : (series.isTotal ? 30 : 30 * typeDetailCategoryBarWidthRatio),
-            categoryPercentage: 0.9,
-            barPercentage: series.isTotal ? 1 : typeDetailCategoryBarWidthRatio,
-          })),
-        },
-        plugins: [monthlyGroupedBarSortPlugin, detailYearBoundaryPlugin, yearBoundaryLineTogglePlugin, overviewHighlightPlugin, negativeBarHeightScalePlugin, typeDetailAverageReferenceLinesPlugin, barValueLabelPlugin, p22SumFocusPlugin, p22BarRatioPlugin],
-        options: chartBase({
-          animation: false,
-          transitions: { active: { animation: { duration: 0 } } },
-            interaction: { mode: 'nearest', intersect: false },
-          layout: { padding: { top: 34, right: p22SumOn(monthLabels) ? 112 : 18, bottom: 28, left: 4 } },
-          plugins: {
-            tooltip: { enabled: false },
-            legend: {
-              display: true,
-              position: 'bottom',
-              labels: { usePointStyle: true, boxWidth: 9, padding: 8, font: { family: "Pretendard", size: 11, weight: '500' } },
-            },
-            overviewHighlightPlugin: { selectedLabels: detail.selectedMonthLabels || [] },
-            negativeBarHeightScalePlugin: { scale: kind === 'expense' && expenseSignMode === 'raw' ? 0.8 : 1 },
-            typeDetailAverageReferenceLinesPlugin: {
-              value: kind === 'expense'
-                ? expenseDisplayAmount(subChartTotalSeries.data.reduce((sum, value) => sum + (Number(value) || 0), 0) / Math.max(1, monthLabels.length))
-                : subChartTotalSeries.data.reduce((sum, value) => sum + (Number(value) || 0), 0) / Math.max(1, monthLabels.length),
-              color: subTotalColor,
-              lineWidth: 0.7,
-              dash: [3, 4],
-            },
-            barValueLabelPlugin: { clearBars: true,
-              avoidXAxisTickLabels: kind === 'transfer',
-              forceAboveZero: kind === 'transfer',
-              xAxisLabelGap: 6,
-              selectedLabels: detail.selectedMonthLabels || [],
-              selectedLabels: detail.selectedMonthLabels || [],
-              shareMode: 'index',
-              maxLabels: barLabels.length,
-              fontSize: expenseLabelFontSize,
-              lockX: lockDetailLabelX,
-              fitTextToCenter: lockDetailLabelX,
-              priorityByMagnitude: true,
-              maxLabelWidth: lockDetailLabelX ? 36 : undefined,
-              maxLabelWidthByLabel: lockDetailLabelX ? { '26.02': 96 } : undefined,
-              totalOnly: detail.subChartAllExcluded !== true && !window.p22FocusMonth,
-              showAllSeriesLabels: !!window.p22FocusMonth,
-              preferHorizontalProximity: true,
-              compactLargeValues: true,
-              stripManwonUnit: false,
-              minLabelFontSize: 11,
-              showShare: false,
-              minPixelSize: 0,
-              avoidBarOverlap: true,
-              labelGap: 20,
-              showZero: true,
-              totalBoxed: true,
-              totalBoxFillColor: 'rgba(255,255,255,.96)',
-            },
-            tooltip: { enabled: false },
-          },
-          scales: {
-            x: { ticks: barTicks },
-            y: { max: subAxisTopMax, afterDataLimits: p22LabelRoom },
-          },
-          onClick: (event, elements, chart) => {
-            if (p22LabelKey(chart, event)) return; /* 연월 글자는 단독 보기 전용 */
-            const datasetIndex = elements?.[0]?.datasetIndex;
-            const index = elements?.[0]?.index;
-            const series = subChartSeries[datasetIndex];
-            if (datasetIndex === undefined || index === undefined || !series) return;
-            openRawDataForTypeDetail(kind, {
-              monthLabel: barMonthOf(index),
-              major: detail.selectedSubChartMajor || '',
-              sub: series.name,
-            });
-          },
-        }),
+      p53Render(`${prefix}SubMonthlyChart`, {
+        monthLabels: monthLabels, avgOn: avgOn, sumOn: p22SumOn(monthLabels),
+        series: detail.subChartAllExcluded === true ? [] : subChartSeries.filter((s) => !s.isTotal),
+        colorOf: p53SubColor, totalColor: subTotalColor, onKey: (chart, event) => p22LabelKey(chart, event),
+        legend: p53Legend(subChartSeries, (s) => (s.isTotal ? subTotalColor : p53SubColor(s)), () => detail.subChartAllExcluded === true),
+        onPick: (name, monthLabel) => openRawDataForTypeDetail(kind, { monthLabel, major: detail.selectedSubChartMajor || '', sub: name }),
       });
       const p22PickedShown = focusChartSeries.some((series) => !series.isTotal && series.name === detail.selectedSubChartMajor);
       const p22Wide = (series) => (p22PickedShown ? !series.isTotal && series.name === detail.selectedSubChartMajor : !!series.isTotal);
-      p51Render(prefix, 'major', monthLabels, majorChartSeries.filter((s) => !s.isTotal && !(detail.showOnlyTotal === true || hiddenMajorSet.has(s.name))), (s) => typeDetailMajorLegendColor(s.name, Math.max(0, majorChartSeries.indexOf(s) - 1)));
-      p51Render(prefix, 'sub', monthLabels, detail.subChartAllExcluded === true ? [] : subChartSeries.filter((s) => !s.isTotal), (s) => subCategoryColor(s.name, Math.max(0, subChartSeries.indexOf(s) - 1)));
       makeChart(`${prefix}FocusChart`, {
         type: 'bar',
         data: {
