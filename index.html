@@ -27988,6 +27988,90 @@ render();
   queue();
 })();
 </script>
+<style id="p57-tabs">
+/* P57: 「부자 아빠」 3개 화면 상단 고정 버튼(현금 흐름 분석·가치 가계부·부자 아빠 점수) */
+#view-cashflow-pattern .bj-top-row :is([data-cfp-vrview],[data-cfp-bjview],[data-cfp-rule],.bj-period){display:none!important}
+#view-value-report .vr-page.vr-page>.vr-top-row.vr-top-row.vr-top-row :is(.vr-month,[data-bj-back][data-bj-back],[data-vr-edit-map][data-vr-edit-map]){display:none!important}
+#view-rich-dad .bj-page.bj-page>.bj-top-row.bj-top-row.bj-top-row [data-bj-back][data-bj-back]{display:none!important}
+:is(#view-cashflow-pattern,#view-rich-dad,#view-value-report) .p57-tabs{display:inline-flex;align-items:center;gap:8px}
+:is(#view-cashflow-pattern,#view-rich-dad,#view-value-report) .p57-tabs button.p57-tab{box-sizing:border-box!important;height:33px!important;padding:0 14px!important;border:1px solid #e4dfd3!important;border-radius:12px!important;color:#5a4a1f!important;white-space:nowrap!important;cursor:pointer;display:inline-flex!important;align-items:center!important}
+:is(#view-cashflow-pattern,#view-rich-dad,#view-value-report) .p57-tabs.p57-tabs button.p57-tab.p57-tab.p57-tab{background:#fff!important}
+:is(#view-cashflow-pattern,#view-rich-dad,#view-value-report) .p57-tabs.p57-tabs button.p57-tab.p57-on.p57-on.p57-on{background:#ffe7a3!important;border-color:#d9ad3c!important;color:#3f3210!important}
+#view-value-report .vr-page.vr-page>.vr-top-row.vr-top-row>h2{margin:0!important}
+#view-value-report .vr-page.vr-page>.vr-top-row.vr-top-row>.p57-month{box-sizing:border-box;height:33px;margin:0 auto 0 4px;border:1px solid #e4dfd3;border-radius:12px;background:#fff;padding:0 10px;font:700 var(--p56-fs,15.5px) Pretendard,sans-serif;color:#2b2b2b;cursor:pointer}
+@media print{.p57-tabs,.p57-month{display:none!important}}
+</style>
+<script id="p57-tabs-js">
+(function () {
+  var TABS = [['cashflow-pattern', '💸 현금 흐름 분석'], ['value-report', '💛 가치 가계부'], ['rich-dad', '🧾 부자 아빠 점수']];
+  function tabs(cur) {
+    var d = document.createElement('span'); d.className = 'p57-tabs vr-noprint bj-noprint';
+    TABS.forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = t[1];
+      b.className = 'bj-rulebtn p57-tab' + (t[0] === cur ? ' p57-on' : ''); b.setAttribute('data-p57-go', t[0]);
+      if (t[0] === cur) b.setAttribute('aria-current', 'page');
+      d.appendChild(b);
+    });
+    return d;
+  }
+  function monthButtons() { return [].slice.call(document.querySelectorAll('#globalMonthSlicer button[data-month-key]')); }
+  function label(k) { return k.slice(0, 4) + '년 ' + Number(k.slice(5, 7)) + '월'; }
+  function month(row) {
+    var cur = row.querySelector('.vr-month b'), h2 = row.querySelector('h2');
+    if (!cur || !h2) return;
+    var keys = monthButtons().map(function (b) { return b.getAttribute('data-month-key'); }).filter(Boolean);
+    if (!keys.length) { try { keys = [].concat.apply([], [availableTransactionMonthKeys(dashboardData)]); } catch (e) { keys = []; } }
+    keys = keys.filter(function (k, i) { return keys.indexOf(k) === i; }).sort().reverse();
+    var text = cur.textContent, sig = text + '|' + keys.join(',');
+    var s = row.querySelector('.p57-month');
+    if (s && s.getAttribute('data-sig') === sig) return;
+    if (!s) { s = document.createElement('select'); s.className = 'p57-month vr-noprint'; s.setAttribute('aria-label', '조회 월 선택'); h2.after(s); }
+    s.setAttribute('data-sig', sig); s.textContent = '';
+    if (!keys.some(function (k) { return label(k) === text; })) { var o0 = new Option(text, ''); o0.disabled = true; o0.selected = true; s.add(o0); }
+    keys.forEach(function (k) { s.add(new Option(label(k), k, false, label(k) === text)); });
+  }
+  function apply() {
+    var c = document.querySelector('#view-cashflow-pattern .bj-top-row .bj-topright');
+    if (c && !c.querySelector('.p57-tabs')) c.prepend(tabs('cashflow-pattern'));
+    var s = document.querySelector('#view-rich-dad .bj-page:not(.cfp-v2)>.bj-top-row .bj-topright');
+    if (s && !s.querySelector('.p57-tabs')) s.appendChild(tabs('rich-dad'));
+    var row = document.querySelector('#view-value-report .vr-top-row');
+    if (row) {
+      var a = row.querySelector('.vr-actions');
+      if (a && !a.querySelector('.p57-tabs')) a.appendChild(tabs('value-report'));
+      month(row);
+    }
+  }
+  var queued = false;
+  function queue() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; apply(); }); }
+  ['view-cashflow-pattern', 'view-rich-dad', 'view-value-report', 'globalMonthSlicer'].forEach(function (id) {
+    var v = document.getElementById(id);
+    if (v) new MutationObserver(queue).observe(v, { childList: true, subtree: true });
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-p57-go]');
+    if (!b) return;
+    var n = document.querySelector('.nav-item[data-view="' + b.getAttribute('data-p57-go') + '"]');
+    if (n) n.click();
+  });
+  document.addEventListener('change', function (e) {
+    var s = e.target;
+    if (!s.classList || !s.classList.contains('p57-month') || !s.value) return;
+    var pick = function () { return monthButtons().filter(function (b) { return b.getAttribute('data-month-key') === s.value; })[0]; };
+    var b = pick();
+    if (b) { b.click(); return; }
+    /* 상단 바에 월 버튼이 없는 가계부(2-2): 선택 월을 직접 지정 */
+    try {
+      monthSelectionMode = 'single';
+      transactionMonthKeySelection = new Set([s.value]);
+      lastSelectedTransactionMonthKey = s.value;
+      syncTransactionPeriodPartsFromKeys();
+      refreshTransactionView();
+    } catch (err) { console.warn('p57 month', err); }
+  });
+  queue();
+})();
+</script>
 </body>
 </html>
 
