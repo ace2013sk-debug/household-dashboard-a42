@@ -4375,11 +4375,19 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 #view-rich-dad .bj-grid1{grid-template-columns:1.15fr .7fr 1.15fr}
 </style>
 <style id="p51-css">
-/* P53_LAYOUT: 상세 5개 메뉴 = 누적 차트 2개를 전체 너비로 */
+/* P53_LAYOUT: 상세 화면 = 누적 차트 2개를 전체 너비의 한 영역으로 */
 @media (min-width:900px){
-.type-detail-view > .type-detail-main.type-detail-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.type-detail-view > .type-detail-main.type-detail-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.08fr) minmax(0,1fr);gap:0;background:rgba(255,255,255,.82);border:1px solid rgba(64,93,230,.14);border-radius:20px;box-shadow:0 10px 28px rgba(64,93,230,.08)}
 .type-detail-view .type-detail-main > .type-detail-major.type-detail-major{grid-column:1;grid-row:1}
 .type-detail-view .type-detail-main > .type-detail-sub-bars.type-detail-sub-bars{grid-column:1;grid-row:2}
+.type-detail-view .type-detail-main > :is(.type-detail-major,.type-detail-sub-bars).panel{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0!important}
+.type-detail-view .type-detail-main > .type-detail-sub-bars.panel{padding-top:0!important}
+.type-detail-view .type-detail-main > .type-detail-sub-bars > :not(h2):not(.chart-box){display:none!important}
+.type-detail-view .type-detail-main > .type-detail-sub-bars > h2 > *{display:none!important}
+.type-detail-view .type-detail-main > .type-detail-sub-bars > h2{margin:0!important;min-height:0!important}
+/* P54_SUB_FILL: 하단 차트가 남는 높이를 모두 쓴다 */
+.type-detail-view .type-detail-main > .type-detail-sub-bars.panel.panel{display:flex!important;flex-direction:column}
+.type-detail-view .type-detail-main > .type-detail-sub-bars > .chart-box.chart-box{flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important}
 .type-detail-view .type-detail-main > :is(.type-detail-focus,.type-detail-sub,.type-detail-side,.type-detail-monthly){display:none!important}
 }
 </style>
@@ -12121,7 +12129,10 @@ function selectedTransactionMonthKeys(data = dashboardData) {
     const p53Money = (v, bare) => {
       const n = Number(v) || 0; const a = Math.abs(n);
       if (numberFormatMode === 'full') return fmtMoney(n);
-      if (window.p22DetailUnit?.() === 'eok') return window.p22DetailMoney(n);
+      if (window.p22DetailUnit?.() === 'eok') { /* 막대 옆 수치는 「억원」 없이 소수점 1자리 */
+        if (!bare) return window.p22DetailMoney(n);
+        const v1 = (n / 100000000).toFixed(1); return v1 === '-0.0' ? '0.0' : v1;
+      }
       if (a && a < 50000) return fmtMoney(n);
       const t = (n / 1000000).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
       return bare ? t : `${t}백만원`;
@@ -12139,10 +12150,18 @@ function selectedTransactionMonthKeys(data = dashboardData) {
     const p53Plugin = (opt) => ({
       /* 가로축의 연도·연월 글자는 차트 영역 밖이라 onClick 이 오지 않아 여기서 받는다 */
       afterEvent(chart, args) {
-        if (!opt.onKey) return;
-        const e = args.event; const key = opt.onKey(chart, e);
-        if (e.type === 'mousemove') chart.canvas.style.cursor = key ? 'pointer' : '';
-        if (e.type === 'click' && key) window.setTimeout(() => p22SetFocus(key), 0);
+        const e = args.event; if (e.type !== 'click' && e.type !== 'mousemove') return;
+        const key = opt.onKey ? opt.onKey(chart, e) : '';
+        /* 화면 확대·축소를 감안해 실제 화면 좌표로 누른 항목을 찾는다 */
+        const n = e.native; const rect = chart.canvas.getBoundingClientRect();
+        const px = n && Number.isFinite(n.clientX) && rect.width ? (n.clientX - rect.left) * (chart.width / rect.width) : e.x;
+        const py = n && Number.isFinite(n.clientY) && rect.height ? (n.clientY - rect.top) * (chart.height / rect.height) : e.y;
+        const list = [...(chart.$p53Hits || [])].reverse();
+        const at = (pad) => list.find((h) => px >= h.x0 && px <= h.x1 && py >= h.y0 - pad && py <= h.y1 + pad);
+        const hit = key ? null : (at(0) || at(2));
+        if (e.type === 'mousemove') { chart.canvas.style.cursor = key || hit ? 'pointer' : ''; return; }
+        if (key) window.setTimeout(() => p22SetFocus(key), 0);
+        else if (hit) { const col = opt.columns[hit.i]; window.setTimeout(() => opt.onPick(hit.name, col.month), 0); }
       },
       afterDraw(chart) { if (typeof p22FocusChip === 'function') p22FocusChip(chart); },
       beforeUpdate(chart) { const o = chart.config.options.plugins?.minimalBarZeroLinePlugin; if (o) o.enabled = false; }, /* 0선은 직접 그린 한 줄만 사용 */
@@ -12154,7 +12173,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           const parts = opt.series.map((s, i) => ({ name: s.name, v: col.values[i], color: opt.colorOf(s) })).filter((p) => p.v);
           const abs = parts.reduce((sum, p) => sum + Math.abs(p.v), 0);
           const up = parts.filter((p) => p.v > 0).sort((a, b) => b.v - a.v);
-          const down = parts.filter((p) => p.v < 0).sort((a, b) => b.v - a.v); /* 아래로 뻗는 막대는 큰 항목이 맨 아래 */
+          const down = parts.filter((p) => p.v < 0).sort((a, b) => a.v - b.v); /* 지출(-)은 기준선에서 아래로 쌓으며 큰 항목이 맨 위 */
           return { col, abs, up, down, net: parts.reduce((sum, p) => sum + p.v, 0), pos: up.reduce((sum, p) => sum + p.v, 0), neg: -down.reduce((sum, p) => sum + p.v, 0) };
         });
         const slot = (area.right - area.left) / Math.max(1, cols.length);
@@ -12205,7 +12224,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             parts.forEach((p) => {
               const h = Math.abs(p.v) * scale; const y0 = dir < 0 ? edge - h : edge;
               ctx.fillStyle = p.color; ctx.fillRect(left, y0, barW, h);
-              hits.push({ x0: left, x1: left + barW, y0, y1: y0 + Math.max(h, 3), i, name: p.name });
+              hits.push({ x0: left, x1: left + barW, y0, y1: y0 + h, i, name: p.name });
               if (p.lines.length) labels.push({ lines: p.lines, color: p.color, y: y0 + h / 2 - (p.lines.length * lh) / 2, h: p.lines.length * lh, name: p.name });
               edge += dir * h;
             });
@@ -12274,11 +12293,6 @@ function selectedTransactionMonthKeys(data = dashboardData) {
             x: { grid: { display: false }, ticks: { font: { family: 'Pretendard', size: 13, weight: '500' }, autoSkip: false, maxRotation: 0, minRotation: 0,
               callback(value) { const label = String(this.getLabelForValue(value)); return /(평균|합계)$/.test(label) ? label.split(' ') : label; } } },
             y: { display: false, min: 0, max: 1 },
-          },
-          onClick: (event, elements, chart) => {
-            if (opt.onKey && opt.onKey(chart, event)) return;
-            const hit = [...(chart.$p53Hits || [])].reverse().find((h) => event.x >= h.x0 && event.x <= h.x1 && event.y >= h.y0 && event.y <= h.y1);
-            if (hit) opt.onPick(hit.name, columns[hit.i].month);
           },
         }),
       });
@@ -12473,7 +12487,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         colorOf: p53MajorColor, totalColor: totalSeriesColor, onKey: (chart, event) => p22LabelKey(chart, event),
         legend: p53Legend(majorChartSeries, (s) => (s.isTotal ? totalSeriesColor : p53MajorColor(s)), p53MajorHidden),
         onLegend: (event, legendItem, legend) => selectTypeDetailLegendMajor(kind, legend.chart, legend.chart.data.datasets?.[legendItem.datasetIndex]),
-        extraPlugins: typeof p22PillLegendPlugin === 'undefined' ? [] : [p22PillLegendPlugin],
+        extraPlugins: [p22PillLegendPlugin],
         extraOptions: { p22PillLegend: { selected: detail.selectedSubChartMajor } },
         onPick: (name, monthLabel) => openRawDataForTypeDetail(kind, { monthLabel, major: name }),
       });
@@ -12482,6 +12496,9 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         series: detail.subChartAllExcluded === true ? [] : subChartSeries.filter((s) => !s.isTotal),
         colorOf: p53SubColor, totalColor: subTotalColor, onKey: (chart, event) => p22LabelKey(chart, event),
         legend: p53Legend(subChartSeries, (s) => (s.isTotal ? subTotalColor : p53SubColor(s)), () => detail.subChartAllExcluded === true),
+        extraPlugins: [p22PillLegendPlugin],
+        extraOptions: { p22PillLegend: {} },
+        onLegend: (event, legendItem) => openRawDataForTypeDetail(kind, { major: detail.selectedSubChartMajor || '', sub: legendItem.text === '총금액' ? '' : legendItem.text }),
         onPick: (name, monthLabel) => openRawDataForTypeDetail(kind, { monthLabel, major: detail.selectedSubChartMajor || '', sub: name }),
       });
       const p22PickedShown = focusChartSeries.some((series) => !series.isTotal && series.name === detail.selectedSubChartMajor);
@@ -15349,8 +15366,8 @@ renderCategoryProductDonut('financialTopAssets', /투자/, '자산 항목별 상
         if (monthKey && rowMonthKey !== monthKey) return false;
         if (monthKeys.length && !monthKeys.includes(rowMonthKey)) return false;
         if (typeLabels.length && !typeLabels.includes(normalize(row.type))) return false;
-        if (major && normalize(row.mainCat) !== normalize(major)) return false;
-        if (sub && normalize(row.subCat) !== normalize(sub)) return false;
+        if (major && (normalize(row.mainCat) || '미분류') !== normalize(major)) return false;
+        if (sub && (normalize(row.subCat) || '미분류') !== normalize(sub)) return false;
         return true;
       });
       const headers = ['날짜', '엑셀', '타입', '주머니', '대분류', '소분류', '내용', '금액', '결제수단'];
