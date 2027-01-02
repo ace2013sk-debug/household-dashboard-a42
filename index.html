@@ -23561,7 +23561,7 @@ render();
       const prev = D.score[n - 1]; const onlyExp = cfsScore(D.nw[n - 1], ex);
       why = '<p data-cfs-zoom="0" role="button" tabindex="0" title="누르면 산정 로직 팝업">④ ' + D.prevName + ' ' + Math.round(prev) + '점 → 지출 영향 <b>' + Math.round(onlyExp - prev) + '점</b> · 순자산 영향 <b>' + Math.round(s - onlyExp) + '점</b></p>';
     }
-    return '<div class="bj-totalrow" data-cfs-zoom="0" role="button" tabindex="0" title="누르면 점수 차트 크게 보기">' + svg + '<div><div class="bj-grade" style="background:' + color + '">' + (ok ? '쥐 경주 탈출' : '쥐 경주 중') + '</div><p>수동 소득이 총지출을 넘으면 100점</p></div></div>' +
+    return '<div class="bj-totalrow" data-cfs-zoom="0" role="button" tabindex="0" title="누르면 점수 차트 크게 보기">' + svg + '<div><div class="bj-grade" style="background:' + color + '">' + (ok ? '다람쥐 레이스 탈출' : '다람쥐 레이스 탈출 점수') + '</div><p>수동 소득이 총지출을 넘으면 100점</p></div></div>' +
       '<p data-cfs-zoom="0" role="button" tabindex="0" title="누르면 산정 로직 팝업">① 월 수동 소득 <b>' + cfsMan(inc) + '만원</b> ((순자산 ' + cfsEok(D.nw[n]) + '억 − 1억) × 8% ÷ 12)</p>' +
       '<p data-cfs-zoom="0" role="button" tabindex="0" title="누르면 산정 로직 팝업">② 월 총 지출 <b>' + cfsMan(ex) + '만원</b></p>' +
       '<p data-cfs-zoom="0" role="button" tabindex="0" title="누르면 산정 로직 팝업">③ ' + (ok ? '월 여유 <b>' + cfsMan(inc - ex) + '만원</b>' : '월 부족 <b>' + cfsMan(ex - inc) + '만원</b> · 100점 순자산 <b>' + cfsEok(ex * 12 / CFS_RATE + CFS_DEP) + '억</b>') + '</p>' + why +
@@ -23569,7 +23569,7 @@ render();
   }
 
   function cfsCharts(D) {
-    if (!D) return '<section class="bj-box cfs-box"><h3>🌰 쥐 경주 탈출 분석</h3><div class="cfs-plot"><p>' + cfsWhy() + '</p></div></section>';
+    if (!D) return '<section class="bj-box cfs-box"><h3>🌰 다람쥐 레이스 탈출 점수 분석</h3><div class="cfs-plot"><p>' + cfsWhy() + '</p></div></section>';
     const box = (i, title, sub, body) => '<section class="bj-box cfs-box" data-cfs-zoom="' + i + '" role="button" tabindex="0" title="누르면 크게 보기"><h3>' + title + ' <small>' + sub + '</small></h3>' + body + '</section>';
     const share = D.share.map((r, i) => '<div class="cfs-sh"><span>' + r.name + '</span><div class="cfs-bars">' + (r.a === undefined ? '' : '<i style="width:' + Math.max(0, r.a * 100) + '%;background:' + CFS_C[i] + ';opacity:.35"></i>') + '<i style="width:' + Math.max(0, r.b * 100) + '%;background:' + CFS_C[i] + '"></i></div><b>' + (r.a === undefined ? '' : (r.a * 100).toFixed(1) + ' → ') + (r.b * 100).toFixed(1) + '%</b></div>').join('');
     return '<div class="cfs-row">' +
@@ -27939,6 +27939,55 @@ render();
     document.querySelectorAll('canvas[id$="DetailMajorChart"], canvas[id$="DetailSubMonthlyChart"]').forEach(function (cv) { var c = window.Chart && window.Chart.getChart(cv); if (c && cv.offsetParent) c.draw(); });
   }, true);
 })();</script>
+<style id="p56-hdr">
+/* P56: 「부자 아빠」 하위 화면(가치 가계부·6가지 실천 점수 상세) 최상단 영역을 「현금 흐름 분석」 형식으로 통일 */
+@media screen{
+:is(#view-rich-dad .bj-page:not(.cfp-v2),#view-value-report .vr-page)>:is(.bj-top-row,.vr-top-row){display:flex!important;justify-content:flex-start!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important;margin:0 0 6px!important;padding:0!important;min-height:39px!important}
+:is(#view-rich-dad .bj-page:not(.cfp-v2),#view-value-report .vr-page)>:is(.bj-top-row,.vr-top-row)>h2{font:700 19px/normal Pretendard,sans-serif!important;color:#2b2b2b!important;margin:0 auto 0 0!important}
+#view-rich-dad .bj-page:not(.cfp-v2)>.bj-top-row>h2 small{display:inline!important;margin:0 0 0 10px!important;font-size:12px!important;font-weight:600!important;color:#777!important}
+:is(#view-rich-dad .bj-page:not(.cfp-v2),#view-value-report .vr-page)>:is(.bj-top-row,.vr-top-row) :is(.bj-topright,.vr-actions){display:flex!important;align-items:center!important;gap:8px!important;margin:0!important}
+:is(#view-rich-dad .bj-page:not(.cfp-v2),#view-value-report .vr-page)>:is(.bj-top-row,.vr-top-row) :is(.bj-rulebtn,.vr-actions button,.bj-period,.vr-month){box-sizing:border-box!important;height:33px!important;border:1px solid #e4dfd3!important;border-radius:12px!important;padding:0 14px!important;background:#fff!important;color:#5a4a1f!important;font:700 var(--p56-fs,15.5px)/normal Pretendard,sans-serif!important;white-space:nowrap!important;display:inline-flex!important;align-items:center!important}
+:is(#view-rich-dad .bj-page:not(.cfp-v2),#view-value-report .vr-page)>:is(.bj-top-row,.vr-top-row) :is(.bj-period){color:#2b2b2b!important}
+:is(#view-rich-dad,#view-value-report) :is(.bj-top-row,.vr-top-row) :is(.bj-rulebtn,.vr-actions button):hover{background:#fdf1d6!important;cursor:pointer}
+#view-value-report .vr-top-row .vr-month{order:2;gap:6px!important;padding:0 8px!important}
+#view-value-report .vr-top-row .vr-actions{order:3}
+#view-value-report .vr-top-row .vr-month b{font:inherit!important;min-width:0!important;color:#2b2b2b}
+#view-value-report .vr-top-row .vr-month button{font:700 18px/1 Pretendard,sans-serif!important;padding:0 6px!important}
+#view-value-report .vr-top-row .vr-msg:empty{display:none}
+}
+</style>
+<script id="p56-hdr-js">
+/* P56: 화면마다 다른 확대 비율을 상쇄해 「현금 흐름 분석」 최상단 영역과 같은 크기로 표시 */
+(function () {
+  var base = { z: 0, fs: '' };
+  function zoomOf(e) { var z = 1; for (; e && e.nodeType === 1; e = e.parentElement) z *= parseFloat(getComputedStyle(e).zoom) || 1; return z; }
+  function set(e, k, v) { if (e.style.getPropertyValue(k) !== v) e.style.setProperty(k, v); }
+  function apply() {
+    var cfp = document.querySelector('#view-cashflow-pattern .bj-top-row');
+    if (cfp && cfp.offsetParent) {
+      var b = cfp.querySelector('.bj-rulebtn');
+      base.z = zoomOf(cfp); if (b) base.fs = getComputedStyle(b).fontSize;
+    }
+    document.querySelectorAll('#view-rich-dad .bj-page:not(.cfp-v2)>.bj-top-row, #view-value-report .vr-page>.vr-top-row').forEach(function (h) {
+      if (!h.offsetParent) return;
+      var outer = zoomOf(h.parentElement), target = base.z || Math.min(1, outer);
+      set(h, 'zoom', String(Math.round(target / outer * 10000) / 10000));
+      set(h, '--p56-fs', base.fs || '15.5px');
+      var pg = h.parentElement, k = target / outer;
+      var pad = (Math.round(8 * k * 100) / 100) + 'px ' + (Math.round(12 * k * 100) / 100) + 'px';
+      if (pg.getAttribute('data-p56-pad') !== pad) { pg.setAttribute('data-p56-pad', pad); pg.style.setProperty('padding', pad, 'important'); }
+    });
+  }
+  var queued = false;
+  function queue() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; apply(); }); }
+  ['view-cashflow-pattern', 'view-rich-dad', 'view-value-report'].forEach(function (id) {
+    var v = document.getElementById(id);
+    if (v) new MutationObserver(queue).observe(v, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+  });
+  window.addEventListener('resize', function () { setTimeout(queue, 300); });
+  queue();
+})();
+</script>
 </body>
 </html>
 
