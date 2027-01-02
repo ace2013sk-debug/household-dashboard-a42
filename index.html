@@ -19097,6 +19097,7 @@ Chart.defaults.font.family = '"Pretendard", "Apple SD Gothic Neo", Arial, sans-s
       if (approve && p.mode.startsWith('approve-one:')) bsfGoldFromIds(p.ids);
       bsfState.pending = null;
       bsfCommit(approve ? (p.mode === 'approve-all' ? bsfAllDoneText() : '') /* P51: 전체 일괄 승인만 완료 안내 */ : `원복 완료: ${p.ids.length}개 항목 · ${bsfFmt(p.count)}건. 모든 페이지가 원복된 DATA로 다시 계산되었습니다.`);
+      if (p.mode === 'approve-all') { bsfState.message = bsfAllDoneText(); renderBsf(); } /* P55: 반영 후 분류 건수 포함 */
     }
     function bsfAllDoneText() { const done = bsfModel().items.filter((it) => bsfState.approved.has(it.id)); const m = bsfCompute(); const sum = (l) => l.reduce((a, it) => a + m[it.id].count, 0); const vis = new Set(bsfView().items.map((it) => it.id)); const shown = done.filter((it) => vis.has(it.id)); const scr = shown.length !== done.length ? `(위 현황의 화면 기간 기준 ${bsfFmt(shown.length)}개)` : ''; return `✅ 전체 일괄 승인이 완료되었습니다. 전체 기간 ${bsfFmt(done.length)}개 항목${scr} · ${bsfFmt(sum(done))}건이 모든 페이지에 반영되었습니다.${p55Count() ? ` 남은 미분류 ${bsfFmt(p55Count())}건도 분류해 0건입니다.` : ''}`; }
     function bsfItemTitle(it) { return `${it.group} · ${it.no}. ${it.name} → 수정 후: ${it.target}`; }
