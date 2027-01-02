@@ -11975,7 +11975,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       if (cx === null || !(cy > chart.chartArea.bottom && cy <= x.bottom + 2 && cx >= x.left && cx <= x.right)) return '';
       const label = String(chart.data.labels?.[x.getValueForPixel(cx)] ?? '');
       if (/^\d{4}년$/.test(label)) return `Y${label.slice(0, 4)}`; /* 연도별 화면의 연도 글자 */
-      return p22MonthLabel.test(label) ? `20${label.slice(0, 2)}-${label.slice(3)}` : '';
+      return ''; /* P57: 월 단독 보기 삭제 */
     }
     function p22SetFocus(key) {
       if (String(key).startsWith('Y')) { /* 상단 바의 「단수」 + 해당 연도를 누른 것과 같은 동작 */
@@ -12154,7 +12154,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       /* 가로축의 연도·연월 글자는 차트 영역 밖이라 onClick 이 오지 않아 여기서 받는다 */
       afterEvent(chart, args) {
         const e = args.event; if (e.type !== 'click' && e.type !== 'mousemove') return;
-        const key = opt.onKey ? opt.onKey(chart, e) : '';
+        const raw = opt.onKey ? opt.onKey(chart, e) : ''; const key = String(raw || '').startsWith('Y') ? raw : ''; /* P57: 월 단독 보기 없음 */
         /* 화면 확대·축소를 감안해 실제 화면 좌표로 누른 항목을 찾는다 */
         const n = e.native; const rect = chart.canvas.getBoundingClientRect();
         const px = n && Number.isFinite(n.clientX) && rect.width ? (n.clientX - rect.left) * (chart.width / rect.width) : e.x;
@@ -12218,6 +12218,12 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         const zero = area.top + 2 + n.up + Math.max(0, avail - n.up - n.down) * (n.down > n.up ? 0 : 1);
         const bubbles = []; const sideTexts = [];
         ctx.save(); ctx.textBaseline = 'middle';
+        /* P57_VLINES: 「세로 눈금선」 버튼 — 열 경계의 회색 선(평균·합계 구분 점선 자리는 제외) */
+        if (window.p57VLines !== false) {
+          ctx.beginPath(); ctx.setLineDash([]); ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 1;
+          for (let k = 1; k < cols.length; k += 1) { if ((opt.avgOn && k === 1) || (opt.sumOn && k === cols.length - 1)) continue; const lx = area.left + slot * k; ctx.moveTo(lx, area.top - 12); ctx.lineTo(lx, area.bottom); }
+          ctx.stroke();
+        }
         stacks.forEach((st, i) => {
           const cx = x.getPixelForValue(i) - slot * 0.18; const left = cx - barW / 2;
           const textX = cx + barW / 2 + 4; const scale = unit * ratio[i];
@@ -12261,7 +12267,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         /* P56_AVGLINE: 평균 막대 끝(총금액) 높이의 주황색 가로 눈금선 · 합계 열은 눈금이 달라 그 앞에서 멈춤 · 말풍선 글자는 선 위에 */
         if (opt.avgOn && stacks.length > 1 && stacks[0].net) {
           const ay = stacks[0].net < 0 ? zero + stacks[0].neg * unit * ratio[0] : zero - stacks[0].pos * unit * ratio[0];
-          ctx.beginPath(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#f97316'; ctx.lineWidth = 1.4; ctx.moveTo(x.getPixelForValue(0) - slot * 0.18 - barW / 2, ay); ctx.lineTo(opt.sumOn ? area.right - slot : area.right, ay); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 1; ctx.moveTo(x.getPixelForValue(0) - slot * 0.18 - barW / 2, ay); ctx.lineTo(opt.sumOn ? area.right - slot : area.right, ay); ctx.stroke(); ctx.setLineDash([]);
         }
         /* 막대 옆 수치는 주황선보다 위에 흰 테두리로 그려 선에 가려지지 않게 한다 */
         ctx.textAlign = 'left'; ctx.font = font(size); ctx.lineJoin = 'round';
@@ -24579,18 +24585,18 @@ render();
   const LG_KIND = { 'income-detail': '수입', 'expense-detail': '지출', 'transfer-detail': '이체' };
   const lgHidden = { 'income-detail': new Set(), 'expense-detail': new Set(), 'transfer-detail': new Set() };
   const lgSingle = { 'income-detail': false, 'expense-detail': false, 'transfer-detail': false };
-  let lgMerge = true; /* 핵심 요약과 같이 기본은 근로&사업 통합 */
+  let lgMerge = false; /* P57: 2-2와 같이 기본은 근로·사업 분리 */
   const lgReset = () => { Object.values(lgHidden).forEach((x) => x.clear()); };
   const lgOnly = (view, k) => { lgHidden[view].clear(); LG_ITEMS[view].forEach(([x]) => { if (x !== k && !(k === 'M' && (x === '①' || x === '②'))) lgHidden[view].add(x); }); };
   const lgList = (view) => (lgMerge && view !== 'transfer-detail' ? [['M', '근로&사업', '#405DE6'], ...LG_ITEMS[view].filter(([k]) => k !== '①' && k !== '②')] : LG_ITEMS[view]);
   const lgOff = (view, k) => (k === 'M' ? lgHidden[view].has('①') && lgHidden[view].has('②') : lgHidden[view].has(k));
   function lgHtml(view) {
     const H = lgHidden[view]; const single = lgSingle[view];
-    const chips = lgList(view).map(([k, lb, col]) => { const off = lgOff(view, k); return `<button type="button" data-lg="${k}" aria-pressed="${!off}" title="${lb} ${off ? '켜기' : '끄기'}" style="display:inline-flex;align-items:center;gap:3px;font:700 10.5px/1 Pretendard,sans-serif;color:${off ? '#aaa' : '#555'};background:none;border:0;padding:2px 2px;cursor:pointer;opacity:${off ? '.45' : '1'};text-decoration:${off ? 'line-through' : 'none'};white-space:nowrap"><i style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</button>`; }).join('');
-    const mb = (id, lb, on, c1 = '#F59E0B', c2 = '#B45309') => `<button type="button" data-lgm="${id}" aria-pressed="${on}" style="padding:3px 6px;border-radius:999px;border:1px solid ${c1};font:700 10px/1 Pretendard,sans-serif;cursor:pointer;background:${on ? c1 : '#fff'};color:${on ? '#fff' : c2};white-space:nowrap">${lb}</button>`;
-    return chips + mb('single', '단수', single) + mb('multi', '복수', !single)
-      + mb('all', '모두 선택', !H.size, '#0A6B4E', '#0A6B4E')
-      + (view === 'transfer-detail' ? '' : mb('merge', lgMerge ? '근로·사업 분리' : '근로·사업 합치기', lgMerge, '#405DE6', '#405DE6'));
+    const chips = lgList(view).map(([k, lb, col]) => { const off = lgOff(view, k); return `<button type="button" data-lg="${k}" aria-pressed="${!off}" title="${lb} ${off ? '켜기' : '끄기'}" style="display:inline-flex;align-items:center;gap:3px;font:700 12.5px/1 Pretendard,sans-serif;color:${off ? '#aaa' : '#555'};background:none;border:0;padding:2px 2px;cursor:pointer;opacity:${off ? '.45' : '1'};text-decoration:${off ? 'line-through' : 'none'};white-space:nowrap"><i style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block"></i>${lb}</button>`; }).join('');
+    const mb = (id, lb, on, c1 = '#F59E0B', c2 = '#B45309') => `<button type="button" data-lgm="${id}" aria-pressed="${on}" style="padding:3px 6px;border-radius:999px;border:1px solid ${c1};font:700 12px/1 Pretendard,sans-serif;cursor:pointer;background:${on ? c1 : '#fff'};color:${on ? '#fff' : c2};white-space:nowrap">${lb}</button>`;
+    return chips
+      + (view === 'transfer-detail' ? '' : mb('merge', lgMerge ? '근로·사업 분리' : '근로·사업 합치기', lgMerge, '#405DE6', '#405DE6'))
+      + (window.p57VBtn ? window.p57VBtn() : '');
   }
   function lgPlace(card, h, box) {
     const cr = card.getBoundingClientRect(); const z = (cr.width / (card.offsetWidth || 1)) || 1;
@@ -24635,9 +24641,9 @@ render();
       if (want !== lgSingle[view]) { lgSingle[view] = want; if (want) { const L = lgList(view); lgOnly(view, (L.find(([k]) => !lgOff(view, k)) || L[0])[0]); } }
     } else {
       const k = t.dataset.lg;
-      if (lgSingle[view]) lgOnly(view, k);
-      else if (k === 'M') { if (lgOff(view, 'M')) { H.delete('①'); H.delete('②'); } else { H.add('①'); H.add('②'); } }
-      else if (H.has(k)) H.delete(k); else H.add(k);
+      /* P57: 누르면 그 주머니만, 한 번 더 누르면 전체 */
+      const onlyK = H.size && !lgOff(view, k) && lgList(view).every(([x]) => x === k || lgOff(view, x));
+      if (onlyK) H.clear(); else lgOnly(view, k);
     }
     reapply();
   }, true);
@@ -27923,6 +27929,16 @@ render();
   };
 })();
 </script>
+<style id="p57-css">[id$="MajorTotalAverage"],[id$="SubTotalAverage"]{display:none!important}.p57-vbtn{padding:4px 10px;border-radius:999px;border:1px solid #6b7280;font:700 12px/1 Pretendard,sans-serif;cursor:pointer;white-space:nowrap;background:#fff;color:#374151;margin-left:6px;vertical-align:middle}.p57-vbtn[aria-pressed="true"]{background:#6b7280;color:#fff}</style>
+<script>/* P57_VBTN */(function(){
+  window.p57VBtn = function () { var on = window.p57VLines !== false; return '<button type="button" class="p57-vbtn" data-p57v aria-pressed="' + on + '" title="세로 눈금선 ' + (on ? '끄기' : '켜기') + '">세로 눈금선</button>'; };
+  window.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-p57v]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+    window.p57VLines = window.p57VLines === false; var on = window.p57VLines;
+    document.querySelectorAll('[data-p57v]').forEach(function (x) { x.setAttribute('aria-pressed', String(on)); x.title = '세로 눈금선 ' + (on ? '끄기' : '켜기'); });
+    document.querySelectorAll('canvas[id$="DetailMajorChart"], canvas[id$="DetailSubMonthlyChart"]').forEach(function (cv) { var c = window.Chart && window.Chart.getChart(cv); if (c && cv.offsetParent) c.draw(); });
+  }, true);
+})();</script>
 </body>
 </html>
 
