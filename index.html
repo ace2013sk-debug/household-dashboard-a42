@@ -27907,6 +27907,82 @@ render();
   }, true);
 })();
 </script>
+<script id="p52-js">
+/* P52_TIGHT: 작은 반대 부호 값 때문에 눈금 한 칸이 통째로 비는 것을 막는다 (막대 차트, 누적 제외) */
+(() => {
+  if (!window.Chart) return;
+  const values = (chart) => chart.data.datasets.flatMap((ds, i) => (chart.isDatasetVisible(i)
+    ? (ds.data || []).map((v) => (Array.isArray(v) ? NaN : Number(v && typeof v === 'object' ? v.y : v))) : [])).filter(Number.isFinite);
+  Chart.register({
+    id: 'p52Tight',
+    beforeLayout(chart) {
+      const y = chart.scales?.y;
+      if (chart.config.type !== 'bar' || !y || chart.options.indexAxis === 'y' || y.options.stacked || y.options.p52) return;
+      const free = { min: y.options.min === undefined, max: y.options.max === undefined }; /* 코드가 직접 정한 끝값은 건드리지 않는다 */
+      if (!free.min && !free.max) return;
+      y.options.p52 = true;
+      const prev = y.options.afterBuildTicks;
+      y.options.afterBuildTicks = (scale) => {
+        if (typeof prev === 'function') prev(scale);
+        const list = values(scale.chart); if (!list.length) return;
+        const hi = Math.max(0, ...list); const lo = Math.min(0, ...list);
+        if (!hi || !lo) return;
+        const totals = scale.chart.data.datasets.filter((ds) => /총|합계/.test(String(ds.label || ''))).flatMap((ds) => ds.data.map(Number));
+        if (free.min && -lo < hi * 0.25) scale.min = Math.max(scale.min, lo - hi * (totals.some((v) => v < 0) ? 0.18 : 0.03));
+        else if (free.max && hi < -lo * 0.25) scale.max = Math.min(scale.max, hi - lo * (totals.some((v) => v > 0) ? 0.18 : 0.03));
+        scale.ticks = scale.ticks.filter((t) => t.value >= scale.min && t.value <= scale.max);
+      };
+    },
+  });
+})();
+/* P52_KEEP: 사이드바 메뉴를 오가도 각 화면의 선택(월·분류·필터)을 유지 */
+(() => {
+  if (typeof setView !== 'function') return;
+  const memory = new Map();
+  let byNav = false;
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const pageKey = () => { const el = document.querySelector('.sidebar .nav-item.active'); return el ? (el.dataset.p22sha ? `sha:${el.dataset.p22sha}` : el.dataset.view) : activeView; };
+  const context = () => (window.p22Fin?.scope ? `${window.p22Fin.scope()}|${window.p22Fin.ym()}` : '');
+  const kindOf = (key) => ({ 'income-detail': 'income', 'expense-detail': 'expense', 'transfer-detail': 'transfer', 'sha:income': 'income', 'sha:expense': 'expense' }[key]);
+  const save = () => {
+    const key = pageKey(); const kind = kindOf(key);
+    const s = { ctx: context(), months: [...transactionMonthKeySelection], mode: monthSelectionMode, last: lastSelectedTransactionMonthKey, empty: transactionSelectionMayBeEmpty };
+    if (kind && typeDrillState[kind]) s.drill = clone(typeDrillState[kind]);
+    if (key === 'raw' && typeof rawColumnFilters !== 'undefined') s.raw = { col: clone(rawColumnFilters), text: clone(rawTextFilters), page: rawPage, dir: rawSortDirection, column: rawSortColumn };
+    memory.set(key, s);
+  };
+  const restore = () => {
+    const key = pageKey(); const s = memory.get(key); if (!s) return;
+    const kind = kindOf(key);
+    if (kind && s.drill) typeDrillState[kind] = clone(s.drill);
+    if (s.ctx === context() && s.months.length) {
+      transactionMonthKeySelection = new Set(s.months); monthSelectionMode = s.mode;
+      lastSelectedTransactionMonthKey = s.last; transactionSelectionMayBeEmpty = s.empty;
+      syncTransactionPeriodPartsFromKeys();
+    }
+    if (s.raw) {
+      [[rawColumnFilters, s.raw.col], [rawTextFilters, s.raw.text]].forEach(([to, from]) => { Object.keys(to).forEach((k) => delete to[k]); Object.assign(to, clone(from)); });
+      rawPage = s.raw.page; rawSortDirection = s.raw.dir; rawSortColumn = s.raw.column;
+    }
+    refreshTransactionView();
+    if (s.raw) renderRawDataView();
+    window.setTimeout(renderActiveCharts, 40);
+  };
+  /* 사이드바를 누른 순간(화면이 바뀌기 전)에 지금 화면을 저장 */
+  window.addEventListener('click', (e) => {
+    if (!e.target.closest?.('.sidebar .nav-item')) return;
+    save(); byNav = true; window.setTimeout(() => { byNav = false; }, 0);
+  }, true);
+  const base = setView;
+  setView = function (view) {
+    const nav = byNav; byNav = false;
+    if (!nav && view !== activeView) save(); /* 카드 등에서 이동: 떠나는 화면만 저장하고, 이동 의도는 그대로 둔다 */
+    const out = base.apply(this, arguments);
+    if (nav) restore();
+    return out;
+  };
+})();
+</script>
 </body>
 </html>
 
