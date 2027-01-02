@@ -4332,6 +4332,26 @@ body .sidebar #chatbotToggle .cb-ic{font-size:16px;line-height:1}
 
 #view-rich-dad .bj-grid1{grid-template-columns:1.15fr .7fr 1.15fr}
 </style>
+<style id="p51-css">
+/* P51_LAYOUT: 상세 5개 메뉴 = 차트 2개(KPI 카드 3칸) + 도넛 2개(4번째 카드 칸) */
+@media (min-width:1100px){
+.type-detail-view > .type-detail-main.type-detail-main{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.type-detail-view .type-detail-main > .type-detail-major.type-detail-major{grid-column:1 / 4;grid-row:1}
+.type-detail-view .type-detail-main > .type-detail-sub-bars.type-detail-sub-bars{grid-column:1 / 4;grid-row:2}
+.type-detail-view .type-detail-main > :is(.type-detail-focus,.type-detail-sub,.type-detail-side,.type-detail-monthly){display:none!important}
+.type-detail-view .type-detail-main > .p51-card{grid-column:4}
+.type-detail-view .type-detail-main > .p51-card[data-p51="major"]{grid-row:1}
+.type-detail-view .type-detail-main > .p51-card[data-p51="sub"]{grid-row:2}
+}
+.p51-card{display:flex;flex-direction:column;min-width:0;min-height:0;gap:4px}
+.p51-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.p51-head h2{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p51-head select{padding:3px 8px;border-radius:999px;border:1px solid #6b7280;background:#fff;color:#374151;font:700 12px/1.3 Pretendard,sans-serif;cursor:pointer}
+.p51-box{position:relative;flex:1 1 0;min-height:0}
+.p51-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 10px;max-height:52px;overflow-y:auto;font:600 11px/1.4 Pretendard,sans-serif}
+.p51-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.p51-legend i{width:9px;height:9px;border-radius:50%;background:currentColor}
+</style>
 </head>
 <body>
   <div class="dashboard-viewport" id="dashboardViewport">
@@ -7227,6 +7247,7 @@ function makeChart(id, config) {
     const doughnutValueLabelPlugin = {
       id: 'doughnutValueLabelPlugin',
       afterDatasetsDraw(chart, args, pluginOptions = {}) {
+        if (chart.data.datasets?.[0]?.p51Unit) return; /* P51: 상세 도넛은 전용 플러그인만 그림 */
         const dataset = chart.data.datasets?.[0];
         const visualValues = (dataset?.data || []).map((value) => Math.max(Number(value) || 0, 0));
         const actualValues = pluginOptions.useActualValues
@@ -7315,6 +7336,7 @@ function makeChart(id, config) {
     const doughnutOuterLabelPlugin = {
       id: 'doughnutOuterLabelPlugin',
       afterDatasetsDraw(chart, args, pluginOptions = {}) {
+        if (chart.data.datasets?.[0]?.p51Unit) return; /* P51: 상세 도넛은 전용 플러그인만 그림 */
         const dataset = chart.data.datasets?.[0];
         const visualValues = (dataset?.data || []).map((value) => Math.max(Number(value) || 0, 0));
         const actualValues = pluginOptions.useActualValues
@@ -8494,6 +8516,7 @@ function makeChart(id, config) {
     const doughnutCenterTextPlugin = {
       id: 'doughnutCenterTextPlugin',
       afterDraw(chart, args, pluginOptions = {}) {
+        if (chart.data.datasets?.[0]?.p51Unit) return; /* P51: 상세 도넛은 전용 플러그인만 그림 */
         const text = pluginOptions.text;
         const lines = Array.isArray(pluginOptions.lines) && pluginOptions.lines.length
           ? pluginOptions.lines.map((line) => String(line))
@@ -11793,6 +11816,92 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       },
     };
 
+    /* P51_DONUT: 상세 화면 오른쪽 도넛 2개. 금액은 왼쪽 차트의 「합계」 열과 같은 기간·항목 */
+    const p51Unit = {};
+    const p51Money = (value, unit) => {
+      const n = Number(value) || 0;
+      if (unit === 'won') return `${Math.round(n).toLocaleString('ko-KR')}원`;
+      if (unit === 'mn' && (!n || Math.abs(n) >= 500000)) return `${(Math.round(n / 1000000) || 0).toLocaleString('ko-KR')}백만원`;
+      if (n && Math.abs(n) < 10000) return `${Math.round(n).toLocaleString('ko-KR')}원`;
+      if (n && Math.abs(n) < 5000000) return `${Math.round(n / 10000).toLocaleString('ko-KR')}만원`;
+      return `${(n / 100000000).toFixed(1)}억원`;
+    };
+    const p51DonutPlugin = {
+      id: 'p51Donut',
+      afterDatasetsDraw(chart) {
+        const ds = chart.data.datasets[0]; const meta = chart.getDatasetMeta(0); const first = meta.data.find(Boolean); if (!first) return;
+        const ctx = chart.ctx; const unit = ds.p51Unit; const values = ds.data.map(Number); const sum = values.reduce((a, b) => a + b, 0); if (!sum) return;
+        const R = first.outerRadius; const r = first.innerRadius; const size = Math.max(10, Math.min(13, Math.round(R * 0.13)));
+        const font = (px, w = 600) => `${w} ${px}px "Pretendard", sans-serif`;
+        const boxes = []; const outer = [];
+        ctx.save(); ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        meta.data.forEach((arc, i) => {
+          if (!values[i]) return;
+          const angle = (arc.startAngle + arc.endAngle) / 2; const span = arc.endAngle - arc.startAngle; const share = values[i] / sum;
+          const x = arc.x + Math.cos(angle) * (R + r) / 2; const y = arc.y + Math.sin(angle) * (R + r) / 2;
+          const lines = unit === 'won' ? [`${(share * 100).toFixed(1)}%`] : [p51Money(ds.actualValues[i], unit), `${(share * 100).toFixed(1)}%`];
+          ctx.font = font(size);
+          const w = Math.max(...lines.map((t) => ctx.measureText(t).width)); const h = lines.length * size * 1.2;
+          const box = { x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 };
+          const inside = w <= (R - r) * 1.35 && span * (R + r) / 2 >= Math.min(w, h) + 4 && !boxes.some((o) => box.x0 < o.x1 && o.x0 < box.x1 && box.y0 < o.y1 && o.y0 < box.y1);
+          if (inside) {
+            boxes.push(box); ctx.textAlign = 'center';
+            lines.forEach((t, k) => { const ly = y + (k - (lines.length - 1) / 2) * size * 1.2; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(15,23,42,.6)'; ctx.strokeText(t, x, ly); ctx.fillStyle = '#fff'; ctx.fillText(t, x, ly); });
+          }
+          if (share >= 0.04) outer.push({ arc, angle, side: Math.cos(angle) >= 0 ? 1 : -1, name: String(chart.data.labels[i]).replace(/^[①②③④]\s*/, '').replace(/^[A-Z](?:-\d+)+\.\s*/, '').replace(/\s*\[.*$/, ''), color: ds.backgroundColor[i], y: arc.y + Math.sin(angle) * (R + 10) });
+        });
+        const lh = size * 1.25;
+        [-1, 1].forEach((side) => {
+          const list = outer.filter((o) => o.side === side).sort((a, b) => a.y - b.y);
+          let bottom = 2; list.forEach((o) => { o.y = Math.max(o.y - lh / 2, bottom); bottom = o.y + lh; });
+          let top = chart.height - 2; for (let k = list.length - 1; k >= 0; k -= 1) { if (list[k].y + lh > top) list[k].y = top - lh; top = list[k].y; }
+          list.forEach((o) => {
+            const a = o.arc; const sx = a.x + Math.cos(o.angle) * (R + 1); const sy = a.y + Math.sin(o.angle) * (R + 1); const cy = o.y + lh / 2;
+            const elbow = a.x + Math.cos(o.angle) * (R + 7); let tx = a.x + side * (R + 12);
+            ctx.font = font(size); const room = side > 0 ? chart.width - tx - 2 : tx - 2;
+            let name = o.name; if (ctx.measureText(name).width > room) { while (name.length > 1 && ctx.measureText(`${name}…`).width > room) name = name.slice(0, -1); name += '…'; }
+            ctx.strokeStyle = o.color; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(elbow, cy); ctx.lineTo(tx - side * 2, cy); ctx.stroke();
+            ctx.textAlign = side > 0 ? 'left' : 'right'; ctx.fillStyle = o.color; ctx.fillText(name, tx, cy);
+          });
+        });
+        const total = Number(ds.p51Total) || 0; const label = p51Money(total, unit);
+        let big = Math.max(12, Math.min(24, Math.round(R * 0.24))); ctx.font = font(big, 700);
+        while (big > 9 && ctx.measureText(label).width > r * 1.75) { big -= 1; ctx.font = font(big, 700); }
+        ctx.textAlign = 'center'; ctx.fillStyle = total < 0 ? '#dc2626' : '#0A7142'; ctx.fillText(label, first.x, first.y);
+        ctx.restore();
+      },
+    };
+    function p51Render(prefix, pos, monthLabels, series, colorOf) {
+      const main = document.getElementById(`${prefix}MajorChart`)?.closest('.type-detail-main'); if (!main) return;
+      const yearly = monthLabels.every((l) => /^\d{4}년$/.test(String(l)));
+      const from = yearly ? 0 : Math.max(0, monthLabels.length - 12);
+      const items = series.map((s, i) => ({ name: s.name, value: (s.data || []).slice(from).reduce((a, v) => a + (Number(v) || 0), 0), color: colorOf(s, i) })).filter((o) => o.value);
+      items.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+      let card = main.querySelector(`.p51-card[data-p51="${pos}"]`);
+      if (!card) {
+        card = document.createElement('article'); card.className = 'panel p51-card'; card.dataset.p51 = pos;
+        card.innerHTML = `<div class="p51-head"><h2></h2><select aria-label="금액 단위" title="금액 단위"><option value="eok">억원</option><option value="mn">백만원</option><option value="won">원</option></select></div><div class="p51-box"><canvas id="${prefix}P51${pos}"></canvas></div><div class="p51-legend"></div>`;
+        main.appendChild(card);
+        card.querySelector('select').addEventListener('change', (e) => { p51Unit[`${prefix}${pos}`] = e.target.value; card.p51Draw(); });
+      }
+      const source = main.querySelector(pos === 'major' ? '.type-detail-major h2' : '.type-detail-sub-bars h2');
+      card.querySelector('h2').textContent = String(source?.childNodes[0]?.textContent || '').trim().replace('›', '-').replace(' 별', '별');
+      card.p51Draw = () => {
+        const unit = p51Unit[`${prefix}${pos}`] || (yearly ? 'eok' : 'mn'); card.querySelector('select').value = unit;
+        const total = items.reduce((a, o) => a + o.value, 0);
+        makeChart(`${prefix}P51${pos}`, {
+          type: 'doughnut',
+          data: { labels: items.map((o) => o.name), datasets: [{ data: items.map((o) => Math.abs(o.value)), actualValues: items.map((o) => o.value), backgroundColor: items.map((o) => o.color), preserveColors: true, p22NoSliceLabels: true, p51Unit: unit, p51Total: total, borderWidth: 2, borderColor: '#fff' }] },
+          plugins: [p51DonutPlugin],
+          options: { responsive: true, maintainAspectRatio: false, animation: false, cutout: '56%', radius: '88%', layout: { padding: { top: 8, right: 62, bottom: 8, left: 62 } }, plugins: { doughnutValueLabelPlugin: false, doughnutOuterLabelPlugin: false, doughnutCenterTextPlugin: false, legend: { display: false, suppressFallbackLegend: true }, tooltip: { enabled: true, callbacks: { label: (c) => `${p51Money(items[c.dataIndex].value, unit)}` } } } },
+        });
+        card.querySelector('.p51-legend').innerHTML = items.length
+          ? items.map((o) => `<span style="color:${o.color}"><i></i>${escapeHtml(String(o.name).replace(/^[①②③④]\s*/, '').replace(/\s*\[.*$/, ''))}</span>`).join('')
+          : '<span style="color:#64748b">표시할 금액이 없습니다.</span>';
+      };
+      card.p51Draw();
+    }
+
     function renderTypeDetailCharts(kind, data = activeRenderData || dashboardData) {
       const detail = buildTypeDetailData(kind, data);
       const prefix = detail.config.prefix;
@@ -12135,6 +12244,8 @@ function selectedTransactionMonthKeys(data = dashboardData) {
           },
         }),
       });
+      p51Render(prefix, 'major', monthLabels, majorChartSeries.filter((s) => !s.isTotal && !(detail.showOnlyTotal === true || hiddenMajorSet.has(s.name))), (s) => typeDetailMajorLegendColor(s.name, Math.max(0, majorChartSeries.indexOf(s) - 1)));
+      p51Render(prefix, 'sub', monthLabels, detail.subChartAllExcluded === true ? [] : subChartSeries.filter((s) => !s.isTotal), (s) => subCategoryColor(s.name, Math.max(0, subChartSeries.indexOf(s) - 1)));
       makeChart(`${prefix}FocusChart`, {
         type: 'bar',
         data: {
