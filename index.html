@@ -12042,10 +12042,10 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(left, zero); ctx.lineTo(left + width, zero); ctx.stroke();
         const max = Math.max(1, ...items.map((t) => Math.abs(t.sum)));
         const totals = items.filter((t) => t.total); const parts = items.filter((t) => !t.total);
-        /* P50_SUMWIDTH: 합계 막대 너비 = 평균 열(일반 막대) 너비, 세부 30%, 틈 없음. 여백을 넘으면 비율을 유지하며 함께 줄임 */
+        /* P50_SUMWIDTH: 합계 막대 너비 = 평균 열(일반 막대) 너비, 세부 35%, 틈 없음. 여백을 넘으면 비율을 유지하며 함께 줄임 */
         const ti = chart.data.datasets.findIndex((d) => d.isTotal); const avgW = ti >= 0 ? Number(chart.getDatasetMeta(ti).data[0]?.width) || 0 : 0;
-        const fit = avgW > 0 ? Math.min(1, (width - 2) / (avgW * (1 + 0.3 * parts.length))) : 1;
-        const tw = totals.length ? (avgW > 0 ? avgW * fit : 16) : 0; const pw = totals.length ? tw * 0.3 : Math.max(3, Math.min(10, (width - 14) / Math.max(1, parts.length)));
+        const fit = avgW > 0 ? Math.min(1, (width - 2) / (avgW * (1 + 0.35 * parts.length))) : 1;
+        const tw = totals.length ? (avgW > 0 ? avgW * fit : 16) : 0; const pw = totals.length ? tw * 0.35 : Math.max(3, Math.min(10, (width - 14) / Math.max(1, parts.length)));
         let px = center - (tw + pw * parts.length) / 2;
         let tip = null;
         /* 합계 말풍선이 막대와 겹치지 않도록 막대 높이를 말풍선 자리만큼 남김 */
@@ -12122,7 +12122,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
     const p22LabelRoom = (scale) => { if (!(scale.min < 0)) return; /* P38: 말풍선 두 줄이 들어갈 높이(화면 px 기준)를 막대 아래에 확보 */
       const h = Math.max(110, (scale.chart?.height || 320) - 120); const need = Math.min(58, h * 0.42); scale.min -= (scale.max - scale.min) * need / (h - need); };
 
-    /* P49_BARRATIO: 세부 막대 너비 = 총금액 막대의 30%. 너무 가늘어지면(2.5px 미만) 총금액 막대를 칸 안에서 넓힘 */
+    /* P49_BARRATIO: 세부 막대 너비 = 총금액 막대의 35%. 너무 가늘어지면(2.9px 미만) 총금액 막대를 칸 안에서 넓힘 */
     const p22BarRatioPlugin = {
       id: 'p22BarRatio',
       afterDatasetsUpdate(chart) {
@@ -12135,9 +12135,9 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         chart.getDatasetMeta(t).data.forEach((total, k) => {
           let width = Number(total.width);
           if (!(width > 0)) return;
-          if (width * 0.3 < 2.5) width = Math.max(width, Math.min(2.5 / 0.3, (slot * 0.86) / (1 + 0.3 * parts.length)));
+          if (width * 0.35 < 2.9) width = Math.max(width, Math.min(2.9 / 0.35, (slot * 0.86) / (1 + 0.35 * parts.length)));
           total.width = width;
-          parts.forEach((i) => { const el = chart.getDatasetMeta(i).data[k]; if (el) el.width = width * 0.3; });
+          parts.forEach((i) => { const el = chart.getDatasetMeta(i).data[k]; if (el) el.width = width * 0.35; });
         });
       },
     };

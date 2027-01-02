@@ -10734,7 +10734,7 @@ function selectedTransactionMonthKeys(data = dashboardData) {
       setAverage(`${prefix}SubTotalAverage`, subSeries);
     }
 
-    /* P49_BARRATIO: 세부 막대 너비 = 총금액 막대의 30%. 너무 가늘어지면(2.5px 미만) 총금액 막대를 칸 안에서 넓힘 */
+    /* P49_BARRATIO: 세부 막대 너비 = 총금액 막대의 35%. 너무 가늘어지면(2.9px 미만) 총금액 막대를 칸 안에서 넓힘 */
     const p22BarRatioPlugin = {
       id: 'p22BarRatio',
       afterDatasetsUpdate(chart) {
@@ -10747,9 +10747,9 @@ function selectedTransactionMonthKeys(data = dashboardData) {
         chart.getDatasetMeta(t).data.forEach((total, k) => {
           let width = Number(total.width);
           if (!(width > 0)) return;
-          if (width * 0.3 < 2.5) width = Math.max(width, Math.min(2.5 / 0.3, (slot * 0.86) / (1 + 0.3 * parts.length)));
+          if (width * 0.35 < 2.9) width = Math.max(width, Math.min(2.9 / 0.35, (slot * 0.86) / (1 + 0.35 * parts.length)));
           total.width = width;
-          parts.forEach((i) => { const el = chart.getDatasetMeta(i).data[k]; if (el) el.width = width * 0.3; });
+          parts.forEach((i) => { const el = chart.getDatasetMeta(i).data[k]; if (el) el.width = width * 0.35; });
         });
       },
     };
